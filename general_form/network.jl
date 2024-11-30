@@ -2,6 +2,15 @@ import TikzGraphs, TikzPictures
 
 using Graphs, MetaGraphs
 
+function set_network_weights(w_vals::Dict, mg::MetaDiGraph)
+	for arc in edges(mg)
+		# set_props!(mg, node, Dict(:ub_in=>Vector{Float64}(undef, n),:lb_in=>Vector{Float64}(undef, n),:ub_out=>Vector{Float64}(undef, n),:lb_out=>Vector{Float64}(undef, n)))
+		set_prop!(mg, arc, :w, w_vals[arc])
+	end
+end
+
+# Computes the output of the network for
+# the point x^k from the dataset \{x^k\}_k^n
 function compute_network_output(mg::MetaDiGraph, X::Matrix{Float64}, k::Int64, node_order::Vector{Int64}, q::Int64)
 	node_output = Vector{Float64}(undef, nv(mg))
 
@@ -54,7 +63,7 @@ function initialize_node_bounds(mg::MetaDiGraph, n::Int64)
 	end
 end
 
-function fill_node_bounds(mg::MetaDiGraph, n::Int64)
+function set_node_bounds(mg::MetaDiGraph, X::Matrix{Float64}, n::Int64, node_order::Vector{Int64})
 	for k in 1:n
 		local ub_in, lb_in, ub_out, lb_out = compute_node_bounds(mg, X, k, node_order)
 
@@ -68,3 +77,86 @@ function fill_node_bounds(mg::MetaDiGraph, n::Int64)
 	end
 end
 
+function build_layered_network(
+		layer_size::Vector{Int64}, 
+		act_functions::Vector{ActivationFunction}, 
+		agg_functions::Vector{AggregationFunction}
+		)
+
+	for l in 1:length(layer_size) - 1
+		layer_size[l] += 1
+	end
+
+	mg = MetaDiGraph(sum(layer_size))
+
+	layer_nodes = [[sum(layer_size[l1] for l1 in 1:l)+k-layer_size[l] for k in 1:layer_size[l]] for l in 1:length(layer_size)]
+
+	for l in 1:length(layer_nodes) - 1
+		set_props!(mg, maximum(layer_nodes[l]), Dict(:act=>identity_activation, :agg=>bias_aggregation))
+	end
+
+	for l in 1:length(layer_nodes)
+		if l > 1
+			for (idx, u) in enumerate(layer_nodes[l])
+				set_props!(mg, u, Dict(:act=>act_functions[l], :agg=>agg_functions[l]))
+			end
+		end
+		if l < length(layer_nodes)
+			for u in layer_nodes[l]
+				for v in layer_nodes[l + 1]
+					add_edge!(mg, u, v)
+					set_props!(mg, u, v, Dict(:wu=>1.0, :wl=>-1.0))
+				end
+			end
+		end
+	end
+
+	return mg
+
+	# add_edge!(g, 1, 3)
+	# add_edge!(g, 1, 4)
+
+	# add_edge!(g, 2, 3)
+	# add_edge!(g, 2, 4)
+
+	# add_edge!(g, 5, 3)
+	# add_edge!(g, 5, 4)
+
+	# add_edge!(g, 3, 6)
+	# add_edge!(g, 4, 6)
+
+	# node_order = topological_sort(g)
+
+	# mg = MetaDiGraph(g)
+
+	# set_props!(mg, 1, Dict(:label=>"input_1", :act=>identity_activation, :agg=>InputAggregation(X[:, 1])))
+	# set_props!(mg, 2, Dict(:label=>"input_2", :act=>identity_activation, :agg=>InputAggregation(X[:, 2])))
+
+	# set_props!(mg, 3, Dict(:label=>"neuron_1", :act=>identity_activation, :agg=>sum_aggregation))
+	# set_props!(mg, 4, Dict(:label=>"neuron_2", :act=>identity_activation, :agg=>sum_aggregation))
+
+	# set_props!(mg, 5, Dict(:label=>"bias", :act=>identity_activation, :agg=>bias_aggregation))
+
+	# set_props!(mg, 6, Dict(:label=>"output", :act=>identity_activation, :agg=>sum_aggregation))
+
+	# set_props!(mg, 1,3, Dict(:w=>1.0, :wu=>1.0, :wl=>-1.0))
+	# set_props!(mg, 1,4, Dict(:w=>1.0, :wu=>1.0, :wl=>-1.0))
+
+	# set_props!(mg, 2,3, Dict(:w=>1.0, :wu=>1.0, :wl=>-1.0))
+	# set_props!(mg, 2,4, Dict(:w=>1.0, :wu=>1.0, :wl=>-1.0))
+
+	# set_props!(mg, 5,3, Dict(:w=>1.0, :wu=>1.0, :wl=>-1.0))
+	# set_props!(mg, 5,4, Dict(:w=>1.0, :wu=>1.0, :wl=>-1.0))
+
+	# set_props!(mg, 3,6, Dict(:w=>1.0, :wu=>1.0, :wl=>-1.0))
+	# set_props!(mg, 4,6, Dict(:w=>1.0, :wu=>1.0, :wl=>-1.0))
+
+end
+
+function setup_network_inputs(mg::MetaDiGraph, X::Matrix{Float64})
+	tmp, p = size(X)
+
+	for i in 1:p
+		set_props!(mg, i, Dict(:act=>identity_activation, :agg=>InputAggregation(X[:, i])))
+	end
+end
