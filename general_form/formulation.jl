@@ -64,7 +64,8 @@ function generate_formulation(mg::MetaDiGraph, X::Matrix{Float64}, Y::Matrix{Flo
 	end
 
 	# Linearizing the objective function
-	@objective(model, Min, sum(z[d, k] for d in 1:q, k in 1:n))
+	# added n as average for quick visualization on the solver's log
+	@objective(model, Min, sum(z[d, k] / n for d in 1:q, k in 1:n))
 	for k in 1:n	
 		for d in 1:q
 			d1 = nv(mg) - q + d
@@ -73,7 +74,7 @@ function generate_formulation(mg::MetaDiGraph, X::Matrix{Float64}, Y::Matrix{Flo
 		end
 	end
 	
-	# println(model)
+	println(model)
 
 	optimize!(model)
 

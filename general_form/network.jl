@@ -83,6 +83,10 @@ function build_layered_network(
 		agg_functions::Vector{AggregationFunction}
 		)
 
+	for l in 1:length(layer_size) - 1
+		layer_size[l] += 1
+	end
+
 	mg = MetaDiGraph(sum(layer_size))
 
 	layer_nodes = [[sum(layer_size[l1] for l1 in 1:l)+k-layer_size[l] for k in 1:layer_size[l]] for l in 1:length(layer_size)]
