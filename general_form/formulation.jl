@@ -1,11 +1,11 @@
-using Gurobi
+using GLPK
 using JuMP
 include("network.jl")
 include("functions.jl")
 
 function generate_formulation(mg::MetaDiGraph, X::Matrix{Float64}, Y::Matrix{Float64}, n::Int64)
 
-	model = Model(Gurobi.Optimizer)
+	model = Model(GLPK.Optimizer)
 
 	n, p = size(X)
 	n, q = size(Y)

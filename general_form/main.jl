@@ -51,6 +51,9 @@ println(w_vec)
 
 plt.scatter(X[:, 1], Y[:, 1], markersize=5, label="Random Points")
 plt.plot!(X[:, 1], w_vec[1] * X[:, 1] .+ w_vec[2])
+
+# SAVE FIG
+plt.savefig("output.png")
  
 # for k in 1:n
 # 	local y = compute_network_output(mg, X, k, node_order, q)

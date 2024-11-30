@@ -45,7 +45,9 @@ def construct_layered_graph(layer_sizes, activations):
             bias_nodes.append(bias_node)
             G.add_node(bias_node, activation="identity")  
             for node in layer:
-                G.add_edge(bias_node, node, weight=1.0)  
+                G.add_edge(bias_node, node, weight=1.0)
+
+            print(bias_nodes)  
 
     # connecting two consecutive layers
     for l1, l2 in zip(layers, layers[1:]):
@@ -122,10 +124,6 @@ def gen_model(G, layers, bias_nodes, X, Y):
     n = len(X) # Number of samples
     p = len(X[0]) # Number of features
     q = len(Y[0]) # Number of output classes
-
-    print(f"Number of samples: {n}")
-    print(f"Number of features: {p}")
-    print(f"Number of output classes: {q}")
 
     z = [model.add_var(var_type=mip.CONTINUOUS, lb=0.0, name=f"z_{k}") for k in range(n)] 
     v = [[model.add_var(var_type=mip.CONTINUOUS, lb=0.0, name=f"v_{k}_{d}") for d in range(q)] for k in range(n)]

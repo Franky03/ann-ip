@@ -78,8 +78,6 @@ function get_neural_network(layer_sizes, activations)
 
         layer = [Symbol("l$(layer_idx)_$i") for i in 1:size] # create nodes for each layer
 
-        println("Layer $layer_idx: $layer")
-
         push!(layers, layer)
 
         for node in layer
@@ -94,11 +92,10 @@ function get_neural_network(layer_sizes, activations)
         end
 
         # adding bias node for the hidden layers
-        if 1 <= layer_idx < length(layer_sizes)
+        if 1 < layer_idx <= length(layer_sizes)
             bias_node = Symbol("b_$(layer_idx)")
             add_vertex!(G)
             push!(bias_nodes, bias_node)
-            #println("Bias Node: $bias_node, Index: $current_index")
             node_mapping[bias_node] = current_index
             nodes_attributes[bias_node] = Dict(:activation => "identity")
 
@@ -113,7 +110,7 @@ function get_neural_network(layer_sizes, activations)
     end
 
     # connecting nodes in the adjacent layers
-    for (l1, l2) in zip(layers[1:end-1], layers[2:end])
+    for (l1, l2) in zip(layers[1:end], layers[2:end])
         for node1 in l1
             for node2 in l2
                 add_edge!(G, node_mapping[node1], node_mapping[node2])
@@ -121,8 +118,6 @@ function get_neural_network(layer_sizes, activations)
             end
         end
     end
-
-    #print_graph(G)
 
     return (G, layers, bias_nodes, node_mapping, edge_weights, nodes_attributes)
 end
@@ -252,14 +247,14 @@ function create_model(G, layers, bias_nodes, X, Y)
                     
                     @constraint(model, sum(θ[k, (i, j)] for i in inneigh) <= h[k, j])
                     @constraint(model, sum(θ[k, (i, j)] for i in inneigh) + M * (1 - π[k, j]) >= h[k, j])
-                    @constraint(model, h[k, j] >= M * π[k, j])
+                    @constraint(model, h[k, j] <= M * π[k, j])
                     @constraint(model, h[k, j] >= 0)
                     
                 elseif activation_type == "identity"
 
                     @constraint(model, sum(θ[k, (i, j)] for i in inneigh) == h[k, j])
                 elseif activation_type == "hard_sigmoid"
-                    # restrição de exclusividade (soma de s1, s2 e s3 é 1)
+                    # exclusive constraints (s1+s2+s3 = 1)
                     @constraint(model, s1[k, j] + s2[k, j] + s3[k, j] == 1)
 
                     # case 1: x < -2.5 → h[k, j] = 0
@@ -291,20 +286,21 @@ function create_model(G, layers, bias_nodes, X, Y)
 
             h_U = activation_functions[node_attributes[reverse_mapping(node_mapping)[i]][:activation]](M)
             h_L = activation_functions[node_attributes[reverse_mapping(node_mapping)[i]][:activation]](-M)
-
-            if i in layers[1]
-                d = findFirst(x -> x == i, layers[1])
+            
+            if reverse_mapping(node_mapping)[i] in layers[1]
+                d = findfirst(x -> x == reverse_mapping(node_mapping)[i], layers[1])
                 h_U = X[k, d]
                 h_L = X[k, d]
-            elseif i in bias_nodes
+            elseif reverse_mapping(node_mapping)[i] in bias_nodes
                 h_U = 1.0
                 h_L = 1.0
             end
 
             @constraint(model, θ[k, (i, j)] >= -h[k, i] + w[(i, j)] * h_L + h_L)
+            @constraint(model, θ[k, (i, j)] <= h[k, i] + w[(i, j)] * h_L - h_L)
             @constraint(model, θ[k, (i, j)] >= h[k, i] + w[(i, j)] * h_U - h_U)
             @constraint(model, θ[k, (i, j)] <= -h[k, i] + w[(i, j)] * h_U + h_U)
-            @constraint(model, θ[k, (i, j)] <= h[k, i] + w[(i, j)] * h_L - h_L)
+            
         end
     end
             
@@ -327,15 +323,20 @@ function create_model(G, layers, bias_nodes, X, Y)
 end
 
 
-layer_sizes = [3, 3]
-activations = ["identity", "hard_sigmoid"]
+layer_sizes = [3, 1]
+activations = ["identity", "relu"]
 # 3 variables, a soma deles é 1, hard sigmoid 
 params = get_neural_network(layer_sizes, activations)
 
 if params !== nothing
     (G, layers, bias_nodes, node_mapping, edge_weights, node_attributes) = params
-    X = [[4.0, 2.0, 5.0], [2.0, 1.0, 3.0], [3.0, 3.0, 3.0]]
-    Y = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]
+    X = [
+        [1.0,2.0,-1.0],
+        [-1.0,1.5,2.0],
+        [0.0,-1.0,1.0]
+    ]
+
+    Y = [[1.0], [-1.0], [1.0]]
 
     edge_weights = create_model(G, layers, bias_nodes, X, Y)
 
@@ -343,7 +344,7 @@ if params !== nothing
 
     for (k, x) in enumerate(X)   
         y = foward_propagation(G, layers, bias_nodes, x, node_mapping, edge_weights, node_attributes)
-        println("Sample $k: $y")
+        println("real: $(Y[k]), predicted: $y")
     end
 
 end
