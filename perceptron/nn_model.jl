@@ -24,8 +24,14 @@ function relu(x)
     return max(0, x)
 end
 
-function sigmoid(x)
-    return 1 / (1 + exp(-x))
+function hard_sigmoid(x)
+    if x < -2.5
+        return 0
+    elseif x > 2.5
+        return 1
+    else
+        return 0.2 * x + 0.5
+    end
 end
 
 function heaviside(x)
@@ -44,10 +50,10 @@ end
 
 activation_functions = Dict(
     "relu" => relu,
-    "sigmoid" => sigmoid,
     "softmax" => softmax,
     "identity" => x -> x,
-    "heaviside" => heaviside
+    "heaviside" => heaviside,
+    "hard_sigmoid" => hard_sigmoid
 )
 
 # main functions
@@ -186,6 +192,11 @@ function create_model(G, layers, bias_nodes, X, Y)
     @variable(model, h[1:n, vertices(G)], lower_bound=-M, upper_bound=M) # output of each node
     @variable(model, π[1:n, vertices(G)], Bin)
 
+    @variable(model, s1[1:n, vertices(G)], Bin)
+    @variable(model, s2[1:n, vertices(G)], Bin)
+    @variable(model, s3[1:n, vertices(G)], Bin)
+    
+
     # create edge variables
     edge_list = [(src(e), dst(e)) for e in edges(G)]
 
@@ -248,7 +259,24 @@ function create_model(G, layers, bias_nodes, X, Y)
 
                     @constraint(model, sum(θ[k, (i, j)] for i in inneigh) == h[k, j])
                 elseif activation_type == "hard_sigmoid"
+                    # restrição de exclusividade (soma de s1, s2 e s3 é 1)
+                    @constraint(model, s1[k, j] + s2[k, j] + s3[k, j] == 1)
 
+                    # case 1: x < -2.5 → h[k, j] = 0
+                    @constraint(model, sum(θ[k, (i, j)] for i in inneigh) <= -2.5 + M * (1 - s1[k, j]))
+                    @constraint(model, h[k, j] <= M * s1[k, j])
+                    @constraint(model, h[k, j] >= -M * s1[k, j])
+                    
+                    # case 2: -2.5 <= x <= 2.5 → h[k, j] = 0.2 * x + 0.5
+                    @constraint(model, sum(θ[k, (i, j)] for i in inneigh) >= -2.5 - M * (1 - s2[k, j]))
+                    @constraint(model, sum(θ[k, (i, j)] for i in inneigh) <= 2.5 + M * (1 - s2[k, j]))
+                    @constraint(model, h[k, j] >= 0.2 * sum(θ[k, (i, j)] for i in inneigh) + 0.5 - M * (1 - s2[k, j]))
+                    @constraint(model, h[k, j] <= 0.2 * sum(θ[k, (i, j)] for i in inneigh) + 0.5 + M * (1 - s2[k, j]))
+
+                    # case 3: x > 2.5 → h[k, j] = 1
+                    @constraint(model, sum(θ[k, (i, j)] for i in inneigh) >= 2.5 - M * (1 - s3[k, j]))
+                    @constraint(model, h[k, j] >= 1 - M * (1 - s3[k, j]))
+                    @constraint(model, h[k, j] <= 1 + M * (1 - s3[k, j]))
                 end
             end
         end
@@ -300,7 +328,7 @@ end
 
 
 layer_sizes = [3, 3]
-activations = ["identity", "relu"]
+activations = ["identity", "hard_sigmoid"]
 # 3 variables, a soma deles é 1, hard sigmoid 
 params = get_neural_network(layer_sizes, activations)
 
