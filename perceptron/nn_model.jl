@@ -3,7 +3,7 @@ using DataStructures
 const DiGraph = LightGraphs.DiGraph
 
 using JuMP
-using GLPK
+using Gurobi
 using Crayons.Box
 
 using CSV
@@ -184,7 +184,8 @@ function create_model(G, layers, bias_nodes, X, Y)
     n, p = size(X) # number of samples and features
     q = size(Y, 2) # number of classes
 
-    model = Model(GLPK.Optimizer)
+    model = Model(Gurobi.Optimizer)
+    set_optimizer_attribute(model, "OutputFlag", 0)
     
     @variable(model, z[1:n] >= 0) # sum of v for each sample 
     @variable(model, v[1:n, 1:q] >= 0) # diffeence between the output and the target value
@@ -363,6 +364,30 @@ function split_data(X, Y, train_ratio::Float64 = 0.8)
     return X_train, Y_train, X_test, Y_test
 end
 
+function confusion_matrix(y_test, y_preds)
+    tp = sum((y_test .== 1.0) .& (y_preds .== 1.0))
+    tn = sum((y_test .== 0.0) .& (y_preds .== 0.0))
+    fp = sum((y_test .== 0.0) .& (y_preds .== 1.0))
+    fn = sum((y_test .== 1.0) .& (y_preds .== 0.0))
+    return [tp fn; fp tn]  # formato [[TP, FN], [FP, TN]]
+end
+
+function classification_metrics(conf_matrix)
+    tp, fn = conf_matrix[1, 1], conf_matrix[1, 2]
+    fp, tn = conf_matrix[2, 1], conf_matrix[2, 2]
+    
+    accuracy = (tp + tn) / (tp + tn + fp + fn)
+    precision = tp / (tp + fp)  # Evitar divisão por zero
+    recall = tp / (tp + fn)
+    f1_score = 2 * (precision * recall) / (precision + recall)
+    
+    return Dict(
+        "Accuracy" => accuracy,
+        "Precision" => precision,
+        "Recall" => recall,
+        "F1 Score" => f1_score
+    )
+end
 
 X, Y, n_out = read_iris_data()
 X_train, Y_train, X_test, Y_test = split_data(X, Y)
@@ -390,11 +415,26 @@ if params !== nothing
     y_preds = []
     for (k, x) in enumerate(X_test)   
         y_pred = foward_propagation(G, layers, bias_nodes, x, node_mapping, edge_weights, node_attributes)
+        y_pred = y_pred[1] > 0.5 ? 1.0 : 0.0
         push!(y_preds, y_pred)
-        println("real: $(Y[k]), predicted: $y")
+        println("real: $(Y_test[k]), predicted: $y_pred")
     end
 
     end_test = time()
     println("Testing time: $(end_test - started_at)")
 
+    y_preds = [y[1] for y in y_preds]
+    y_test = [y[1] for y in Y_test]
+
+    println(y_preds)
+    println(y_test)
+
+    cm = confusion_matrix(y_test, y_preds)
+    println(cm)
+
+    metrics = classification_metrics(cm)
+    println("Metrics:")
+    for (key, value) in metrics
+        println("$key: $value")
+    end
 end
