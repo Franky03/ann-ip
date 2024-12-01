@@ -319,8 +319,9 @@ function create_model(G, layers, bias_nodes, X, Y)
         end
         return edge_weights
     else
-        println(BOLD,RED_FG, "Model is not optimal")
-        return nothing
+        println("Model is not optimal :(")
+        # exit program
+        exit(1)
     end
 end
 
