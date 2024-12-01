@@ -1,11 +1,13 @@
-using GLPK
+using Gurobi
+using SCIP
 using JuMP
 include("network.jl")
 include("functions.jl")
 
 function generate_formulation(mg::MetaDiGraph, X::Matrix{Float64}, Y::Matrix{Float64}, n::Int64)
 
-	model = Model(GLPK.Optimizer)
+	model = Model(SCIP.Optimizer)
+	set_optimizer_attribute(model, "limits/time", 400.0)
 
 	n, p = size(X)
 	n, q = size(Y)
@@ -19,6 +21,8 @@ function generate_formulation(mg::MetaDiGraph, X::Matrix{Float64}, Y::Matrix{Flo
 	@variable(model, theta[edges(mg), 1:n])
 
 	@variable(model, y[vertices(mg), 1:n])
+
+	@variable(model, pi[vertices(mg), 1:n], Bin)
 
 	# Valid bounds for the set of variables h_j^k
 	for j in vertices(mg)
@@ -46,10 +50,11 @@ function generate_formulation(mg::MetaDiGraph, X::Matrix{Float64}, Y::Matrix{Flo
 			h_U = get_prop(mg, i, :ub_out)[k]
 			h_L = get_prop(mg, i, :lb_out)[k]
 
-			@constraint(model, theta[a,k] >= w_L * h[i,k] + w[a] * h_L - w_L * h_L)
-			@constraint(model, theta[a,k] >= w_U * h[i,k] + w[a] * h_U - w_U * h_U)
-			@constraint(model, theta[a,k] <= w_U * h[i,k] + w[a] * h_L - w_U * h_L)
-			@constraint(model, theta[a,k] <= w[a] * h_U + w_L * h[i,k] - w_L * h_U)
+			# @constraint(model, theta[a,k] >= w_L * h[i,k] + w[a] * h_L - w_L * h_L)
+			# @constraint(model, theta[a,k] >= w_U * h[i,k] + w[a] * h_U - w_U * h_U)
+			# @constraint(model, theta[a,k] <= w_U * h[i,k] + w[a] * h_L - w_U * h_L)
+			# @constraint(model, theta[a,k] <= w[a] * h_U + w_L * h[i,k] - w_L * h_U)
+			@constraint(model, theta[a,k] == w[a] * h[i,k])
 		end
 	end
 
@@ -59,7 +64,7 @@ function generate_formulation(mg::MetaDiGraph, X::Matrix{Float64}, Y::Matrix{Flo
 		for j in vertices(mg)
 			local agg = get_prop(mg, j, :agg)
 			local act = get_prop(mg, j, :act)
-			generate_node_output_constraints(mg, model, h, theta, j, k, agg, act)
+			generate_node_output_constraints(mg, model, h, pi, theta, j, k, agg, act)
 		end
 	end
 
@@ -92,22 +97,36 @@ function generate_formulation(mg::MetaDiGraph, X::Matrix{Float64}, Y::Matrix{Flo
 
 end
 
+# Workaround, works only for ReLU for now
+# TODO: Generalize to any piecewise and not just ReLU
 function generate_node_output_constraints(
-		mg::MetaDiGraph, model::Model, h::Any, theta::Any, 
+		mg::MetaDiGraph, model::Model, h::Any, pi::Any, theta::Any, 
+		j::Int64, k::Int64, agg::SumAggregation, act::PiecewiseActivation
+		)
+	@constraint(model, h[j, k] >= sum(theta[Edge(i,j), k] for i in inneighbors(mg, j)) )
+	@constraint(model, h[j, k] <= sum(theta[Edge(i,j), k] for i in inneighbors(mg, j)) + (1 - pi[j, k]) * get_prop(mg, j, :ub_in)[k] )
+
+	@constraint(model, h[j, k] <= get_prop(mg, j, :ub_in)[k] * pi[j, k] )
+	@constraint(model, h[j, k] >= 0.0 )
+
+end
+
+function generate_node_output_constraints(
+		mg::MetaDiGraph, model::Model, h::Any, pi::Any, theta::Any, 
 		j::Int64, k::Int64, agg::SumAggregation, act::LinearActivation
 		)
 	@constraint(model, h[j, k] == sum(act.a * theta[Edge(i,j), k] for i in inneighbors(mg, j)) )
 end
 
 function generate_node_output_constraints(
-		mg::MetaDiGraph, model::Model, h::Any, theta::Any, 
+		mg::MetaDiGraph, model::Model, h::Any, pi::Any, theta::Any, 
 		j::Int64, k::Int64, agg::InputAggregation, act::LinearActivation
 		)
 	@constraint(model, h[j, k] == agg(Vector{Float64}([]), k) )
 end
 
 function generate_node_output_constraints(
-		mg::MetaDiGraph, model::Model, h::Any, theta::Any, 
+		mg::MetaDiGraph, model::Model, h::Any, pi::Any, theta::Any, 
 		j::Int64, k::Int64, agg::BiasAggregation, act::LinearActivation
 		)
 	@constraint(model, h[j, k] == 1.0)
