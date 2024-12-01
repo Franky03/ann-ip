@@ -364,7 +364,9 @@ end
 X, Y, n_out = read_iris_data()
 X_train, Y_train, X_test, Y_test = split_data(X, Y)
 
-layer_sizes = [3, n_out]
+n_in = length(X[1])
+
+layer_sizes = [n_in, n_out]
 activations = ["identity", "relu"]
 
 started_at = time()
@@ -374,7 +376,7 @@ params = get_neural_network(layer_sizes, activations)
 if params !== nothing
     (G, layers, bias_nodes, node_mapping, edge_weights, node_attributes) = params
     
-    edge_weights = create_model(G, layers, bias_nodes, X_train, Y_test)
+    edge_weights = create_model(G, layers, bias_nodes, X_train, Y_train)
 
     end_train = time()
 
