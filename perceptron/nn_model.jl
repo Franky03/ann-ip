@@ -264,8 +264,8 @@ function create_model(G, layers, bias_nodes, X, Y)
 
                     # case 1: x < -2.5 → h[k, j] = 0
                     @constraint(model, sum(θ[k, (i, j)] for i in inneigh) <= -2.5 + M * (1 - s1[k, j]))
-                    @constraint(model, h[k, j] <= M * s1[k, j])
-                    @constraint(model, h[k, j] >= -M * s1[k, j])
+                    @constraint(model, h[k, j] <= M * (1 - s1[k, j]))
+                    @constraint(model, h[k, j] >= -M * (1 - s1[k, j]))
                     
                     # case 2: -2.5 <= x <= 2.5 → h[k, j] = 0.2 * x + 0.5
                     @constraint(model, sum(θ[k, (i, j)] for i in inneigh) >= -2.5 - M * (1 - s2[k, j]))
@@ -326,19 +326,24 @@ function create_model(G, layers, bias_nodes, X, Y)
     end
 end
 
-function one_hot_encode(Y::Vector{String15})
+function one_hot_encode(Y::Vector{String15}, binary_classification::Bool = true)
     classes = unique(Y)  # ["Iris-virginica", "Iris-setosa", "Iris-versicolor"]
-    #class_to_onehot = Dict(c => [i == j ? 1.0 : 0.0 for j in 1:length(classes)] for (i, c) in enumerate(classes))
-    class_to_onehot = Dict(c => (i == 1 ? [1.0] : [0.0]) for (i, c) in enumerate(classes))
+    if !binary_classification
+        class_to_onehot = Dict(c => [i == j ? 1.0 : 0.0 for j in 1:length(classes)] for (i, c) in enumerate(classes))
+    else
+        class_to_onehot = Dict(c => (i == 1 ? [1.0] : [0.0]) for (i, c) in enumerate(classes))
+    end
 
     one_hot_Y = [class_to_onehot[y] for y in Y]
     return one_hot_Y, length(classes)
 end
 
-function read_iris_data()
+function read_iris_data(binary_classification::Bool = true)
     file_path = "iris.csv"
     iris_data = CSV.read(file_path, DataFrame)
-    iris_data = filter(row -> row.Species in ["Iris-setosa", "Iris-versicolor"], iris_data)
+    if binary_classification
+        iris_data = filter(row -> row.Species in ["Iris-setosa", "Iris-versicolor"], iris_data)
+    end
 
     Random.seed!(42)
     shuffle!(iris_data)
@@ -346,7 +351,11 @@ function read_iris_data()
     X = [[row.SepalLengthCm, row.SepalWidthCm, row.PetalLengthCm, row.PetalWidthCm] for row in eachrow(iris_data)]
     Y = [row.Species for row in eachrow(iris_data)]
 
-    Y_onehot, num_classes = one_hot_encode(Y)
+    Y_onehot, num_classes = one_hot_encode(Y, binary_classification)
+
+    if binary_classification
+        num_classes = 1
+    end
 
     return X, Y_onehot, num_classes
 end
@@ -394,8 +403,10 @@ X_train, Y_train, X_test, Y_test = split_data(X, Y)
 
 n_in = length(X[1])
 
-layer_sizes = [n_in, 1] # 1 because it is perceptron XD
-activations = ["identity", "relu"]
+layer_sizes = [n_in, n_out] # 1 because it is perceptron XD
+activations = ["identity", "hard_sigmoid"]
+
+println("Layer sizes: $layer_sizes")
 
 started_at = time()
 
@@ -425,9 +436,6 @@ if params !== nothing
 
     y_preds = [y[1] for y in y_preds]
     y_test = [y[1] for y in Y_test]
-
-    println(y_preds)
-    println(y_test)
 
     cm = confusion_matrix(y_test, y_preds)
     println(cm)
