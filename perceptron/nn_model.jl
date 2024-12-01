@@ -6,6 +6,10 @@ using JuMP
 using GLPK
 using Crayons.Box
 
+using CSV
+using DataFrames
+using Random
+
 # helper functions
 
 const EPS = 1e-6
@@ -309,8 +313,6 @@ function create_model(G, layers, bias_nodes, X, Y)
     optimize!(model)
 
     if termination_status(model) == MOI.OPTIMAL
-        #println(BOLD,GREEN_FG, "Model is optimal")
-        
         edge_weights = Dict()
         for (i, j) in edge_list
             edge_weights[(i, j)] = value(w[(i, j)])
@@ -322,29 +324,72 @@ function create_model(G, layers, bias_nodes, X, Y)
     end
 end
 
+function one_hot_encode(Y::Vector{String15})
+    classes = unique(Y)  # ["Iris-virginica", "Iris-setosa", "Iris-versicolor"]
+    class_to_onehot = Dict(c => [i == j ? 1.0 : 0.0 for j in 1:length(classes)] for (i, c) in enumerate(classes))
 
-layer_sizes = [3, 1]
+    one_hot_Y = [class_to_onehot[y] for y in Y]
+    return one_hot_Y, length(classes)
+end
+
+function read_iris_data()
+    file_path = "iris.csv"
+    iris_data = CSV.read(file_path, DataFrame)
+
+    Random.seed!(42)
+    shuffle!(iris_data)
+
+    X = [[row.SepalLengthCm, row.SepalWidthCm, row.PetalLengthCm, row.PetalWidthCm] for row in eachrow(iris_data)]
+    Y = [row.Species for row in eachrow(iris_data)]
+
+    Y_onehot, num_classes = one_hot_encode(Y)
+
+    return X, Y_onehot, num_classes
+end
+
+function split_data(X, Y, train_ratio::Float64 = 0.8)
+    n_samples = length(X)
+    train_size = Int(floor(train_ratio * n_samples))
+
+    X_train = X[1:train_size]
+    Y_train = Y[1:train_size]
+
+    X_test = X[train_size+1:end]
+    Y_test = Y[train_size+1:end]
+
+    return X_train, Y_train, X_test, Y_test
+end
+
+
+X, Y, n_out = read_iris_data()
+X_train, Y_train, X_test, Y_test = split_data(X, Y)
+
+layer_sizes = [3, n_out]
 activations = ["identity", "relu"]
-# 3 variables, a soma deles é 1, hard sigmoid 
+
+started_at = time()
+
 params = get_neural_network(layer_sizes, activations)
 
 if params !== nothing
     (G, layers, bias_nodes, node_mapping, edge_weights, node_attributes) = params
-    X = [
-        [1.0,2.0,-1.0],
-        [-1.0,1.5,2.0],
-        [0.0,-1.0,1.0]
-    ]
+    
+    edge_weights = create_model(G, layers, bias_nodes, X_train, Y_test)
 
-    Y = [[1.0], [-1.0], [1.0]]
+    end_train = time()
 
-    edge_weights = create_model(G, layers, bias_nodes, X, Y)
+    println("Training time: $(end_train - started_at)")
 
-    println("Model Created")
+    started_at = time()
 
-    for (k, x) in enumerate(X)   
-        y = foward_propagation(G, layers, bias_nodes, x, node_mapping, edge_weights, node_attributes)
+    y_preds = []
+    for (k, x) in enumerate(X_test)   
+        y_pred = foward_propagation(G, layers, bias_nodes, x, node_mapping, edge_weights, node_attributes)
+        push!(y_preds, y_pred)
         println("real: $(Y[k]), predicted: $y")
     end
+
+    end_test = time()
+    println("Testing time: $(end_test - started_at)")
 
 end
