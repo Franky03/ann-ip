@@ -326,7 +326,8 @@ end
 
 function one_hot_encode(Y::Vector{String15})
     classes = unique(Y)  # ["Iris-virginica", "Iris-setosa", "Iris-versicolor"]
-    class_to_onehot = Dict(c => [i == j ? 1.0 : 0.0 for j in 1:length(classes)] for (i, c) in enumerate(classes))
+    #class_to_onehot = Dict(c => [i == j ? 1.0 : 0.0 for j in 1:length(classes)] for (i, c) in enumerate(classes))
+    class_to_onehot = Dict(c => (i == 1 ? [1.0] : [0.0]) for (i, c) in enumerate(classes))
 
     one_hot_Y = [class_to_onehot[y] for y in Y]
     return one_hot_Y, length(classes)
@@ -335,6 +336,7 @@ end
 function read_iris_data()
     file_path = "iris.csv"
     iris_data = CSV.read(file_path, DataFrame)
+    iris_data = filter(row -> row.Species in ["Iris-setosa", "Iris-versicolor"], iris_data)
 
     Random.seed!(42)
     shuffle!(iris_data)
@@ -366,7 +368,7 @@ X_train, Y_train, X_test, Y_test = split_data(X, Y)
 
 n_in = length(X[1])
 
-layer_sizes = [n_in, n_out]
+layer_sizes = [n_in, 1] # 1 because it is perceptron XD
 activations = ["identity", "relu"]
 
 started_at = time()
