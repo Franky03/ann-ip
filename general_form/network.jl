@@ -112,45 +112,6 @@ function build_layered_network(
 	end
 
 	return mg
-
-	# add_edge!(g, 1, 3)
-	# add_edge!(g, 1, 4)
-
-	# add_edge!(g, 2, 3)
-	# add_edge!(g, 2, 4)
-
-	# add_edge!(g, 5, 3)
-	# add_edge!(g, 5, 4)
-
-	# add_edge!(g, 3, 6)
-	# add_edge!(g, 4, 6)
-
-	# node_order = topological_sort(g)
-
-	# mg = MetaDiGraph(g)
-
-	# set_props!(mg, 1, Dict(:label=>"input_1", :act=>identity_activation, :agg=>InputAggregation(X[:, 1])))
-	# set_props!(mg, 2, Dict(:label=>"input_2", :act=>identity_activation, :agg=>InputAggregation(X[:, 2])))
-
-	# set_props!(mg, 3, Dict(:label=>"neuron_1", :act=>identity_activation, :agg=>sum_aggregation))
-	# set_props!(mg, 4, Dict(:label=>"neuron_2", :act=>identity_activation, :agg=>sum_aggregation))
-
-	# set_props!(mg, 5, Dict(:label=>"bias", :act=>identity_activation, :agg=>bias_aggregation))
-
-	# set_props!(mg, 6, Dict(:label=>"output", :act=>identity_activation, :agg=>sum_aggregation))
-
-	# set_props!(mg, 1,3, Dict(:w=>1.0, :wu=>1.0, :wl=>-1.0))
-	# set_props!(mg, 1,4, Dict(:w=>1.0, :wu=>1.0, :wl=>-1.0))
-
-	# set_props!(mg, 2,3, Dict(:w=>1.0, :wu=>1.0, :wl=>-1.0))
-	# set_props!(mg, 2,4, Dict(:w=>1.0, :wu=>1.0, :wl=>-1.0))
-
-	# set_props!(mg, 5,3, Dict(:w=>1.0, :wu=>1.0, :wl=>-1.0))
-	# set_props!(mg, 5,4, Dict(:w=>1.0, :wu=>1.0, :wl=>-1.0))
-
-	# set_props!(mg, 3,6, Dict(:w=>1.0, :wu=>1.0, :wl=>-1.0))
-	# set_props!(mg, 4,6, Dict(:w=>1.0, :wu=>1.0, :wl=>-1.0))
-
 end
 
 function setup_network_inputs(mg::MetaDiGraph, X::Matrix{Float64})
