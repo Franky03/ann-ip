@@ -43,7 +43,7 @@ function create_flux_model(layer_size, act_funcs)
     convert_act = Dict(
         relu_activation => relu,
         identity_activation => identity_act,
-        hard_sigmoid_activation => hard_sigmoid_act
+        hard_sigmoid_activation => sigmoid
     )
 
 	layers = []
@@ -53,7 +53,7 @@ function create_flux_model(layer_size, act_funcs)
 	return Chain(layers...) |> f64
 end
 
-function train_model(X, Y, model, epochs=10000)
+function train_model(X, Y, model, epochs=100000)
 	loss(x, y) = Flux.mse(model(x), y)
 	
 	println("Training model...")
