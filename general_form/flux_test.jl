@@ -3,7 +3,8 @@ using Flux: params
 using Plots
 
 # X = rand(3,1) 
-X = [0.0, 0.5, 1.0]
+X = rand(25,1) 
+# X = [0.0, 0.5, 1.0]
 X = reshape(X, :, 1)
 min_X = minimum(X)
 max_X = maximum(X)
@@ -11,8 +12,8 @@ X = 2 * (X .- min_X) ./ (max_X - min_X) .- 1
 
 n, p = size(X)
 
-# Y = reshape( X[:, 1].^2 .- 0.25 .+ 1.2 + 0.0 * rand(n,1), :, 1)
-Y = [0.0,-1.0,0.0]
+Y =  sin.(3 .* X[:, 1]) .- 0.25 .+ 1.2 + 0.4 * rand(n,1)
+# Y = [0.0,-1.0, 0.0]
 Y = reshape(Y, :, 1)
 min_Y = minimum(Y)
 max_Y = maximum(Y)
@@ -24,8 +25,8 @@ n, q = size(Y)
 
 # Define the neural network
 model = Chain(
-    Dense(p, 1, relu),   # Input layer to hidden layer with 2 neurons, using tanh activation
-    Dense(1, q)          # Hidden layer to output layer with identity activation
+    Dense(p, 3, relu),   # Entrada para camada oculta com 3 neurônios, ativação ReLU
+    Dense(3, q)          # Camada oculta para saída, sem ativação (identidade)
 )
 
 # Loss function
@@ -51,10 +52,13 @@ Y_pred = model(X_test')
 plot(X_test, Y_pred', label="NN Output", lw=2, legend=:top)
 scatter!(X, Y, label="Training Data", marker=:circle, color=:red)
 
-# for (i, layer) in enumerate(model)
-#     println("Layer $i:")
-#     println("Weights:\n", layer.weight)
-#     println("Biases:\n", layer.bias)
-#     println("-" ^ 30)  # Separator for readability
-# end
+# Save plot
+savefig("output_flux.png")
+
+for (i, layer) in enumerate(model)
+    println("Layer $i:")
+    println("Weights:\n", layer.weight)
+    println("Biases:\n", layer.bias)
+    println("-" ^ 30)  # Separator for readability
+end
 

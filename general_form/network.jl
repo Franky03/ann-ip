@@ -105,7 +105,7 @@ function build_layered_network(
 			for u in layer_nodes[l]
 				for v in layer_nodes[l + 1]
 					add_edge!(mg, u, v)
-					set_props!(mg, u, v, Dict(:wu=>1.0, :wl=>-1.0))
+					set_props!(mg, u, v, Dict(:wu=>1.0, :wl=>-1.0)) # change this to min and max of the flux weights
 				end
 			end
 		end

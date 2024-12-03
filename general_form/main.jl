@@ -6,6 +6,9 @@ using LinearAlgebra
 using Graphs, MetaGraphs
 import Plots as plt
 
+using Flux
+using Flux: params
+
 include("functions.jl")
 include("formulation.jl")
 
@@ -33,8 +36,28 @@ act_funcs = Vector{ActivationFunction}([identity_activation, hard_sigmoid_activa
 agg_funcs = Vector{AggregationFunction}([sum_aggregation, sum_aggregation, sum_aggregation])
 layer_size = [p, 3, q]
 
+function create_flux_model(layer_size, act_funcs)
+	identity_act(x) = x
+	hard_sigmoid_act(x) = max(0, min(1, x * 0.2 + 0.5))
+
+	convert_act = {
+		"relu": relu,
+		"identity": identity_act,
+		"hard_sigmoid": hard_sigmoid_act
+	}
+
+	layers = []
+	for i in 1:length(layer_size) - 1
+		push!(layers, Dense(layer_size[i], layer_size[i+1], convert_act[act_funcs[i]]))
+	end
+	return Chain(layers...)
+end
+
+
 mg = build_layered_network(layer_size, act_funcs, agg_funcs)
 setup_network_inputs(mg, X)
+
+# set the weights
 
 node_order = topological_sort(mg)
 
@@ -68,7 +91,7 @@ plt.scatter(X[:, 1], Y[:, 1], markersize=5, label="Random Points")
 plt.plot!(vec(X_test), vec(Y_pred), label="Piecewise Linear", lw=2, color=:blue)
 
 # # SAVE FIG
-# # plt.savefig("output.png")
+plt.savefig("output.png")
 #  
 # # for k in 1:n
 # # 	local y = compute_network_output(mg, X, k, node_order, q)
