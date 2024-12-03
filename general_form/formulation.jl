@@ -14,8 +14,10 @@ struct Formulation
 end
 
 function Formulation(mg::MetaDiGraph, X::Matrix{Float64}, Y::Matrix{Float64}, n::Int64)
-    model = Model(SCIP.Optimizer)
-    set_optimizer_attribute(model, "limits/time", 300.0)
+    model = Model(Gurobi.Optimizer)
+
+		set_optimizer_attribute(model, "TimeLimit", 10)
+    # set_optimizer_attribute(model, "limits/time", 300.0)
     
     n, p = size(X)
     n, q = size(Y)
@@ -95,6 +97,19 @@ function build_model(f::Formulation, mg::MetaDiGraph, X::Matrix{Float64}, Y::Mat
 	
 	println(model)
 
+	# set_start_value(w[Edge(2,4)], 0.0)
+	# set_start_value(w[Edge(4,7)], 1.0)
+	# set_start_value(w[Edge(6,7)], 1.0)
+	# set_start_value(w[Edge(1, 5)], 0.7440846597072432)
+	# set_start_value(w[Edge(2, 5)], 0.7440846597072432)
+	# set_start_value(w[Edge(3, 7)], 1.0)
+	# set_start_value(w[Edge(1, 3)], 1.0)
+	# set_start_value(w[Edge(1, 6)], -1.0)
+	# set_start_value(w[Edge(5, 7)], -0.6719672056599221)
+	# set_start_value(w[Edge(1, 4)], 1.0)
+	# set_start_value(w[Edge(2, 3)], 0.0)
+	# set_start_value(w[Edge(2, 6)], 0.0)
+
 	optimize!(model)
 
 	w_vals = Dict(arc => value(w[arc]) for arc in edges(mg))
@@ -103,8 +118,28 @@ function build_model(f::Formulation, mg::MetaDiGraph, X::Matrix{Float64}, Y::Mat
 
 end
 
-# Works only for ReLU for now
-# TODO: Generalize to any piecewise and not just ReLU
+# # Works only for ReLU for now
+# # TODO: Generalize to any piecewise and not just ReLU
+# function generate_node_output_constraints(
+# 		f::Formulation, mg::MetaDiGraph,
+# 		j::Int64, k::Int64, agg::SumAggregation, act::PiecewiseActivation
+# 		)
+# 	model = f.model
+# 	h = f.h
+# 	theta = f.theta
+# 
+# 	pi_test = @variable(model, binary=true, base_name="pi_test$(j)_$(k)")
+# 
+# 	@constraint(model, h[j, k] >= sum(theta[Edge(i,j), k] for i in inneighbors(mg, j)) )
+# 	@constraint(model, h[j, k] <= sum(theta[Edge(i,j), k] for i in inneighbors(mg, j)) + (1 - pi_test) * get_prop(mg, j, :ub_in)[k] )
+# 
+# 	@constraint(model, h[j, k] <= get_prop(mg, j, :ub_in)[k] * pi_test )
+# 	@constraint(model, h[j, k] >= 0.0 )
+# 
+# 	println(act.x_vals)
+# 	println(act.y_vals)
+# end
+
 function generate_node_output_constraints(
 		f::Formulation, mg::MetaDiGraph,
 		j::Int64, k::Int64, agg::SumAggregation, act::PiecewiseActivation
@@ -113,18 +148,40 @@ function generate_node_output_constraints(
 	h = f.h
 	theta = f.theta
 
-	pi_test = @variable(model, binary=true, base_name="pi_test$(j)_$(k)")
+	x_vals = copy(act.x_vals)
+	y_vals = copy(act.y_vals)
+	nb_segments = length(x_vals) - 1
 
-	@constraint(model, h[j, k] >= sum(theta[Edge(i,j), k] for i in inneighbors(mg, j)) )
-	@constraint(model, h[j, k] <= sum(theta[Edge(i,j), k] for i in inneighbors(mg, j)) + (1 - pi_test) * get_prop(mg, j, :ub_in)[k] )
+	# replacing domain with [-M,M] (and codomain accordingly)
+	x_vals[1] = get_prop(mg, j, :lb_in)[k]
+	x_vals[end] = get_prop(mg, j, :ub_in)[k]
+	y_vals[1] = act(get_prop(mg, j, :lb_in)[k])
+	y_vals[end] = act(get_prop(mg, j, :ub_in)[k])
 
-	@constraint(model, h[j, k] <= get_prop(mg, j, :ub_in)[k] * pi_test )
-	@constraint(model, h[j, k] >= 0.0 )
+	# convex comb. coefficients
+	conv_coeff = @variable(model, [1:(nb_segments + 1)], lower_bound=0, base_name="cvcoeff_$(j)_$(k)")
 
-	println(act.x_vals)
-	println(act.y_vals)
+	# binary variable that represents a choice of segment
+	choosen_segment = @variable(model, [1:nb_segments], binary=true, base_name="cseg_$(j)_$(k)")
+	
+	# only one segment must be chosen
+	@constraint(model, sum(choosen_segment[seg] for seg in 1:nb_segments) == 1 )
+
+	# conv_coeff variables must behave as coefficients of a convex combination
+	@constraint(model, sum(conv_coeff[seg] for seg in 1:(nb_segments + 1)) == 1 )
+
+	# input and output as a convex combination of points
+	@constraint(model, sum(theta[Edge(i,j), k] for i in inneighbors(mg, j)) == sum(x_vals[seg] * conv_coeff[seg] for seg in 1:(nb_segments+1)))
+	@constraint(model, h[j, k] == sum(y_vals[seg] * conv_coeff[seg] for seg in 1:(nb_segments+1)))
+
+
+	@constraint(model, conv_coeff[1] <= choosen_segment[1])
+	for seg in 2:nb_segments
+		@constraint(model, conv_coeff[seg] <= choosen_segment[seg - 1] + choosen_segment[seg])
+	end
+	@constraint(model, conv_coeff[nb_segments + 1] <= choosen_segment[nb_segments])
 end
-
+ 
 function generate_node_output_constraints(
 		f::Formulation, mg::MetaDiGraph, 
 		j::Int64, k::Int64, agg::SumAggregation, act::LinearActivation

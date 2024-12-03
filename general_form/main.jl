@@ -9,7 +9,8 @@ import Plots as plt
 include("functions.jl")
 include("formulation.jl")
 
-X = rand(20,1) 
+X = rand(25,1) 
+# X = [0.0, 0.5, 1.0]
 X = reshape(X, :, 1)
 min_X = minimum(X)
 max_X = maximum(X)
@@ -17,7 +18,9 @@ X = 2 * (X .- min_X) ./ (max_X - min_X) .- 1
 
 n, p = size(X)
 
-Y = reshape( sin.(9.5 * X[:, 1] .- 0.25) .+ 1.2 + 0.0 * rand(n,1), :, 1)
+Y =  sin.(3 .* X[:, 1]) .- 0.25 .+ 1.2 + 0.4 * rand(n,1)
+# Y = [0.0,-1.0, 0.0]
+Y = reshape(Y, :, 1)
 min_Y = minimum(Y)
 max_Y = maximum(Y)
 # println(Y)
@@ -26,7 +29,7 @@ Y = 2 * (Y .- min_Y) ./ (max_Y - min_Y) .- 1
 
 n, q = size(Y)
 
-act_funcs = Vector{ActivationFunction}([identity_activation, relu_activation, identity_activation])
+act_funcs = Vector{ActivationFunction}([identity_activation, hard_sigmoid_activation, identity_activation])
 agg_funcs = Vector{AggregationFunction}([sum_aggregation, sum_aggregation, sum_aggregation])
 layer_size = [p, 3, q]
 
@@ -49,6 +52,7 @@ for w_pair in w_vals
 	w_edge, w_val = w_pair
 	push!(w_vec, w_val)
 end
+print(w_vals)
 
 X_test = [xval for xval in -1:0.01:1]
 X_test = reshape(X_test, :, 1)
