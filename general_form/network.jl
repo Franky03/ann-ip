@@ -81,7 +81,8 @@ end
 function build_layered_network(
 		layer_size::Vector{Int64}, 
 		act_functions::Vector{ActivationFunction}, 
-		agg_functions::Vector{AggregationFunction}
+		agg_functions::Vector{AggregationFunction},
+		ub=1.0, lb=-1.0
 		)
 
 	for l in 1:length(layer_size) - 1
@@ -106,7 +107,7 @@ function build_layered_network(
 			for u in layer_nodes[l]
 				for v in layer_nodes[l + 1]
 					add_edge!(mg, u, v)
-					set_props!(mg, u, v, Dict(:wu=>1.0, :wl=>-1.0)) # change this to min and max of the flux weights
+					set_props!(mg, u, v, Dict(:wu=>ub, :wl=>lb)) # change this to min and max of the flux weights
 				end
 			end
 		end

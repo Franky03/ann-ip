@@ -41,23 +41,91 @@ function create_flux_model(layer_size, act_funcs)
 	hard_sigmoid_act(x) = max(0, min(1, x * 0.2 + 0.5))
 
     convert_act = Dict(
-        :relu => relu,
-        :identity => identity_act,
-        :hard_sigmoid => hard_sigmoid_act
+        relu_activation => relu,
+        identity_activation => identity_act,
+        hard_sigmoid_activation => hard_sigmoid_act
     )
 
 	layers = []
 	for i in 1:length(layer_size) - 1
-		push!(layers, Dense(layer_size[i], layer_size[i+1], convert_act[act_funcs[i]], bias=true))
+		push!(layers, Dense(layer_size[i], layer_size[i+1], convert_act[act_funcs[i]], bias=true) |> f64)
 	end
-	return Chain(layers...)
+	return Chain(layers...) |> f64
 end
 
+function train_model(X, Y, model, epochs=10000)
+	loss(x, y) = Flux.mse(model(x), y)
+	
+	println("Training model...")
+	for i in 1:epochs
+		Flux.train!(loss, params(model), [(X', Y')], Flux.Descent(0.01))
+	end
 
-mg = build_layered_network(layer_size, act_funcs, agg_funcs)
+	return model
+end
+
+function extract_weights(model::Chain, layer_size)
+    weights = Dict()
+
+    for l in 1:length(layer_size) - 1
+		layer_size[l] += 1
+	end
+    layer_nodes = [[sum(layer_size[l1] for l1 in 1:l)+k-layer_size[l] for k in 1:layer_size[l]] for l in 1:length(layer_size)]
+
+    for (layer_idx, layer) in enumerate(model.layers)
+        if isa(layer, Dense)
+            current_nodes = layer_nodes[layer_idx]          # Nós da camada atual
+            next_nodes = layer_nodes[layer_idx + 1]         # Nós da próxima camada
+
+            # Excluir o bias da camada atual (último nó)
+            actual_nodes = current_nodes[1:end-1]
+            bias_node = current_nodes[end]                   # Nó de bias
+            
+            # ligar nós da camada atual com a próxima camada
+            for j in 1:size(layer.weight, 1)  # Nós da próxima camada (saídas)
+                for k in 1:size(layer.weight, 2)  # Nós da camada atual (entradas)
+                    edge = Graphs.SimpleEdge(actual_nodes[k], next_nodes[j])
+                    weights[edge] = layer.weight[j, k]
+                end
+            end
+
+            # ligar bias da camada atual com a próxima camada
+            for j in 1:size(layer.weight, 1)  # Nós da próxima camada (saídas)
+                edge = Graphs.SimpleEdge(bias_node, next_nodes[j])
+                weights[edge] = layer.bias[j]
+            end
+        end
+    end
+    return weights
+end
+
+function get_weight_range(weights)
+    if isempty(weights)
+        error("O dicionário de pesos está vazio!")
+    end
+
+	weight_values = collect(values(weights))
+
+	min_weight = minimum(weight_values)
+	max_weight = maximum(weight_values)
+
+	return min_weight, max_weight
+end
+
+# creating the initial model
+model = create_flux_model(layer_size, act_funcs)
+model = train_model(X, Y, model)
+
+w_vals = extract_weights(model, layer_size)
+
+lb, ub = get_weight_range(w_vals)
+println("Starting Upper and Lower Bounds: ", ub, " ", lb)
+
+mg = build_layered_network(layer_size, act_funcs, agg_funcs, ub, lb)
 setup_network_inputs(mg, X)
 
 # set the weights
+set_network_weights(w_vals, mg)
 
 node_order = topological_sort(mg)
 
