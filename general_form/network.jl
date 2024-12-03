@@ -3,7 +3,6 @@ import TikzGraphs, TikzPictures
 using Graphs, MetaGraphs
 
 function set_network_weights(w_vals::Dict, mg::MetaDiGraph)
-	println("W_VALS: $w_vals")
 	for arc in edges(mg)
 		# set_props!(mg, node, Dict(:ub_in=>Vector{Float64}(undef, n),:lb_in=>Vector{Float64}(undef, n),:ub_out=>Vector{Float64}(undef, n),:lb_out=>Vector{Float64}(undef, n)))
 		set_prop!(mg, arc, :w, w_vals[arc])
@@ -82,8 +81,8 @@ function build_layered_network(
 		layer_size::Vector{Int64}, 
 		act_functions::Vector{ActivationFunction}, 
 		agg_functions::Vector{AggregationFunction},
-		ub=1.0, lb=-1.0
-		)
+		w_vals=Dict()
+	)
 
 	for l in 1:length(layer_size) - 1
 		layer_size[l] += 1
@@ -104,15 +103,42 @@ function build_layered_network(
 			end
 		end
 		if l < length(layer_nodes)
+			bias_next = maximum(layer_nodes[l + 1])  # Identificar bias da próxima camada
+	
 			for u in layer_nodes[l]
-				for v in layer_nodes[l + 1]
-					add_edge!(mg, u, v)
-					set_props!(mg, u, v, Dict(:wu=>ub, :wl=>lb)) # change this to min and max of the flux weights
+				# Última camada regular conectando ao nó de saída
+				if l == length(layer_nodes) - 1
+					# Conectar todos os nós da penúltima camada ao único nó de saída
+					for v in layer_nodes[l + 1]
+						add_edge!(mg, u, v)
+						w = w_vals[Graphs.SimpleEdge(u, v)]
+						println("W: $w, max: $(max(1, w)), min: $(min(-1, w))")
+						set_props!(mg, u, v, Dict(:wu => max(1, w), :wl => min(-1, w)))
+					end
+				else
+					# Conectar somente nós regulares da camada atual (excluindo bias)
+					if u != maximum(layer_nodes[l])
+						for v in layer_nodes[l + 1][1:end-1]  # Excluir o último nó (bias) da próxima camada
+							add_edge!(mg, u, v)
+							w = w_vals[Graphs.SimpleEdge(u, v)]
+							println("W: $w, max: $(max(1, w)), min: $(min(-1, w))")
+							set_props!(mg, u, v, Dict(:wu => max(1, w), :wl => min(-1, w)))
+						end
+					end
+	
+					# Conectar o bias da camada atual somente aos nós regulares da próxima camada
+					if u == maximum(layer_nodes[l])
+						for v in layer_nodes[l + 1][1:end-1]
+							add_edge!(mg, u, v)
+							w = w_vals[Graphs.SimpleEdge(u, v)]
+							println("W: $w, max: $(max(1, w)), min: $(min(-1, w))")
+							set_props!(mg, u, v, Dict(:wu => max(1, w), :wl => min(-1, w)))
+						end
+					end
 				end
 			end
 		end
 	end
-
 	return mg
 end
 

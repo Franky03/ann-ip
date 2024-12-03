@@ -17,7 +17,7 @@ function Formulation(mg::MetaDiGraph, X::Matrix{Float64}, Y::Matrix{Float64}, n:
     model = Model(SCIP.Optimizer)
 
 	#set_optimizer_attribute(model, "TimeLimit", 10)
-    set_optimizer_attribute(model, "limits/time", 20.0)
+    set_optimizer_attribute(model, "limits/time", 300.0)
     
     n, p = size(X)
     n, q = size(Y)

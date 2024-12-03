@@ -66,11 +66,11 @@ end
 
 function extract_weights(model::Chain, layer_size)
     weights = Dict()
-
-    for l in 1:length(layer_size) - 1
-		layer_size[l] += 1
+    layer_size_copy = copy(layer_size)
+    for l in 1:length(layer_size_copy) - 1
+		layer_size_copy[l] += 1
 	end
-    layer_nodes = [[sum(layer_size[l1] for l1 in 1:l)+k-layer_size[l] for k in 1:layer_size[l]] for l in 1:length(layer_size)]
+    layer_nodes = [[sum(layer_size_copy[l1] for l1 in 1:l)+k-layer_size_copy[l] for k in 1:layer_size_copy[l]] for l in 1:length(layer_size_copy)]
 
     for (layer_idx, layer) in enumerate(model.layers)
         if isa(layer, Dense)
@@ -118,10 +118,7 @@ model = train_model(X, Y, model)
 
 w_vals = extract_weights(model, layer_size)
 
-lb, ub = get_weight_range(w_vals)
-println("Starting Upper and Lower Bounds: ", ub, " ", lb)
-
-mg = build_layered_network(layer_size, act_funcs, agg_funcs, ub, lb)
+mg = build_layered_network(layer_size, act_funcs, agg_funcs, w_vals)
 setup_network_inputs(mg, X)
 
 # set the weights
