@@ -40,15 +40,15 @@ function create_flux_model(layer_size, act_funcs)
 	identity_act(x) = x
 	hard_sigmoid_act(x) = max(0, min(1, x * 0.2 + 0.5))
 
-	convert_act = {
-		"relu": relu,
-		"identity": identity_act,
-		"hard_sigmoid": hard_sigmoid_act
-	}
+    convert_act = Dict(
+        :relu => relu,
+        :identity => identity_act,
+        :hard_sigmoid => hard_sigmoid_act
+    )
 
 	layers = []
 	for i in 1:length(layer_size) - 1
-		push!(layers, Dense(layer_size[i], layer_size[i+1], convert_act[act_funcs[i]]))
+		push!(layers, Dense(layer_size[i], layer_size[i+1], convert_act[act_funcs[i]], bias=true))
 	end
 	return Chain(layers...)
 end

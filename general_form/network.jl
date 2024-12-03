@@ -3,6 +3,7 @@ import TikzGraphs, TikzPictures
 using Graphs, MetaGraphs
 
 function set_network_weights(w_vals::Dict, mg::MetaDiGraph)
+	println("W_VALS: $w_vals")
 	for arc in edges(mg)
 		# set_props!(mg, node, Dict(:ub_in=>Vector{Float64}(undef, n),:lb_in=>Vector{Float64}(undef, n),:ub_out=>Vector{Float64}(undef, n),:lb_out=>Vector{Float64}(undef, n)))
 		set_prop!(mg, arc, :w, w_vals[arc])
