@@ -13,7 +13,7 @@ using Flux: params
 include("functions.jl")
 include("formulation.jl")
 
-X = rand(25,1) 
+X = rand(3,1) 
 # X = [0.0, 0.5, 1.0]
 X = reshape(X, :, 1)
 min_X = minimum(X)
@@ -38,27 +38,31 @@ function create_flux_model(layer_size, act_funcs)
 	hard_sigmoid_act(x) = max(0, min(1, x * 0.2 + 0.5))
 
     convert_act = Dict(
-        relu_activation => relu,
-        identity_activation => identity_act,
-        hard_sigmoid_activation => sigmoid
+        :relu => relu,
+        :identity => identity_act,
+        :sigmoid => sigmoid
     )
 
 	layers = []
 	for i in 1:length(layer_size) - 1
-		push!(layers, Dense(layer_size[i], layer_size[i+1], convert_act[act_funcs[i]], bias=true) |> f64)
+		push!(layers, Dense(layer_size[i], layer_size[i+1], convert_act[act_funcs[i]], bias=true))
 	end
-	return Chain(layers...) |> f64
+	return Chain(layers...)
 end
 
-function train_model(X, Y, model, epochs=2000000)
-	loss(x, y) = Flux.mae(model(x), y)
-	
-	println("Training model...")
-	for i in 1:epochs
-		Flux.train!(loss, params(model), [(X', Y')], Flux.Descent(0.001))
-	end
-
-	return model
+function train_model(X, Y, model, epochs=1000, lr=0.001)
+    loss(x, y) = Flux.mae(model(x), y)
+    opt = Flux.Descent(lr)
+    
+    println("Training model...")
+    for i in 1:epochs
+        Flux.train!(loss, params(model), [(X, Y)], opt)
+        if i % 100 == 0
+            println("Epoch $i: Loss = ", loss(X, Y))
+        end
+    end
+    
+    return model
 end
 
 function extract_weights(model::Chain, layer_size)
@@ -109,8 +113,9 @@ function run()
 	agg_funcs = Vector{AggregationFunction}([sum_aggregation, sum_aggregation, sum_aggregation])
 	layer_size = [p, 3, q]
 	# creating the initial model
-	model = create_flux_model(layer_size, act_funcs)
-	model = train_model(X, Y, model)
+
+	model = create_flux_model(layer_size, [:identity, :relu, :identity])
+	model = train_model(X', Y', model, 10000, 0.01)
 
 	w_vals = extract_weights(model, layer_size)
 
@@ -125,11 +130,11 @@ function run()
 	set_node_bounds(mg, X, n, node_order)
 
 	f = Formulation(mg, X, Y, n)
-	w_vals = build_model(f,mg,X,Y,n)
-	set_network_weights(w_vals, mg)
+	w_vals_new = build_model(f,mg,X,Y,n)
+	set_network_weights(w_vals_new, mg)
  
 	w_vec = Vector{Float64}([])
-	for w_pair in w_vals
+	for w_pair in w_vals_new
 		w_edge, w_val = w_pair
 		push!(w_vec, w_val)
 	end
