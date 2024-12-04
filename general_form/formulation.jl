@@ -27,7 +27,7 @@ function Formulation(mg::MetaDiGraph, X::Matrix{Float64}, Y::Matrix{Float64}, n:
     @variable(model, w[edges(mg)])
 
 	for arc in edges(mg)
-		JuMP.set_start_value(w[arc], get_prop(mg, arc, :w))
+		set_start_value(w[arc], get_prop(mg, arc, :w))
 	end
 
     @variable(model, theta[edges(mg), 1:n])
