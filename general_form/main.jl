@@ -13,7 +13,7 @@ using Flux: params
 include("functions.jl")
 include("formulation.jl")
 
-X = rand(3,1) 
+X = rand(25,1) 
 # X = [0.0, 0.5, 1.0]
 X = reshape(X, :, 1)
 min_X = minimum(X)
@@ -47,7 +47,7 @@ function create_flux_model(layer_size, act_funcs)
 	for i in 1:length(layer_size) - 1
 		push!(layers, Dense(layer_size[i], layer_size[i+1], convert_act[act_funcs[i]], bias=true))
 	end
-	return Chain(layers...)
+	return Chain(layers...) |> f64
 end
 
 function train_model(X, Y, model, epochs=1000, lr=0.001)
@@ -118,6 +118,9 @@ function run()
 	model = train_model(X', Y', model, 10000, 0.01)
 
 	w_vals = extract_weights(model, layer_size)
+
+    println("[FLUX] Initial weights")
+    println(w_vals)
 
 	mg = build_layered_network(layer_size, act_funcs, agg_funcs, w_vals)
 	# set the initial weights

@@ -14,10 +14,10 @@ struct Formulation
 end
 
 function Formulation(mg::MetaDiGraph, X::Matrix{Float64}, Y::Matrix{Float64}, n::Int64)
-    model = Model(Gurobi.Optimizer)
+    model = Model(SCIP.Optimizer)
 
-	set_optimizer_attribute(model, "TimeLimit", 300)
-    #set_optimizer_attribute(model, "limits/time", 300.0)
+	#set_optimizer_attribute(model, "TimeLimit", 300)
+    set_optimizer_attribute(model, "limits/time", 300.0)
     
     n, p = size(X)
     n, q = size(Y)
@@ -25,6 +25,11 @@ function Formulation(mg::MetaDiGraph, X::Matrix{Float64}, Y::Matrix{Float64}, n:
     @variable(model, z[1:q, 1:n])
     @variable(model, h[vertices(mg), 1:n])
     @variable(model, w[edges(mg)])
+
+	for arc in edges(mg)
+		JuMP.set_start_value(w[arc], get_prop(mg, arc, :w))
+	end
+
     @variable(model, theta[edges(mg), 1:n])
     @variable(model, pi[vertices(mg), 1:n], Bin)
 

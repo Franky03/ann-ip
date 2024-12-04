@@ -32,14 +32,29 @@ function create_flux_model(layer_size, act_funcs)
     convert_act = Dict(
         :relu => relu,
         :identity => identity_act,
-        :hard_sigmoid => hard_sigmoid_act
+        :sigmoid => sigmoid
     )
 
 	layers = []
 	for i in 1:length(layer_size) - 1
 		push!(layers, Dense(layer_size[i], layer_size[i+1], convert_act[act_funcs[i]], bias=true))
 	end
-	return Chain(layers...)
+	return Chain(layers...) |> f64
+end
+
+function train_model(X, Y, model, epochs=1000, lr=0.001)
+    loss(x, y) = Flux.mae(model(x), y)
+    opt = Flux.Descent(lr)
+    
+    println("Training model...")
+    for i in 1:epochs
+        Flux.train!(loss, params(model), [(X, Y)], opt)
+        if i % 100 == 0
+            println("Epoch $i: Loss = ", loss(X, Y))
+        end
+    end
+    
+    return model
 end
 
 function extract_weights(model::Chain, layer_size)
@@ -81,34 +96,11 @@ layers_size = [p, 3, q]
 act_funcs = [:identity, :relu, :identity]
 
 model = create_flux_model(layers_size, act_funcs)
+model = train_model(X', Y', model, 10000, 0.01)
 
-# Loss function
-loss(x, y) = Flux.Losses.mse(model(x), y)
+println(model.layers)
 
-# Optimizer
-opt = Flux.Descent(0.01)
-
-# Training
-data = [(X', Y')]  # Flux uses column-major data, so transpose X and Y
-for epoch in 1:100
-	Flux.train!(loss, params(model), data, opt)
-end
-
-# Testing
-X_test = [xval for xval in -1:0.01:1]
-X_test = reshape(X_test, :, 1)
-
-# Predict outputs for test set
-Y_pred = model(X_test')
-
-# Plot results
-plot(X_test, Y_pred', label="NN Output", lw=2, legend=:top)
-scatter!(X, Y, label="Training Data", marker=:circle, color=:red)
-
-# Save plot
-savefig("output_flux.png")
-
-extract_weights(model, layers_size)
+println(extract_weights(model, layers_size))
 
 for (i, layer) in enumerate(model)
     println("Layer $i:")
