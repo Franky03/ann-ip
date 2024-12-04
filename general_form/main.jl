@@ -5,6 +5,7 @@ import TikzGraphs, TikzPictures
 using LinearAlgebra
 using Graphs, MetaGraphs
 import Plots as plt
+using Statistics
 
 using Flux
 using Flux: params
@@ -26,15 +27,11 @@ Y =  sin.(3 .* X[:, 1]) .- 0.25 .+ 1.2 + 0.4 * rand(n,1)
 Y = reshape(Y, :, 1)
 min_Y = minimum(Y)
 max_Y = maximum(Y)
-# println(Y)
+
 Y = 2 * (Y .- min_Y) ./ (max_Y - min_Y) .- 1
-# println(Y)
+
 
 n, q = size(Y)
-
-act_funcs = Vector{ActivationFunction}([identity_activation, hard_sigmoid_activation, identity_activation])
-agg_funcs = Vector{AggregationFunction}([sum_aggregation, sum_aggregation, sum_aggregation])
-layer_size = [p, 3, q]
 
 function create_flux_model(layer_size, act_funcs)
 	identity_act(x) = x
@@ -53,12 +50,12 @@ function create_flux_model(layer_size, act_funcs)
 	return Chain(layers...) |> f64
 end
 
-function train_model(X, Y, model, epochs=100000)
-	loss(x, y) = Flux.mse(model(x), y)
+function train_model(X, Y, model, epochs=2000000)
+	loss(x, y) = Flux.mae(model(x), y)
 	
 	println("Training model...")
 	for i in 1:epochs
-		Flux.train!(loss, params(model), [(X', Y')], Flux.Descent(0.01))
+		Flux.train!(loss, params(model), [(X', Y')], Flux.Descent(0.001))
 	end
 
 	return model
@@ -99,66 +96,62 @@ function extract_weights(model::Chain, layer_size)
     return weights
 end
 
-function get_weight_range(weights)
-    if isempty(weights)
-        error("O dicionário de pesos está vazio!")
-    end
-
-	weight_values = collect(values(weights))
-
-	min_weight = minimum(weight_values)
-	max_weight = maximum(weight_values)
-
-	return min_weight, max_weight
+function mse(y_real, y_pred)
+    return mean((y_real .- y_pred).^2)
 end
 
-# creating the initial model
-model = create_flux_model(layer_size, act_funcs)
-model = train_model(X, Y, model)
+function mae(y_real, y_pred)
+    return mean(abs.(y_real .- y_pred))
+end
 
-w_vals = extract_weights(model, layer_size)
+function run()
+	act_funcs = Vector{ActivationFunction}([identity_activation, relu_activation, identity_activation])
+	agg_funcs = Vector{AggregationFunction}([sum_aggregation, sum_aggregation, sum_aggregation])
+	layer_size = [p, 3, q]
+	# creating the initial model
+	model = create_flux_model(layer_size, act_funcs)
+	model = train_model(X, Y, model)
 
-mg = build_layered_network(layer_size, act_funcs, agg_funcs, w_vals)
-setup_network_inputs(mg, X)
+	w_vals = extract_weights(model, layer_size)
 
-# set the weights
-set_network_weights(w_vals, mg)
+	mg = build_layered_network(layer_size, act_funcs, agg_funcs, w_vals)
+	# set the initial weights
+	set_network_weights(w_vals, mg)
+	setup_network_inputs(mg, X)
 
-node_order = topological_sort(mg)
+	node_order = topological_sort(mg)
+	initialize_node_bounds(mg, n)
 
-initialize_node_bounds(mg, n)
+	set_node_bounds(mg, X, n, node_order)
 
-set_node_bounds(mg, X, n, node_order)
-
-f = Formulation(mg, X, Y, n)
-w_vals = build_model(f,mg,X,Y,n)
-
-set_network_weights(w_vals, mg)
+	f = Formulation(mg, X, Y, n)
+	w_vals = build_model(f,mg,X,Y,n)
+	set_network_weights(w_vals, mg)
  
-w_vec = Vector{Float64}([])
-for w_pair in w_vals
-	w_edge, w_val = w_pair
-	push!(w_vec, w_val)
+	w_vec = Vector{Float64}([])
+	for w_pair in w_vals
+		w_edge, w_val = w_pair
+		push!(w_vec, w_val)
+	end
+
+	X_test = [xval for xval in -1:0.01:1]
+	Y_test = sin.(3 .* X_test) .- 0.25 .+ 1.2
+	X_test = reshape(X_test, :, 1)
+	setup_network_inputs(mg, X_test)
+	X_test_rows, = size(X_test)
+	Y_pred = zeros(X_test_rows, q)
+	for k in 1:X_test_rows
+		Y_pred[k, :] = compute_network_output(mg, X_test, k, node_order, q)
+	end
+
+	plt.scatter(X[:, 1], Y[:, 1], markersize=5, label="Random Points")
+	plt.plot!(vec(X_test), vec(Y_pred), label="Piecewise Linear", lw=2, color=:blue)
+
+	# # SAVE FIG
+	plt.savefig("output.png")
+
+	println("MSE: ", mse(Y_test, Y_pred))
+	println("MAE: ", mae(Y_test, Y_pred))
 end
-print(w_vals)
 
-X_test = [xval for xval in -1:0.01:1]
-X_test = reshape(X_test, :, 1)
-setup_network_inputs(mg, X_test)
-X_test_rows, = size(X_test)
-Y_pred = zeros(X_test_rows, q)
-for k in 1:X_test_rows
-	Y_pred[k, :] = compute_network_output(mg, X_test, k, node_order, q)
-end
-
-plt.scatter(X[:, 1], Y[:, 1], markersize=5, label="Random Points")
-# plt.plot!(X_test[:, 1], Y_pred)
-plt.plot!(vec(X_test), vec(Y_pred), label="Piecewise Linear", lw=2, color=:blue)
-
-# # SAVE FIG
-plt.savefig("output.png")
-#  
-# # for k in 1:n
-# # 	local y = compute_network_output(mg, X, k, node_order, q)
-# # 	println(y)
-# # end
+run()

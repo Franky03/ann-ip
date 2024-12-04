@@ -14,10 +14,10 @@ struct Formulation
 end
 
 function Formulation(mg::MetaDiGraph, X::Matrix{Float64}, Y::Matrix{Float64}, n::Int64)
-    model = Model(SCIP.Optimizer)
+    model = Model(Gurobi.Optimizer)
 
-	#set_optimizer_attribute(model, "TimeLimit", 10)
-    set_optimizer_attribute(model, "limits/time", 300.0)
+	set_optimizer_attribute(model, "TimeLimit", 300)
+    #set_optimizer_attribute(model, "limits/time", 300.0)
     
     n, p = size(X)
     n, q = size(Y)
@@ -94,21 +94,6 @@ function build_model(f::Formulation, mg::MetaDiGraph, X::Matrix{Float64}, Y::Mat
 			generate_node_output_constraints(f, mg, j, k, agg, act)
 		end
 	end
-	
-	println(model)
-
-	# set_start_value(w[Edge(2,4)], 0.0)
-	# set_start_value(w[Edge(4,7)], 1.0)
-	# set_start_value(w[Edge(6,7)], 1.0)
-	# set_start_value(w[Edge(1, 5)], 0.7440846597072432)
-	# set_start_value(w[Edge(2, 5)], 0.7440846597072432)
-	# set_start_value(w[Edge(3, 7)], 1.0)
-	# set_start_value(w[Edge(1, 3)], 1.0)
-	# set_start_value(w[Edge(1, 6)], -1.0)
-	# set_start_value(w[Edge(5, 7)], -0.6719672056599221)
-	# set_start_value(w[Edge(1, 4)], 1.0)
-	# set_start_value(w[Edge(2, 3)], 0.0)
-	# set_start_value(w[Edge(2, 6)], 0.0)
 
 	optimize!(model)
 

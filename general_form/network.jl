@@ -111,18 +111,24 @@ function build_layered_network(
 					# Conectar todos os nós da penúltima camada ao único nó de saída
 					for v in layer_nodes[l + 1]
 						add_edge!(mg, u, v)
-						w = w_vals[Graphs.SimpleEdge(u, v)]
-						println("W: $w, max: $(max(1, w)), min: $(min(-1, w))")
-						set_props!(mg, u, v, Dict(:wu => max(1, w), :wl => min(-1, w)))
+						if w_vals != Dict()
+							w = w_vals[Graphs.SimpleEdge(u, v)]
+							set_props!(mg, u, v, Dict(:wu => max(1, w), :wl => min(-1, w)))
+						else
+							set_props!(mg, u, v, Dict(:wu => 1.0, :wl => -1.0))
+						end
 					end
 				else
 					# Conectar somente nós regulares da camada atual (excluindo bias)
 					if u != maximum(layer_nodes[l])
 						for v in layer_nodes[l + 1][1:end-1]  # Excluir o último nó (bias) da próxima camada
 							add_edge!(mg, u, v)
-							w = w_vals[Graphs.SimpleEdge(u, v)]
-							println("W: $w, max: $(max(1, w)), min: $(min(-1, w))")
-							set_props!(mg, u, v, Dict(:wu => max(1, w), :wl => min(-1, w)))
+							if w_vals != Dict()
+								w = w_vals[Graphs.SimpleEdge(u, v)]
+								set_props!(mg, u, v, Dict(:wu => max(1, w), :wl => min(-1, w)))
+							else
+								set_props!(mg, u, v, Dict(:wu => 1.0, :wl => -1.0))
+							end
 						end
 					end
 	
@@ -130,9 +136,12 @@ function build_layered_network(
 					if u == maximum(layer_nodes[l])
 						for v in layer_nodes[l + 1][1:end-1]
 							add_edge!(mg, u, v)
-							w = w_vals[Graphs.SimpleEdge(u, v)]
-							println("W: $w, max: $(max(1, w)), min: $(min(-1, w))")
-							set_props!(mg, u, v, Dict(:wu => max(1, w), :wl => min(-1, w)))
+							if w_vals != Dict()
+								w = w_vals[Graphs.SimpleEdge(u, v)]
+								set_props!(mg, u, v, Dict(:wu => max(1, w), :wl => min(-1, w)))
+							else
+								set_props!(mg, u, v, Dict(:wu => 1.0, :wl => -1.0))
+							end
 						end
 					end
 				end
