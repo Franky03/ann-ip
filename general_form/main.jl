@@ -170,9 +170,6 @@ function run()
 
 	# # SAVE FIG
 	plt.savefig("output.png")
-
-	println("MSE: ", mse(Y_test, Y_pred))
-	println("MAE: ", mae(Y_test, Y_pred))
 end
 
 run()
