@@ -115,7 +115,7 @@ function run()
 	layer_size = [p, 3, q]
 	# creating the initial model
 
-	model = create_flux_model(layer_size, [:tanh, :tanh, :relu])
+	model = create_flux_model(layer_size, [:tanh, :identity])
 	model = train_model(X', Y', model, 2000000, 0.001)
 
 	X_test = [xval for xval in -1:0.01:1]
