@@ -28,7 +28,13 @@ end
 
 relu_activation = PiecewiseActivation([-1.0,0.0,1.0], [0.0,0.0,1.0])
 hard_sigmoid_activation = PiecewiseActivation([-1.0, -0.5, 0.5, 1.0], [0.0,0.0,1.0,1.0])
+hard_tanh_activation = PiecewiseActivation(
+    [-2.0, -1.0, 1.0, 2.0],  # Inputs
+    [-1.0, -1.0, 1.0, 1.0]   # Outputs
+)
+
 identity_activation = LinearActivation(1.0)
+
 
 abstract type AggregationFunction end
 

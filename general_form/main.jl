@@ -22,7 +22,7 @@ X = 2 * (X .- min_X) ./ (max_X - min_X) .- 1
 
 n, p = size(X)
 
-Y =  sin.(3 .* X[:, 1]) .- 0.25 .+ 1.2 + 0.4 * rand(n,1)
+Y = sin.(3 .* X[:, 1]) .- 0.25 .+ 1.2  # Sem ruído
 # Y = [0.0,-1.0, 0.0]
 Y = reshape(Y, :, 1)
 min_Y = minimum(Y)
@@ -40,7 +40,8 @@ function create_flux_model(layer_size, act_funcs)
     convert_act = Dict(
         :relu => relu,
         :identity => identity_act,
-        :sigmoid => sigmoid
+        :sigmoid => sigmoid,
+		:tanh => tanh
     )
 
 	layers = []
@@ -51,7 +52,7 @@ function create_flux_model(layer_size, act_funcs)
 end
 
 function train_model(X, Y, model, epochs=1000, lr=0.001)
-    loss(x, y) = Flux.mae(model(x), y)
+    loss(x, y) = Flux.mse(model(x), y)
     opt = Flux.Descent(lr)
     
     println("Training model...")
@@ -114,12 +115,24 @@ function run()
 	layer_size = [p, 3, q]
 	# creating the initial model
 
-	model = create_flux_model(layer_size, [:identity, :relu, :identity])
-	model = train_model(X', Y', model, 10000, 0.01)
+	model = create_flux_model(layer_size, [:tanh, :tanh, :relu])
+	model = train_model(X', Y', model, 2000000, 0.001)
+
+	X_test = [xval for xval in -1:0.01:1]
+	Y_test = sin.(3 .* X_test) .- 0.25 .+ 1.2
+	X_test = reshape(X_test, :, 1)
+
+	Y_pred = model(X_test')
+	Y_pred = Y_pred'
+
+	plt.scatter(X[:, 1], Y[:, 1], markersize=5, label="Random Points")
+	plt.plot!(vec(X_test), vec(Y_pred), label="Neural Network", lw=2, color=:red)
+
+	# # SAVE FIG
+	plt.savefig("output_flux.png")
 
 	w_vals = extract_weights(model, layer_size)
 
-    println("[FLUX] Initial weights")
     println(w_vals)
 
 	mg = build_layered_network(layer_size, act_funcs, agg_funcs, w_vals)
