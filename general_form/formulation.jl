@@ -16,7 +16,7 @@ end
 function Formulation(mg::MetaDiGraph, X::Matrix{Float64}, Y::Matrix{Float64}, n::Int64)
     model = Model(Gurobi.Optimizer)
 
-	set_optimizer_attribute(model, "TimeLimit", 300)
+	set_optimizer_attribute(model, "TimeLimit", 100)
     #set_optimizer_attribute(model, "limits/time", 300.0)
     
     n, p = size(X)
@@ -100,6 +100,8 @@ function build_model(f::Formulation, mg::MetaDiGraph, X::Matrix{Float64}, Y::Mat
 		end
 	end
 
+	write_to_file(model, "model.lp")
+
 	optimize!(model)
 
 	w_vals = Dict(arc => value(w[arc]) for arc in edges(mg))
@@ -108,26 +110,26 @@ function build_model(f::Formulation, mg::MetaDiGraph, X::Matrix{Float64}, Y::Mat
 
 end
 
-# # Works only for ReLU for now
-# # TODO: Generalize to any piecewise and not just ReLU
+# # # Works only for ReLU for now
+# # # TODO: Generalize to any piecewise and not just ReLU
+# function generate_node_output_constraints(
+# 		f::Formulation, mg::MetaDiGraph,
+# 		j::Int64, k::Int64, agg::SumAggregation, act::PiecewiseActivation
+# 		)
+# 	model = f.model
+# 	h = f.h
+# 	theta = f.theta
+# 
+# 	pi_test = @variable(model, binary=true, base_name="pi_test$(j)_$(k)")
+# 
+# 	@constraint(model, h[j, k] >= sum(theta[Edge(i,j), k] for i in inneighbors(mg, j)) )
+# 	@constraint(model, h[j, k] <= sum(theta[Edge(i,j), k] for i in inneighbors(mg, j)) + (1 - pi_test) * get_prop(mg, j, :ub_in)[k] )
+# 
+# 	@constraint(model, h[j, k] <= get_prop(mg, j, :ub_in)[k] * pi_test )
+# 	@constraint(model, h[j, k] >= 0.0 )
+# end
+
 function generate_node_output_constraints(
-		f::Formulation, mg::MetaDiGraph,
-		j::Int64, k::Int64, agg::SumAggregation, act::PiecewiseActivation
-		)
-	model = f.model
-	h = f.h
-	theta = f.theta
-
-	pi_test = @variable(model, binary=true, base_name="pi_test$(j)_$(k)")
-
-	@constraint(model, h[j, k] >= sum(theta[Edge(i,j), k] for i in inneighbors(mg, j)) )
-	@constraint(model, h[j, k] <= sum(theta[Edge(i,j), k] for i in inneighbors(mg, j)) + (1 - pi_test) * get_prop(mg, j, :ub_in)[k] )
-
-	@constraint(model, h[j, k] <= get_prop(mg, j, :ub_in)[k] * pi_test )
-	@constraint(model, h[j, k] >= 0.0 )
-end
-
-#= function generate_node_output_constraints(
 		f::Formulation, mg::MetaDiGraph,
 		j::Int64, k::Int64, agg::SumAggregation, act::PiecewiseActivation
 		)
@@ -167,7 +169,7 @@ end
 		@constraint(model, conv_coeff[seg] <= choosen_segment[seg - 1] + choosen_segment[seg])
 	end
 	@constraint(model, conv_coeff[nb_segments + 1] <= choosen_segment[nb_segments])
-end =#
+end
  
 function generate_node_output_constraints(
 		f::Formulation, mg::MetaDiGraph, 

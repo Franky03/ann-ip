@@ -13,8 +13,8 @@ using Flux: params
 include("functions.jl")
 include("formulation.jl")
 
-X = rand(25,1) 
-# X = [0.0, 0.5, 1.0]
+X = rand(50,1) 
+# X = [-1.0, 0.0, 1.0]
 X = reshape(X, :, 1)
 min_X = minimum(X)
 max_X = maximum(X)
@@ -22,12 +22,11 @@ X = 2 * (X .- min_X) ./ (max_X - min_X) .- 1
 
 n, p = size(X)
 
-Y = sin.(3 .* X[:, 1]) .- 0.25 .+ 1.2  # Sem ruído
-# Y = [0.0,-1.0, 0.0]
+Y = sin.(6 .* X[:, 1]) .- 0.25 .+ 1.2  # Sem ruído
+# Y = [-1.0, 0.5, -1.0]
 Y = reshape(Y, :, 1)
 min_Y = minimum(Y)
 max_Y = maximum(Y)
-
 Y = 2 * (Y .- min_Y) ./ (max_Y - min_Y) .- 1
 
 
@@ -52,7 +51,7 @@ function create_flux_model(layer_size, act_funcs)
 end
 
 function train_model(X, Y, model, epochs=1000, lr=0.001)
-    loss(x, y) = Flux.mse(model(x), y)
+    loss(x, y) = Flux.mae(model(x), y)
     opt = Flux.Descent(lr)
     
     println("Training model...")
@@ -98,6 +97,7 @@ function extract_weights(model::Chain, layer_size)
             end
         end
     end
+		print(weights)
     return weights
 end
 
@@ -112,11 +112,22 @@ end
 function run()
 	act_funcs = Vector{ActivationFunction}([identity_activation, relu_activation, identity_activation])
 	agg_funcs = Vector{AggregationFunction}([sum_aggregation, sum_aggregation, sum_aggregation])
-	layer_size = [p, 3, q]
+	layer_size = [p, 4, q]
 	# creating the initial model
 
-	model = create_flux_model(layer_size, [:tanh, :identity])
-	model = train_model(X', Y', model, 2000000, 0.001)
+	model = create_flux_model(layer_size, [:relu, :identity])
+	model = train_model(X', Y', model, 200000, 0.001)
+
+	for layer in model
+		if layer isa Dense
+			println("Layer: $(typeof(layer))")
+			println("Weights:")
+			println(layer.weight)  # Access weights
+			println("Biases:")
+			println(layer.bias)    # Access biases
+			println("-"^30)
+		end
+	end
 
 	X_test = [xval for xval in -1:0.01:1]
 	Y_test = sin.(3 .* X_test) .- 0.25 .+ 1.2

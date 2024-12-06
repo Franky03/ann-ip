@@ -78,70 +78,79 @@ function set_node_bounds(mg::MetaDiGraph, X::Matrix{Float64}, n::Int64, node_ord
 end
 
 function build_layered_network(
-		layer_size::Vector{Int64}, 
-		act_functions::Vector{ActivationFunction}, 
-		agg_functions::Vector{AggregationFunction},
-		w_vals=Dict()
+	layer_size::Vector{Int64}, 
+	act_functions::Vector{ActivationFunction}, 
+	agg_functions::Vector{AggregationFunction},
+	w_vals=Dict()
 	)
-
-	for l in 1:length(layer_size) - 1
-		layer_size[l] += 1
-	end
-
-	mg = MetaDiGraph(sum(layer_size))
-
-	layer_nodes = [[sum(layer_size[l1] for l1 in 1:l)+k-layer_size[l] for k in 1:layer_size[l]] for l in 1:length(layer_size)]
-
-	for l in 1:length(layer_nodes) - 1
-		set_props!(mg, maximum(layer_nodes[l]), Dict(:act=>identity_activation, :agg=>bias_aggregation))
-	end
-
-	for l in 1:length(layer_nodes)
-		if l > 1
-			for (idx, u) in enumerate(layer_nodes[l])
-				set_props!(mg, u, Dict(:act=>act_functions[l], :agg=>agg_functions[l]))
-			end
+	
+		for l in 1:length(layer_size) - 1
+			layer_size[l] += 1
 		end
-		if l < length(layer_nodes)
-			bias_next = maximum(layer_nodes[l + 1])  # Identificar bias da próxima camada
 	
-			for u in layer_nodes[l]
-				# Última camada regular conectando ao nó de saída
-				if l == length(layer_nodes) - 1
-					# Conectar todos os nós da penúltima camada ao único nó de saída
-					for v in layer_nodes[l + 1]
-						add_edge!(mg, u, v)
-						
-						w = w_vals[Graphs.SimpleEdge(u, v)]
-						set_props!(mg, u, v, Dict(:wu => max(1, w), :wl => min(-1, w)))
+		mg = MetaDiGraph(sum(layer_size))
+	
+		layer_nodes = [[sum(layer_size[l1] for l1 in 1:l)+k-layer_size[l] for k in 1:layer_size[l]] for l in 1:length(layer_size)]
+	
+		for l in 1:length(layer_nodes) - 1
+			set_props!(mg, maximum(layer_nodes[l]), Dict(:act=>identity_activation, :agg=>bias_aggregation))
+		end
+	
+		for l in 1:length(layer_nodes)
+			if l > 1
+				for (idx, u) in enumerate(layer_nodes[l])
+					if u < maximum(layer_nodes[l]) || l == length(layer_nodes)
+						println(u)
+						set_props!(mg, u, Dict(:act=>act_functions[l], :agg=>agg_functions[l]))
 					end
-				else
-					# Conectar somente nós regulares da camada atual (excluindo bias)
-					if u != maximum(layer_nodes[l])
-						for v in layer_nodes[l + 1][1:end-1]  # Excluir o último nó (bias) da próxima camada
+				end
+			end
+			if l < length(layer_nodes)
+				bias_next = maximum(layer_nodes[l + 1])  # Identificar bias da próxima camada
+		
+				for u in layer_nodes[l]
+					# Última camada regular conectando ao nó de saída
+					if l == length(layer_nodes) - 1
+						# Conectar todos os nós da penúltima camada ao único nó de saída
+						for v in layer_nodes[l + 1]
 							add_edge!(mg, u, v)
 							
 							w = w_vals[Graphs.SimpleEdge(u, v)]
 							set_props!(mg, u, v, Dict(:wu => max(1, w), :wl => min(-1, w)))
-
+							# set_props!(mg, u, v, Dict(:wu => w, :wl => w))
 						end
-					end
-	
-					# Conectar o bias da camada atual somente aos nós regulares da próxima camada
-					if u == maximum(layer_nodes[l])
-						for v in layer_nodes[l + 1][1:end-1]
-							add_edge!(mg, u, v)
-							
-							w = w_vals[Graphs.SimpleEdge(u, v)]
-							set_props!(mg, u, v, Dict(:wu => max(1, w), :wl => min(-1, w)))
-
+					else
+						# Conectar somente nós regulares da camada atual (excluindo bias)
+						if u != maximum(layer_nodes[l])
+							for v in layer_nodes[l + 1][1:end-1]  # Excluir o último nó (bias) da próxima camada
+								add_edge!(mg, u, v)
+								
+								w = w_vals[Graphs.SimpleEdge(u, v)]
+								set_props!(mg, u, v, Dict(:wu => max(1, w), :wl => min(-1, w)))
+								# set_props!(mg, u, v, Dict(:wu => w, :wl => w))
+							end
+						end
+		
+						# Conectar o bias da camada atual somente aos nós regulares da próxima camada
+						if u == maximum(layer_nodes[l])
+							for v in layer_nodes[l + 1][1:end-1]
+								add_edge!(mg, u, v)
+								
+								w = w_vals[Graphs.SimpleEdge(u, v)]
+								set_props!(mg, u, v, Dict(:wu => max(1, w), :wl => min(-1, w)))
+								# set_props!(mg, u, v, Dict(:wu => w, :wl => w))
+							end
 						end
 					end
 				end
 			end
 		end
-	end
-	return mg
+	
+		t = TikzGraphs.plot(Graph(mg), node_style="draw, circle, fill=blue!10", TikzGraphs.Layouts.Layered())
+		TikzPictures.save(TikzPictures.PDF("graph"), t)
+	
+	
+		return mg
 end
 
 function setup_network_inputs(mg::MetaDiGraph, X::Matrix{Float64})
