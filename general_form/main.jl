@@ -13,7 +13,7 @@ include("functions.jl")
 include("formulation.jl")
 include("flux_network.jl")
 
-Random.seed!(3)
+Random.seed!(4)
 
 X = rand(60,1) 
 # X = [-1.0, 0.0, 1.0]
@@ -24,7 +24,7 @@ X = 2 * (X .- min_X) ./ (max_X - min_X) .- 1
 
 n, p = size(X)
 
-Y = sin.(6 * X[:, 1]) .- 0.25 .+ 0.5 * rand(n,1)
+Y = X[:, 1] .* sin.(6 * X[:, 1]) .- 0.25 .+ 0.5 * rand(n,1)
 # Y = rand(n,1)
 # Y = [-1.0, 0.5, -1.0]
 Y = reshape(Y, :, 1)

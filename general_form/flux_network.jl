@@ -30,7 +30,7 @@ function create_flux_model(layer_size, act_funcs)
         :relu => relu,
         :identity => identity_act,
         :sigmoid => sigmoid,
-		:tanh => tanh
+		:tanh => hard_tanh_act_func
     )
 
 	layers = []
