@@ -100,7 +100,6 @@ function build_layered_network(
 			if l > 1
 				for (idx, u) in enumerate(layer_nodes[l])
 					if u < maximum(layer_nodes[l]) || l == length(layer_nodes)
-						println(u)
 						set_props!(mg, u, Dict(:act=>act_functions[l], :agg=>agg_functions[l]))
 					end
 				end
@@ -116,7 +115,7 @@ function build_layered_network(
 							add_edge!(mg, u, v)
 							
 							w = w_vals[Graphs.SimpleEdge(u, v)]
-							set_props!(mg, u, v, Dict(:wu => max(1, w), :wl => min(-1, w)))
+							set_props!(mg, u, v, Dict(:w => w, :wu => max(1, w), :wl => min(-1, w)))
 							# set_props!(mg, u, v, Dict(:wu => w, :wl => w))
 						end
 					else
@@ -126,7 +125,7 @@ function build_layered_network(
 								add_edge!(mg, u, v)
 								
 								w = w_vals[Graphs.SimpleEdge(u, v)]
-								set_props!(mg, u, v, Dict(:wu => max(1, w), :wl => min(-1, w)))
+								set_props!(mg, u, v, Dict(:w => w, :wu => max(1, w), :wl => min(-1, w)))
 								# set_props!(mg, u, v, Dict(:wu => w, :wl => w))
 							end
 						end
@@ -137,7 +136,7 @@ function build_layered_network(
 								add_edge!(mg, u, v)
 								
 								w = w_vals[Graphs.SimpleEdge(u, v)]
-								set_props!(mg, u, v, Dict(:wu => max(1, w), :wl => min(-1, w)))
+								set_props!(mg, u, v, Dict(:w => w, :wu => max(1, w), :wl => min(-1, w)))
 								# set_props!(mg, u, v, Dict(:wu => w, :wl => w))
 							end
 						end
@@ -149,8 +148,11 @@ function build_layered_network(
 		t = TikzGraphs.plot(Graph(mg), node_style="draw, circle, fill=blue!10", TikzGraphs.Layouts.Layered())
 		TikzPictures.save(TikzPictures.PDF("graph"), t)
 	
+		for l in 1:length(layer_size) - 1
+			layer_size[l] -= 1
+		end
 	
-		return mg
+		return mg, layer_nodes
 end
 
 function setup_network_inputs(mg::MetaDiGraph, X::Matrix{Float64})
@@ -159,4 +161,42 @@ function setup_network_inputs(mg::MetaDiGraph, X::Matrix{Float64})
 	for i in 1:p
 		set_props!(mg, i, Dict(:act=>identity_activation, :agg=>InputAggregation(X[:, i])))
 	end
+end
+
+function get_weight_matrices(mg::MetaDiGraph, layer_nodes::Vector{Vector{Int64}})
+
+	weight_matrices = Vector{Matrix{Float64}}([])
+	bias_vectors = Vector{Vector{Float64}}([])
+
+	for layer_idx in 1:(length(layer_nodes) - 1)
+		len_1 = length(layer_nodes[layer_idx]) - 1
+		len_2 = length(layer_nodes[layer_idx + 1])
+
+		if layer_idx + 1 < length(layer_nodes)
+			len_2 -= 1
+		end
+
+		W = zeros(len_2, len_1)
+		b = zeros(len_2)
+
+		for (k, i) in enumerate(layer_nodes[layer_idx][1]:layer_nodes[layer_idx][end - 1])
+			is_output_layer = layer_idx + 1 == length(layer_nodes) ? 0 : 1
+			for (l, j) in enumerate(layer_nodes[layer_idx + 1][1]:layer_nodes[layer_idx + 1][end - is_output_layer])
+				W[l, k] = get_prop(mg, i, j, :w)
+			end
+		end
+
+		for i in maximum(layer_nodes[layer_idx])
+			is_output_layer = layer_idx + 1 == length(layer_nodes) ? 0 : 1
+			for (l, j) in enumerate(layer_nodes[layer_idx + 1][1]:layer_nodes[layer_idx + 1][end - is_output_layer])
+				b[l] = get_prop(mg, i, j, :w)
+			end
+		end
+
+		push!(weight_matrices, W)
+
+		push!(bias_vectors, b)
+	end
+
+	return weight_matrices, bias_vectors
 end
