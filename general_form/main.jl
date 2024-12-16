@@ -6,7 +6,7 @@ using Random
 
 using LinearAlgebra
 using Graphs, MetaGraphs
-import Plots as plt
+using Plots
 using Statistics
 
 using CSV
@@ -96,28 +96,31 @@ function run()
 	bias_vectors = Vector{Vector{Float64}}([])
 
 	for iteration in 1:10
-		act_funcs = Vector{ActivationFunction}([identity_activation, hard_tanh_activation, hard_tanh_activation, identity_activation])
-		agg_funcs = Vector{AggregationFunction}([sum_aggregation, sum_aggregation, sum_aggregation, sum_aggregation])
-		layer_size = [p, 5, 2, q]
+		act_funcs = Vector{ActivationFunction}([identity_activation, relu_activation, relu_activation, relu_activation, identity_activation])
+		agg_funcs = Vector{AggregationFunction}([sum_aggregation, sum_aggregation, sum_aggregation, sum_aggregation, sum_aggregation])
+		layer_size = [p, 5, 3, 2, q]
 		# creating the initial model
 
 		if iteration == 1
-			model = create_flux_model(layer_size, [:tanh, :tanh, :identity])
+			model = create_flux_model(layer_size, [:relu, :relu, :relu, :identity])
 		else
-			model = create_flux_model(layer_size, [:tanh, :tanh, :identity], weight_matrices, bias_vectors)
+			model = create_flux_model(layer_size, [:relu, :relu, :relu, :identity], weight_matrices, bias_vectors)
 		end
 
-		model = train_model(X', Y', model, 50000, 0.001)
+		model = train_model(X', Y', model, 50000, 0.01)
 
 		Y_pred = model(X_test')
 		Y_pred = Y_pred'
+   
+    plot(1:length(Y), Y, label="Vendas Reais", color=:blue, lw=2)
+    
+    test_start = size(Y_train, 1) + 1
+    plot!(test_start:(test_start + size(Y_test, 1) - 1), 
+          Y_pred, label="Vendas Previstas", color=:red, lw=2)
 
-		plt.plot(1:length(Y), Y, label="Vendas Reais", color=:blue, lw=2)
-		plt.plot(1:length(Y_pred), Y_pred, label="Vendas Previstas", color=:red, lw=2)
-
-		# # SAVE FIG
-		plt.savefig("output_flux.png")
-
+       # Salva o gráfico atual
+    savefig("output_flux_" * string(iteration) * ".png")
+		
 		println("tqv: ", layer_size)
 
 		w_vals = extract_weights(model, layer_size)
@@ -151,14 +154,17 @@ function run()
 		for k in 1:X_test_rows
 			Y_pred[k, :] = compute_network_output(mg, X_test, k, node_order, q)
 		end
+    
+    plot(1:length(Y), Y, label="Vendas Reais", color=:blue, lw=2)  # Inicia um novo gráfico
+    
+    test_start = size(Y_train, 1) + 1
+    plot!(test_start:(test_start + size(Y_test, 1) - 1), 
+          Y_pred, label="Vendas Previstas", color=:red, lw=2)
+    
+    savefig("output_mip" * string(iteration) * ".png")  # Salva a figura
 
-		plt.plot(1:length(Y), Y, label="Vendas Reais", color=:blue, lw=2)
-		plt.plot(1:length(Y_pred), Y_pred, label="Vendas Previstas", color=:red, lw=2)
 
-		# SAVE FIG
-		plt.savefig("output_mip" * string(iteration) *  ".png")
-
-	end
+		end
 end
 
 run()
