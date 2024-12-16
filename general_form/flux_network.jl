@@ -40,6 +40,10 @@ function create_flux_model(layer_size, act_funcs)
 	return Chain(layers...) |> f64
 end
 
+function mape_loss(y_real, y_pred)
+    return mean(abs.((y_real .- y_pred) ./ y_real))
+end
+
 function train_model(X, Y, model, epochs=1000, lr=0.001)
     loss(x, y) = Flux.mae(model(x), y)
     opt = Flux.Descent(lr)

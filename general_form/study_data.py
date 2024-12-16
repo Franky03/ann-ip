@@ -16,6 +16,9 @@ data["venda_t_1"] = data["venda"].shift(1)
 data["venda_t_2"] = data["venda"].shift(2)
 data["venda_t_3"] = data["venda"].shift(3)
 
+data["dia_semana"] = pd.to_datetime(data["data"]).dt.dayofweek
+data["mes"] = pd.to_datetime(data["data"]).dt.month
+
 # Remover linhas com valores NaN gerados pelos lags
 data = data.dropna()
 

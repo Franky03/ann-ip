@@ -45,7 +45,7 @@ function read_data()
     Random.seed!(42)
     shuffle!(data_)
 
-	X_df = data_[:, [:estoque, :preco, :venda_t_1, :venda_t_2, :venda_t_3]]
+	X_df = data_[:, [:estoque, :preco, :venda_t_1, :venda_t_2, :venda_t_3, :dia_semana, :mes]]
     Y_df = data_[:, :venda]
 
     X = Matrix(X_df)
@@ -96,15 +96,15 @@ function run()
 	bias_vectors = Vector{Vector{Float64}}([])
 
 	for iteration in 1:10
-		act_funcs = Vector{ActivationFunction}([identity_activation, relu_activation, relu_activation, relu_activation, identity_activation])
-		agg_funcs = Vector{AggregationFunction}([sum_aggregation, sum_aggregation, sum_aggregation, sum_aggregation, sum_aggregation])
-		layer_size = [p, 5, 3, 2, q]
+		act_funcs = Vector{ActivationFunction}([identity_activation,hard_tanh_activation, hard_tanh_activation, identity_activation])
+		agg_funcs = Vector{AggregationFunction}([sum_aggregation, sum_aggregation,sum_aggregation, sum_aggregation])
+		layer_size = [p, 5, 2, q]
 		# creating the initial model
 
 		if iteration == 1
-			model = create_flux_model(layer_size, [:relu, :relu, :relu, :identity])
+			model = create_flux_model(layer_size, [:tanh, :tanh, :identity])
 		else
-			model = create_flux_model(layer_size, [:relu, :relu, :relu, :identity], weight_matrices, bias_vectors)
+			model = create_flux_model(layer_size, [:tanh, :tanh, :identity], weight_matrices, bias_vectors)
 		end
 
 		model = train_model(X', Y', model, 50000, 0.01)
@@ -112,14 +112,14 @@ function run()
 		Y_pred = model(X_test')
 		Y_pred = Y_pred'
    
-    plot(1:length(Y), Y, label="Vendas Reais", color=:blue, lw=2)
-    
-    test_start = size(Y_train, 1) + 1
-    plot!(test_start:(test_start + size(Y_test, 1) - 1), 
-          Y_pred, label="Vendas Previstas", color=:red, lw=2)
+		plot(1:length(Y), Y, label="Vendas Reais", color=:blue, lw=2)
+		
+		test_start = size(Y_train, 1) + 1
+		plot!(test_start:(test_start + size(Y_test, 1) - 1), 
+			Y_pred, label="Vendas Previstas", color=:red, lw=2)
 
-       # Salva o gráfico atual
-    savefig("output_flux_" * string(iteration) * ".png")
+		# Salva o gráfico atual
+		savefig("output_flux_" * string(iteration) * ".png")
 		
 		println("tqv: ", layer_size)
 

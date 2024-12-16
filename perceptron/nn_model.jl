@@ -4,6 +4,7 @@ const DiGraph = LightGraphs.DiGraph
 
 using JuMP
 using Gurobi
+using HiGHS
 using Crayons.Box
 
 using CSV
@@ -184,8 +185,8 @@ function create_model(G, layers, bias_nodes, X, Y)
     n, p = size(X) # number of samples and features
     q = size(Y, 2) # number of classes
 
-    model = Model(Gurobi.Optimizer)
-    set_optimizer_attribute(model, "OutputFlag", 0)
+    model = Model(HiGHS.Optimizer)
+    #set_optimizer_attribute(model, "OutputFlag", 0)
     
     @variable(model, z[1:n] >= 0) # sum of v for each sample 
     @variable(model, v[1:n, 1:q] >= 0) # diffeence between the output and the target value
