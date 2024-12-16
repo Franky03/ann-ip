@@ -9,31 +9,86 @@ using Graphs, MetaGraphs
 import Plots as plt
 using Statistics
 
+using CSV
+using DataFrames
+
 include("functions.jl")
 include("formulation.jl")
 include("flux_network.jl")
 
 Random.seed!(4)
 
-X = rand(60,1) 
-# X = [-1.0, 0.0, 1.0]
-X = reshape(X, :, 1)
-min_X = minimum(X)
-max_X = maximum(X)
-X = 2 * (X .- min_X) ./ (max_X - min_X) .- 1
+# X = rand(60,1) 
+# # X = [-1.0, 0.0, 1.0]
+# X = reshape(X, :, 1)
+# min_X = minimum(X)
+# max_X = maximum(X)
+# X = 2 * (X .- min_X) ./ (max_X - min_X) .- 1
 
-n, p = size(X)
+# n, p = size(X)
 
-Y = X[:, 1] .* sin.(6 * X[:, 1]) .- 0.25 .+ 0.5 * rand(n,1)
-# Y = rand(n,1)
-# Y = [-1.0, 0.5, -1.0]
-Y = reshape(Y, :, 1)
-min_Y = minimum(Y)
-max_Y = maximum(Y)
-Y = 2 * (Y .- min_Y) ./ (max_Y - min_Y) .- 1
+# Y = X[:, 1] .* sin.(6 * X[:, 1]) .- 0.25 .+ 0.5 * rand(n,1)
+# # Y = rand(n,1)
+# # Y = [-1.0, 0.5, -1.0]
+# Y = reshape(Y, :, 1)
+# min_Y = minimum(Y)
+# max_Y = maximum(Y)
+# Y = 2 * (Y .- min_Y) ./ (max_Y - min_Y) .- 1
 
 
-n, q = size(Y)
+# n, q = size(Y)
+
+function read_data()
+	file_path = "data.csv"
+    data_ = CSV.read(file_path, DataFrame)
+
+    Random.seed!(42)
+    shuffle!(data_)
+
+	X_df = data_[:, [:estoque, :preco, :venda_t_1, :venda_t_2, :venda_t_3]]
+    Y_df = data_[:, :venda]
+
+    X = Matrix(X_df)
+	Y = reshape(collect(Float64, Y_df), :, 1)
+
+    return X, Y
+end
+
+function normalize_data(X)
+    # Min-max scaling
+    mins = minimum(X, dims=1)
+    maxs = maximum(X, dims=1)
+    return (X .- mins) ./ (maxs .- mins), mins, maxs
+end
+
+function split_data(X, Y, train_ratio::Float64 = 0.8; normalize=true)
+    if train_ratio <= 0.0 || train_ratio >= 1.0
+        throw(ArgumentError("train_ratio deve estar entre 0 e 1 (exclusivo)."))
+    end
+
+    # Normalizar X (opcional)
+    if normalize
+        X, _, _ = normalize_data(X)  # Normaliza os dados X
+    end
+
+    # Divisão em treino e teste
+    n = size(X, 1)
+    train_size = Int(round(train_ratio * n))
+
+    X_train = X[1:train_size, :]
+    Y_train = Y[1:train_size, :]
+    X_test = X[train_size+1:end, :]
+    Y_test = Y[train_size+1:end, :]
+
+    return X_train, Y_train, X_test, Y_test
+end
+
+println("Reading data...")
+X, Y = read_data()
+X_train, Y_train, X_test, Y_test = split_data(X, Y)
+
+n, p = size(X_train)
+n, q = size(Y_train)
 
 function run()
 	w_vals = Dict()
@@ -54,14 +109,11 @@ function run()
 
 		model = train_model(X', Y', model, 50000, 0.001)
 
-		X_test = [xval for xval in -1:0.01:1]
-		X_test = reshape(X_test, :, 1)
-
 		Y_pred = model(X_test')
 		Y_pred = Y_pred'
 
-		plt.scatter(X[:, 1], Y[:, 1], markersize=5, label="Random Points")
-		plt.plot!(vec(X_test), vec(Y_pred), label="Neural Network", lw=2, color=:red)
+		plt.plot(1:length(Y), Y, label="Vendas Reais", color=:blue, lw=2)
+		plt.plot(1:length(Y_pred), Y_pred, label="Vendas Previstas", color=:red, lw=2)
 
 		# # SAVE FIG
 		plt.savefig("output_flux.png")
@@ -93,8 +145,6 @@ function run()
 		# 	push!(w_vec, w_val)
 		# end
 
-		X_test = [xval for xval in -1:0.01:1]
-		X_test = reshape(X_test, :, 1)
 		setup_network_inputs(mg, X_test)
 		X_test_rows, = size(X_test)
 
@@ -102,8 +152,8 @@ function run()
 			Y_pred[k, :] = compute_network_output(mg, X_test, k, node_order, q)
 		end
 
-		plt.scatter(X[:, 1], Y[:, 1], markersize=5, label="Random Points")
-		plt.plot!(vec(X_test), vec(Y_pred), label="Piecewise Linear", lw=2, color=:blue)
+		plt.plot(1:length(Y), Y, label="Vendas Reais", color=:blue, lw=2)
+		plt.plot(1:length(Y_pred), Y_pred, label="Vendas Previstas", color=:red, lw=2)
 
 		# SAVE FIG
 		plt.savefig("output_mip" * string(iteration) *  ".png")

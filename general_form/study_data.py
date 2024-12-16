@@ -1,0 +1,38 @@
+import pandas as pd
+import matplotlib.pyplot as plt
+
+file_path = "mock_kaggle.csv"
+data = pd.read_csv(file_path)
+# filtrar somente de 2015 pra frente
+# transformar a coluna data em datetime
+
+data = data[data["data"] >= "2015-01-01"]
+data = data.reset_index(drop=True)
+
+data["venda"] = data["venda"].rolling(window=7).mean()
+
+# Criar lags
+data["venda_t_1"] = data["venda"].shift(1)
+data["venda_t_2"] = data["venda"].shift(2)
+data["venda_t_3"] = data["venda"].shift(3)
+
+# Remover linhas com valores NaN gerados pelos lags
+data = data.dropna()
+
+# Salvar em um novo arquivo CSV
+data.to_csv("data.csv", index=False)
+
+print("Arquivo transformado salvo como 'data.csv'.")
+
+data.sort_values("data", inplace=True)
+
+plt.figure(figsize=(10, 6))
+plt.plot(data.index, data["venda"], label="Vendas", color='blue', linewidth=2)
+plt.title("Vendas ao Longo do Tempo")
+plt.xlabel("Data")
+plt.ylabel("Vendas")
+plt.xticks(rotation=45)
+plt.grid(True)
+plt.legend()
+plt.tight_layout()
+plt.savefig("vendas.png")

@@ -145,8 +145,8 @@ function build_layered_network(
 			end
 		end
 	
-		t = TikzGraphs.plot(Graph(mg), node_style="draw, circle, fill=blue!10", TikzGraphs.Layouts.Layered())
-		TikzPictures.save(TikzPictures.PDF("graph"), t)
+		#t = TikzGraphs.plot(Graph(mg), node_style="draw, circle, fill=blue!10", TikzGraphs.Layouts.Layered())
+		#TikzPictures.save(TikzPictures.PDF("graph"), t)
 	
 		for l in 1:length(layer_size) - 1
 			layer_size[l] -= 1
