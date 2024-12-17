@@ -14,10 +14,10 @@ struct Formulation
 end
 
 function Formulation(mg::MetaDiGraph, X::Matrix{Float64}, Y::Matrix{Float64}, n::Int64)
-    model = Model(SCIP.Optimizer)
+    model = Model(Gurobi.Optimizer)
 
-	#set_optimizer_attribute(model, "TimeLimit", 100)
-    set_optimizer_attribute(model, "limits/time", 300.0)
+	  set_optimizer_attribute(model, "TimeLimit", 100)
+    #set_optimizer_attribute(model, "limits/time", 300.0)
     
     n, p = size(X)
     n, q = size(Y)

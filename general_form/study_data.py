@@ -1,5 +1,6 @@
 import pandas as pd
 import matplotlib.pyplot as plt
+import numpy as np
 
 file_path = "mock_kaggle.csv"
 data = pd.read_csv(file_path)
@@ -18,6 +19,19 @@ data["venda_t_3"] = data["venda"].shift(3)
 
 data["dia_semana"] = pd.to_datetime(data["data"]).dt.dayofweek
 data["mes"] = pd.to_datetime(data["data"]).dt.month
+data["quarter"] = pd.to_datetime(data["data"]).dt.quarter
+
+# transformar dia_semana em seno e cosseno
+data["dia_seno"] = data["dia_semana"].apply(lambda x: np.sin(2 * np.pi * x / 6))
+data["dia_cos"] = data["dia_semana"].apply(lambda x: np.cos(2 * np.pi * x / 6))  
+
+# transformar mes em seno e cosseno
+data["mes_seno"] = data["mes"].apply(lambda x: np.sin(2 * np.pi * x / 12))
+data["mes_cos"] = data["mes"].apply(lambda x: np.cos(2 * np.pi * x / 12))
+
+# transformar quarter em seno e cosseno
+data["quarter_seno"] = data["quarter"].apply(lambda x: np.sin(2 * np.pi * x / 4))
+data["quarter_cos"] = data["quarter"].apply(lambda x: np.cos(2 * np.pi * x / 4))
 
 # Remover linhas com valores NaN gerados pelos lags
 data = data.dropna()
