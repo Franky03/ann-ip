@@ -114,7 +114,7 @@ function run()
 	for iteration in 1:10
 		act_funcs = Vector{ActivationFunction}([identity_activation,relu_activation, relu_activation, identity_activation])
 		agg_funcs = Vector{AggregationFunction}([sum_aggregation, sum_aggregation,sum_aggregation, sum_aggregation])
-		ls_default = 2
+		ls_default = 4
 		layer_size = [p,ls_default,ls_default, q]
 		# creating the initial model
 

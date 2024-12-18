@@ -3,7 +3,7 @@ using Flux: params
 
 function create_flux_model(layer_size, act_funcs, weight_matrices, bias_vectors)
 	identity_act(x) = x
-	hard_tanh_act_func(x) = max(-1, min(1, x))
+	hard_tanh_act_func(x) = clamp(x, -1, 1)
 
 	convert_act = Dict(
         :relu => relu,
@@ -26,7 +26,7 @@ end
 
 function create_flux_model(layer_size, act_funcs)
 	identity_act(x) = x
-	hard_tanh_act_func(x) = max(-1, min(1, x))
+	hard_tanh_act_func(x) = clamp(x, -1, 1)
 
     convert_act = Dict(
         :relu => relu,
