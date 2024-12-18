@@ -38,15 +38,27 @@ Random.seed!(4)
 
 # n, q = size(Y)
 
-function read_data()
+function read_data_vendas()
 	file_path = "data.csv"
     data_ = CSV.read(file_path, DataFrame)
-
-    Random.seed!(42)
-    shuffle!(data_)
-
+	
     X_df = data_[:, [
-      :high_temp, :low_temp, :total_t1, :total_t2, :total_t3, :day_sine, :day_cosine
+      :venda_t1, :venda_t2, :venda_t3
+    ]]
+    Y_df = data_[:, :venda]
+
+    X = Matrix(X_df)
+    Y = reshape(collect(Float64, Y_df), :, 1)
+
+    return X, Y
+end
+
+function read_data_nyc()
+	file_path = "data.csv"
+    data_ = CSV.read(file_path, DataFrame)
+	
+    X_df = data_[:, [
+      :high_temp, :low_temp, :total_t1, :total_t2, :total_t3
     ]]
     Y_df = data_[:, :total]
 
@@ -86,7 +98,7 @@ function split_data(X, Y, train_ratio::Float64 = 0.8; normalize=true)
 end
 
 println("Reading data...")
-X, Y = read_data()
+X, Y = read_data_vendas()
 X_train, Y_train, X_test, Y_test = split_data(X, Y, normalize=false)
 
 n, p = size(X_train)
@@ -102,7 +114,8 @@ function run()
 	for iteration in 1:10
 		act_funcs = Vector{ActivationFunction}([identity_activation,relu_activation, relu_activation, identity_activation])
 		agg_funcs = Vector{AggregationFunction}([sum_aggregation, sum_aggregation,sum_aggregation, sum_aggregation])
-		layer_size = [p, 3, 2, q]
+		ls_default = 2
+		layer_size = [p,ls_default,ls_default, q]
 		# creating the initial model
 
 		if iteration == 1
@@ -111,16 +124,18 @@ function run()
 			model = create_flux_model(layer_size, [:relu, :relu, :identity], weight_matrices, bias_vectors)
 		end
 
-		model = train_model(X', Y', model, 50000, 0.001)
+		model = train_model(X_train', Y_train', model, 50000, 0.01)
 
 		Y_pred = model(X_test')
 		Y_pred = Y_pred'
-   
+
 		plot(1:length(Y_test), Y_test, label="Y Real", color=:blue, lw=2)
-    plot!(1:length(Y_pred), Y_pred, label="Y Prev", color=:red, lw=2)
+    	plot!(1:length(Y_pred), Y_pred, label="Y Prev", color=:red, lw=2)
 		
 		# Salva o gráfico atual
-		savefig("output_flux_" * string(iteration) * ".png")
+		savefig("../plots/output_flux_iter_" * string(iteration) * ".png")
+
+		exit()
 		
 		println("tqv: ", layer_size)
 
@@ -158,7 +173,7 @@ function run()
     
     plot(1:length(Y_test), Y_test, label="Total Real", color=:blue, lw=2)  # Inicia um novo gráfico
     plot!(1:length(Y_pred), Y_pred, label="Total Previsto", color=:red, lw=2)  # Adiciona uma linha ao gráfico
-    savefig("output_mip" * string(iteration) * ".png")  # Salva a figura
+    savefig("../plots/output_mip" * string(iteration) * ".png")  # Salva a figura
 
 
 		end

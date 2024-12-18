@@ -12,10 +12,13 @@ data = data.reset_index(drop=True)
 
 data["venda"] = data["venda"].rolling(window=7).mean()
 
+# apply log2
+data["venda"] = data["venda"].apply(lambda x: np.log2(x + 1))
+
 # Criar lags
-data["venda_t_1"] = data["venda"].shift(1)
-data["venda_t_2"] = data["venda"].shift(2)
-data["venda_t_3"] = data["venda"].shift(3)
+data["venda_t1"] = data["venda"].shift(1)
+data["venda_t2"] = data["venda"].shift(2)
+data["venda_t3"] = data["venda"].shift(3)
 
 data["dia_semana"] = pd.to_datetime(data["data"]).dt.dayofweek
 data["mes"] = pd.to_datetime(data["data"]).dt.month
@@ -53,3 +56,14 @@ plt.grid(True)
 plt.legend()
 plt.tight_layout()
 plt.savefig("vendas.png")
+
+plt.clf()
+
+# plotar a matriz de correlação das variáveis 
+plt.figure(figsize=(10, 6))
+corr = data.corr()
+plt.matshow(corr, cmap='coolwarm', fignum=1)
+plt.xticks(range(len(corr.columns)), corr.columns, rotation=45)
+plt.yticks(range(len(corr.columns)), corr.columns)
+plt.colorbar()
+plt.savefig("correlation.png")

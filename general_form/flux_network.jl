@@ -16,7 +16,9 @@ function create_flux_model(layer_size, act_funcs, weight_matrices, bias_vectors)
 	for i in 1:length(layer_size) - 1
 		W = weight_matrices[i]
 		b = bias_vectors[i]
-		push!(layers, Dense(W, b, convert_act[act_funcs[i]]))
+		push!(layers, Dense(layer_size[i], layer_size[i+1], convert_act[act_funcs[i]], bias=true))
+        layers[end].weight .= W
+        layers[end].bias .= b
 	end
 
 	return Chain(layers...) |> f64
