@@ -14,11 +14,11 @@ struct Formulation
 end
 
 function Formulation(mg::MetaDiGraph, X::Matrix{Float64}, Y::Matrix{Float64}, n::Int64)
-    model = Model(SCIP.Optimizer)
+    model = Model(Gurobi.Optimizer)
 
 	#set_optimizer_attribute(model, "presolve", "on")
-	#set_optimizer_attribute(model, "TimeLimit", 100)
-    set_optimizer_attribute(model, "limits/time", 300.0)
+	  set_optimizer_attribute(model, "TimeLimit", 100)
+    #set_optimizer_attribute(model, "limits/time", 300.0)
     
     n, p = size(X)
     n, q = size(Y)
@@ -104,6 +104,18 @@ function build_model(f::Formulation, mg::MetaDiGraph, X::Matrix{Float64}, Y::Mat
 	write_to_file(model, "model.lp")
 
 	optimize!(model)
+  
+    
+  if termination_status(model) == MOI.TIME_LIMIT
+      println("Time limit reached.")
+  end
+
+  if has_values(model)
+      obj_value = objective_value(model)
+      println("Objective value at time limit: ", obj_value)
+  else
+      println("No solution available at time limit.")
+  end
 
 	w_vals = Dict(arc => value(w[arc]) for arc in edges(mg))
 	

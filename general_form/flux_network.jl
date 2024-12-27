@@ -49,7 +49,8 @@ end
 function train_model(X, Y, model, epochs=1000, lr=0.001)
     loss(x, y) = Flux.mae(model(x), y)
     opt = Flux.Descent(lr)
-    
+    # print the first loss before training    
+    println("Initial loss: ", loss(X, Y))
     println("Training model...")
     for i in 1:epochs
         Flux.train!(loss, params(model), [(X, Y)], opt)

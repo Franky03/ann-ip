@@ -26,13 +26,13 @@ def add_iteration_text(image, iteration):
 # Lista de imagens com texto adicionado
 images = []
 for i in range(1, 11):
-    img = Image.open(f"output_flux_{i}.png")
+    img = Image.open(f"../plots/output_flux_iter_{i}.png")
     img_with_text = add_iteration_text(img, i)  # Adiciona a iteração
     images.append(img_with_text)
 
 # Salva o GIF
 images[0].save(
-    "output_flux.gif",      # Nome do arquivo de saída
+    "../plots/output_flux.gif",      # Nome do arquivo de saída
     save_all=True,         # Salva todas as imagens
     append_images=images[1:],  # Adiciona as outras imagens
     duration=500,          # Duração entre os frames (ms)
