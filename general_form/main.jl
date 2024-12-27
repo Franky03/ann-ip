@@ -113,15 +113,15 @@ function run()
 
 	for iteration in 1:10
 		
-    act_funcs = Vector{ActivationFunction}([identity_activation, hard_tanh_activation, hard_tanh_activation, identity_activation])
+    act_funcs = Vector{ActivationFunction}([identity_activation, relu_activation, relu_activation, identity_activation])
 		agg_funcs = Vector{AggregationFunction}([sum_aggregation, sum_aggregation, sum_aggregation, sum_aggregation])
 		layer_size = [p, 4, 4, q]
 		# creating the initial model
 
 		if iteration == 1
-			model = create_flux_model(layer_size, [:tanh, :tanh, :identity])
+			model = create_flux_model(layer_size, [:relu, :relu, :identity])
 		else
-			model = create_flux_model(layer_size, [:tanh, :tanh, :identity], weight_matrices, bias_vectors)
+			model = create_flux_model(layer_size, [:relu, :relu, :identity], weight_matrices, bias_vectors)
 		end
 		model = train_model(X_train', Y_train', model, 50000, 0.01)
 
