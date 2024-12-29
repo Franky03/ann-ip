@@ -1,0 +1,23 @@
+cmake_minimum_required(VERSION 3.18 FATAL_ERROR)
+
+project(ann-ip)
+
+# Define o tipo de build como Release por padrão
+if(NOT CMAKE_BUILD_TYPE)
+    set(CMAKE_BUILD_TYPE "Release" CACHE STRING "Build type" FORCE)
+endif()
+
+# Define o caminho para o LibTorch
+set(HOME_DIR $ENV{HOME})
+set(CMAKE_PREFIX_PATH "${HOME_DIR}/libtorch")
+
+# Configuração do Torch
+find_package(Torch REQUIRED)
+set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} ${TORCH_CXX_FLAGS}")
+set(CMAKE_CXX_FLAGS_RELEASE "-O3") # Garantia de -O3 em modo Release
+
+file(GLOB SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp")
+# Define o executável
+add_executable(ann-ip ${SOURCES})
+target_link_libraries(ann-ip "${TORCH_LIBRARIES}")
+set_property(TARGET ann-ip PROPERTY CXX_STANDARD 17)

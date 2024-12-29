@@ -1,0 +1,133 @@
+#include "std_nn.h" 
+
+StdNeuralNetwork::StdNeuralNetwork(const std::vector<int>& layer_sizes, 
+                       const std::vector<std::string>& act_funcs) {
+    // map activation functions to your implementations
+std::unordered_map<std::string, std::function<torch::Tensor(torch::Tensor)>> act_map = {
+      {"relu", torch::relu},
+      {"sigmoid", torch::sigmoid},
+      {"identity", [](torch::Tensor x) { return x; }},
+      {"tanh", torch::tanh},
+      {"hard_tanh", [](torch::Tensor x) { return torch::clamp(x, -1, 1); }}
+    };
+
+    // create layers and activations
+    
+    for(size_t i = 0; i < layer_sizes.size() - 1; ++i){
+      // linear layer applies an affine transformation to the incoming data
+      auto linear = torch::nn::Linear(layer_sizes[i], layer_sizes[i + 1]);
+      register_module("linear" + std::to_string(i), linear);
+      layers.push_back(linear);
+      
+      // activation function
+      if(act_map.find(act_funcs[i]) == act_map.end()){
+        throw std::invalid_argument("Invalid activation function: " + act_funcs[i]);
+      }
+
+      activations.push_back(act_map[act_funcs[i]]);
+    }
+
+}
+
+torch::Tensor StdNeuralNetwork::forward(torch::Tensor x)
+{
+  for(size_t i = 0; i < layers.size(); ++i){
+    x = layers[i]->forward(x); // apply linear transformation
+    x = activations[i](x); // apply activation function
+  }
+  return x;
+}
+
+void StdNeuralNetwork::train_model(torch::Tensor X, torch::Tensor Y, int epochs, double lr, bool print_loss) {
+    // define loss as mae
+    auto loss_fn = [](torch::Tensor y_pred, torch::Tensor y_true) {
+        return torch::mean(torch::abs(y_pred - y_true)); // mean absolute error
+    };
+
+    // define optimizer
+    torch::optim::SGD optimizer(this->parameters(), lr);
+    
+    // print initial loss
+    if(print_loss){
+      std::cout << "Initial loss: " << loss_fn(this->forward(X), Y).item<double>() << std::endl;
+    }
+    std::cout << "Training..." << std::endl;
+    
+    for(int epoch = 1; epoch <= epochs; ++epoch){
+        // forward pass
+        torch::Tensor predictions = this->forward(X);
+        torch::Tensor loss = loss_fn(predictions, Y);
+        
+        // zero gradients
+        optimizer.zero_grad();
+        loss.backward(); // backward pass
+        optimizer.step(); // update weights
+        
+        if(print_loss && epoch % 100 == 0){
+          std::cout << "Epoch: " << epoch << ", Loss: " << loss.item<double>() << std::endl;
+        }
+    }
+}
+
+void StdNeuralNetwork::initialize_weights(const std::vector<torch::Tensor>& weight_matrices,
+                        const std::vector<torch::Tensor>& bias_vectors) {
+  if (weight_matrices.size() != layers.size() || bias_vectors.size() != layers.size()) {
+      throw std::invalid_argument("Mismatch in size of weights/biases and layers.");
+  }
+
+  for (size_t i = 0; i < layers.size(); ++i) {
+        layers[i]->weight.copy_(weight_matrices[i]);
+        layers[i]->bias.copy_(bias_vectors[i]);
+  }
+}
+
+
+std::unordered_map<SimpleEdge, double> StdNeuralNetwork::extract_weights(const StdNeuralNetwork& model, const std::vector<int>& layer_sizes) {
+
+  std::unordered_map<SimpleEdge, double> weights;
+  std::vector<int> layer_sizes_copy = layer_sizes;
+
+  // add the bias node to each layer
+  for (size_t i = 0; i < layer_sizes_copy.size() - 1; ++i) {
+    layer_sizes_copy[i] += 1;
+  }
+
+  // create nodes for each layer
+
+  std::vector<std::vector<int>> layer_nodes(layer_sizes_copy.size());
+  int node_index = 0;
+
+  for (size_t i = 0; i < layer_sizes_copy.size(); ++i) {
+    for (int j = 0; j < layer_sizes_copy[i]; ++j) {
+      layer_nodes[i].push_back(node_index++);
+    }
+  }
+
+  // extract weights
+
+  for (size_t layer_idx = 0; layer_idx < model.layers.size(); ++layer_idx){
+    auto& layer = model.layers[layer_idx];
+
+    const auto& current_nodes = layer_nodes[layer_idx];
+    const auto& next_nodes = layer_nodes[layer_idx + 1];
+
+    std::vector<int> actual_nodes(current_nodes.begin(), current_nodes.end() - 1);
+
+    int bias_node = current_nodes.back();
+
+    auto weight = layer->weight.detach();
+    auto bias = layer->bias.detach();
+
+    for (int j = 0; j < weight.size(0); ++j) { // next layer
+      for (int k = 0; k < weight.size(1); ++k) { // current layer
+        SimpleEdge edge(actual_nodes[k], next_nodes[j]);
+        weights[edge] = weight[j][k].item<double>();
+      }
+
+      SimpleEdge bias_edge(bias_node, next_nodes[j]);
+      weights[bias_edge] = bias[j].item<double>();
+    }
+  }
+
+  return weights;
+}
