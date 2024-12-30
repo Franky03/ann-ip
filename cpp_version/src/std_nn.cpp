@@ -3,14 +3,6 @@
 StdNeuralNetwork::StdNeuralNetwork(const std::vector<int>& layer_sizes, 
                        const std::vector<std::string>& act_funcs) {
   // map activation functions to your implementations
-  std::unordered_map<std::string, std::function<torch::Tensor(torch::Tensor)>> act_map = {
-      {"relu", torch::relu},
-      {"sigmoid", torch::sigmoid},
-      {"identity", [](torch::Tensor x) { return x; }},
-      {"tanh", torch::tanh},
-      {"hard_tanh", [](torch::Tensor x) { return torch::clamp(x, -1, 1); }}
-    };
-
     // create layers and activations
     
     for(size_t i = 0; i < layer_sizes.size() - 1; ++i){

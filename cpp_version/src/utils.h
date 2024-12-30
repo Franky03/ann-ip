@@ -12,10 +12,52 @@
 #include <limits>
 #include <stdexcept>
 
+std::unordered_map<std::string, std::function<torch::Tensor(torch::Tensor)>> act_map = {
+    {"relu", torch::relu},
+    {"sigmoid", torch::sigmoid},
+    {"identity", [](torch::Tensor x) { return x; }},
+    {"tanh", torch::tanh},
+    {"hard_tanh", [](torch::Tensor x) { return torch::clamp(x, -1, 1); }}
+};
+
+torch::Tensor bias_aggregation(const torch::Tensor& wx, int k) {
+    return torch::tensor(1.0);
+}
+
+torch::Tensor max_aggregation(const torch::Tensor& wx, int k) {
+    return torch::max(wx);
+}
+
+torch::Tensor sum_aggregation(const torch::Tensor& wx, int k) {
+    return torch::sum(wx);
+}
+
+class InputAggregation {
+private:
+    torch::Tensor x;
+
+public:
+    explicit InputAggregation(torch::Tensor input) : x(input) {}
+
+    torch::Tensor operator()(const torch::Tensor& wx, int k) const {
+        return x.index({k});
+    }
+};
+
+std::unordered_map<std::string, std::function<torch::Tensor(const torch::Tensor&, int)>> agg_map = {
+    {"bias", bias_aggregation},
+    {"max", max_aggregation},
+    {"sum", sum_aggregation},
+    {"input", [](const torch::Tensor& wx, int k) {
+        // return the k-th element of the input
+        return wx.index({k});
+    }}
+};
+
 
 struct NodeProperties {
-    std::function<double(double)> activation; // activation function
-    std::function<double(const std::vector<double>&)> aggregation; // aggregation function
+    std::function<torch::Tensor(torch::Tensor)> activation; // activation function
+    std::function<torch::Tensor(const torch::Tensor&, int)> aggregation; // aggregation function
     std::vector<double> ub_in, lb_in, ub_out, lb_out; // upper and lower bounds for input and output
 };
 
@@ -25,7 +67,7 @@ struct EdgeProperties {
     double wl; // weight lower bound
 };
 
-struct hash_pair {
+struct pair_hash {
     template <class T1, class T2>
     std::size_t operator()(const std::pair<T1, T2>& pair) const {
         auto hash1 = std::hash<T1>{}(pair.first);
@@ -84,6 +126,10 @@ class Graph {
           it->properties.wl = wl;
       }
 
+      void set_node_attributes(int id, const NodeProperties& props) {
+          nodes[id] = props;
+      }
+
       const std::vector<SimpleEdge>& get_edges() const {
           return edges;
       }
@@ -117,6 +163,30 @@ namespace std {
       return std::hash<int>()(edge.from) ^ std::hash<int>()(edge.to);
     }
   };
+}
+
+void printGraph(const Graph& graph) {
+    // Imprimir nós
+    std::cout << "Nodes:\n";
+    const auto& nodes = graph.get_nodes();
+    for (const auto& nodePair : nodes) {
+        std::cout << "Node ID: " << nodePair.first << "\n";
+        const NodeProperties& props = nodePair.second;
+        // Imprimir propriedades do nó
+        std::cout << "  Activation: " << props.activation << "\n";
+        std::cout << "  Aggregation: " << props.aggregation << "\n";
+    }
+    
+    // Imprimir arestas
+    std::cout << "\nEdges:\n";
+    const auto& edges = graph.get_edges();
+    for (const auto& edge : edges) {
+        std::cout << "Edge from " << edge.from << " to " << edge.to << "\n";
+        // Imprimir propriedades da aresta
+        std::cout << "  Weight: " << edge.properties.weight << "\n";
+        std::cout << "  Upper bound: " << edge.properties.wu << "\n";
+        std::cout << "  Lower bound: " << edge.properties.wl << "\n";
+    }
 }
 
 #endif

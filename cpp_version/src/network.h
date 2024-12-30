@@ -14,7 +14,7 @@ class LayeredNetwork {
             const std::vector<int>& layerSizes, 
             const std::vector<std::string>& act_funcs, 
             const std::vector<std::string>& agg_funcs,
-            const std::vector<SimpleEdge>& weights = {}
+            const std::unordered_map<std::pair<int, int>, double, pair_hash>& w_vals = {}
         );
         inline void set_netowrk_weights(std::vector<SimpleEdge> weights);
 
