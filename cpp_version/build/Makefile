@@ -503,6 +503,30 @@ opt/gurobi1200/linux64/src/cpp/attrprivate.cpp.s:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/GurobiCXX.dir/build.make CMakeFiles/GurobiCXX.dir/opt/gurobi1200/linux64/src/cpp/attrprivate.cpp.s
 .PHONY : opt/gurobi1200/linux64/src/cpp/attrprivate.cpp.s
 
+src/formulation.o: src/formulation.cpp.o
+.PHONY : src/formulation.o
+
+# target to build an object file
+src/formulation.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/ann-ip.dir/build.make CMakeFiles/ann-ip.dir/src/formulation.cpp.o
+.PHONY : src/formulation.cpp.o
+
+src/formulation.i: src/formulation.cpp.i
+.PHONY : src/formulation.i
+
+# target to preprocess a source file
+src/formulation.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/ann-ip.dir/build.make CMakeFiles/ann-ip.dir/src/formulation.cpp.i
+.PHONY : src/formulation.cpp.i
+
+src/formulation.s: src/formulation.cpp.s
+.PHONY : src/formulation.s
+
+# target to generate assembly for a file
+src/formulation.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/ann-ip.dir/build.make CMakeFiles/ann-ip.dir/src/formulation.cpp.s
+.PHONY : src/formulation.cpp.s
+
 src/main.o: src/main.cpp.o
 .PHONY : src/main.o
 
@@ -527,29 +551,29 @@ src/main.cpp.s:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/ann-ip.dir/build.make CMakeFiles/ann-ip.dir/src/main.cpp.s
 .PHONY : src/main.cpp.s
 
-src/milp_nn.o: src/milp_nn.cpp.o
-.PHONY : src/milp_nn.o
+src/network.o: src/network.cpp.o
+.PHONY : src/network.o
 
 # target to build an object file
-src/milp_nn.cpp.o:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/ann-ip.dir/build.make CMakeFiles/ann-ip.dir/src/milp_nn.cpp.o
-.PHONY : src/milp_nn.cpp.o
+src/network.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/ann-ip.dir/build.make CMakeFiles/ann-ip.dir/src/network.cpp.o
+.PHONY : src/network.cpp.o
 
-src/milp_nn.i: src/milp_nn.cpp.i
-.PHONY : src/milp_nn.i
+src/network.i: src/network.cpp.i
+.PHONY : src/network.i
 
 # target to preprocess a source file
-src/milp_nn.cpp.i:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/ann-ip.dir/build.make CMakeFiles/ann-ip.dir/src/milp_nn.cpp.i
-.PHONY : src/milp_nn.cpp.i
+src/network.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/ann-ip.dir/build.make CMakeFiles/ann-ip.dir/src/network.cpp.i
+.PHONY : src/network.cpp.i
 
-src/milp_nn.s: src/milp_nn.cpp.s
-.PHONY : src/milp_nn.s
+src/network.s: src/network.cpp.s
+.PHONY : src/network.s
 
 # target to generate assembly for a file
-src/milp_nn.cpp.s:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/ann-ip.dir/build.make CMakeFiles/ann-ip.dir/src/milp_nn.cpp.s
-.PHONY : src/milp_nn.cpp.s
+src/network.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/ann-ip.dir/build.make CMakeFiles/ann-ip.dir/src/network.cpp.s
+.PHONY : src/network.cpp.s
 
 src/std_nn.o: src/std_nn.cpp.o
 .PHONY : src/std_nn.o
@@ -630,12 +654,15 @@ help:
 	@echo "... opt/gurobi1200/linux64/src/cpp/attrprivate.o"
 	@echo "... opt/gurobi1200/linux64/src/cpp/attrprivate.i"
 	@echo "... opt/gurobi1200/linux64/src/cpp/attrprivate.s"
+	@echo "... src/formulation.o"
+	@echo "... src/formulation.i"
+	@echo "... src/formulation.s"
 	@echo "... src/main.o"
 	@echo "... src/main.i"
 	@echo "... src/main.s"
-	@echo "... src/milp_nn.o"
-	@echo "... src/milp_nn.i"
-	@echo "... src/milp_nn.s"
+	@echo "... src/network.o"
+	@echo "... src/network.i"
+	@echo "... src/network.s"
 	@echo "... src/std_nn.o"
 	@echo "... src/std_nn.i"
 	@echo "... src/std_nn.s"

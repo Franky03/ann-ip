@@ -69,10 +69,24 @@ include CMakeFiles/ann-ip.dir/progress.make
 # Include the compile flags for this target's objects.
 include CMakeFiles/ann-ip.dir/flags.make
 
+CMakeFiles/ann-ip.dir/src/formulation.cpp.o: CMakeFiles/ann-ip.dir/flags.make
+CMakeFiles/ann-ip.dir/src/formulation.cpp.o: ../src/formulation.cpp
+CMakeFiles/ann-ip.dir/src/formulation.cpp.o: CMakeFiles/ann-ip.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/kaiky/ann-ip/cpp_version/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_1) "Building CXX object CMakeFiles/ann-ip.dir/src/formulation.cpp.o"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/ann-ip.dir/src/formulation.cpp.o -MF CMakeFiles/ann-ip.dir/src/formulation.cpp.o.d -o CMakeFiles/ann-ip.dir/src/formulation.cpp.o -c /home/kaiky/ann-ip/cpp_version/src/formulation.cpp
+
+CMakeFiles/ann-ip.dir/src/formulation.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/ann-ip.dir/src/formulation.cpp.i"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/kaiky/ann-ip/cpp_version/src/formulation.cpp > CMakeFiles/ann-ip.dir/src/formulation.cpp.i
+
+CMakeFiles/ann-ip.dir/src/formulation.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/ann-ip.dir/src/formulation.cpp.s"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/kaiky/ann-ip/cpp_version/src/formulation.cpp -o CMakeFiles/ann-ip.dir/src/formulation.cpp.s
+
 CMakeFiles/ann-ip.dir/src/main.cpp.o: CMakeFiles/ann-ip.dir/flags.make
 CMakeFiles/ann-ip.dir/src/main.cpp.o: ../src/main.cpp
 CMakeFiles/ann-ip.dir/src/main.cpp.o: CMakeFiles/ann-ip.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/kaiky/ann-ip/cpp_version/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_1) "Building CXX object CMakeFiles/ann-ip.dir/src/main.cpp.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/kaiky/ann-ip/cpp_version/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_2) "Building CXX object CMakeFiles/ann-ip.dir/src/main.cpp.o"
 	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/ann-ip.dir/src/main.cpp.o -MF CMakeFiles/ann-ip.dir/src/main.cpp.o.d -o CMakeFiles/ann-ip.dir/src/main.cpp.o -c /home/kaiky/ann-ip/cpp_version/src/main.cpp
 
 CMakeFiles/ann-ip.dir/src/main.cpp.i: cmake_force
@@ -83,24 +97,24 @@ CMakeFiles/ann-ip.dir/src/main.cpp.s: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/ann-ip.dir/src/main.cpp.s"
 	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/kaiky/ann-ip/cpp_version/src/main.cpp -o CMakeFiles/ann-ip.dir/src/main.cpp.s
 
-CMakeFiles/ann-ip.dir/src/milp_nn.cpp.o: CMakeFiles/ann-ip.dir/flags.make
-CMakeFiles/ann-ip.dir/src/milp_nn.cpp.o: ../src/milp_nn.cpp
-CMakeFiles/ann-ip.dir/src/milp_nn.cpp.o: CMakeFiles/ann-ip.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/kaiky/ann-ip/cpp_version/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_2) "Building CXX object CMakeFiles/ann-ip.dir/src/milp_nn.cpp.o"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/ann-ip.dir/src/milp_nn.cpp.o -MF CMakeFiles/ann-ip.dir/src/milp_nn.cpp.o.d -o CMakeFiles/ann-ip.dir/src/milp_nn.cpp.o -c /home/kaiky/ann-ip/cpp_version/src/milp_nn.cpp
+CMakeFiles/ann-ip.dir/src/network.cpp.o: CMakeFiles/ann-ip.dir/flags.make
+CMakeFiles/ann-ip.dir/src/network.cpp.o: ../src/network.cpp
+CMakeFiles/ann-ip.dir/src/network.cpp.o: CMakeFiles/ann-ip.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/kaiky/ann-ip/cpp_version/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_3) "Building CXX object CMakeFiles/ann-ip.dir/src/network.cpp.o"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/ann-ip.dir/src/network.cpp.o -MF CMakeFiles/ann-ip.dir/src/network.cpp.o.d -o CMakeFiles/ann-ip.dir/src/network.cpp.o -c /home/kaiky/ann-ip/cpp_version/src/network.cpp
 
-CMakeFiles/ann-ip.dir/src/milp_nn.cpp.i: cmake_force
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/ann-ip.dir/src/milp_nn.cpp.i"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/kaiky/ann-ip/cpp_version/src/milp_nn.cpp > CMakeFiles/ann-ip.dir/src/milp_nn.cpp.i
+CMakeFiles/ann-ip.dir/src/network.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/ann-ip.dir/src/network.cpp.i"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/kaiky/ann-ip/cpp_version/src/network.cpp > CMakeFiles/ann-ip.dir/src/network.cpp.i
 
-CMakeFiles/ann-ip.dir/src/milp_nn.cpp.s: cmake_force
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/ann-ip.dir/src/milp_nn.cpp.s"
-	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/kaiky/ann-ip/cpp_version/src/milp_nn.cpp -o CMakeFiles/ann-ip.dir/src/milp_nn.cpp.s
+CMakeFiles/ann-ip.dir/src/network.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/ann-ip.dir/src/network.cpp.s"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/kaiky/ann-ip/cpp_version/src/network.cpp -o CMakeFiles/ann-ip.dir/src/network.cpp.s
 
 CMakeFiles/ann-ip.dir/src/std_nn.cpp.o: CMakeFiles/ann-ip.dir/flags.make
 CMakeFiles/ann-ip.dir/src/std_nn.cpp.o: ../src/std_nn.cpp
 CMakeFiles/ann-ip.dir/src/std_nn.cpp.o: CMakeFiles/ann-ip.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/kaiky/ann-ip/cpp_version/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_3) "Building CXX object CMakeFiles/ann-ip.dir/src/std_nn.cpp.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/kaiky/ann-ip/cpp_version/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_4) "Building CXX object CMakeFiles/ann-ip.dir/src/std_nn.cpp.o"
 	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/ann-ip.dir/src/std_nn.cpp.o -MF CMakeFiles/ann-ip.dir/src/std_nn.cpp.o.d -o CMakeFiles/ann-ip.dir/src/std_nn.cpp.o -c /home/kaiky/ann-ip/cpp_version/src/std_nn.cpp
 
 CMakeFiles/ann-ip.dir/src/std_nn.cpp.i: cmake_force
@@ -113,15 +127,17 @@ CMakeFiles/ann-ip.dir/src/std_nn.cpp.s: cmake_force
 
 # Object files for target ann-ip
 ann__ip_OBJECTS = \
+"CMakeFiles/ann-ip.dir/src/formulation.cpp.o" \
 "CMakeFiles/ann-ip.dir/src/main.cpp.o" \
-"CMakeFiles/ann-ip.dir/src/milp_nn.cpp.o" \
+"CMakeFiles/ann-ip.dir/src/network.cpp.o" \
 "CMakeFiles/ann-ip.dir/src/std_nn.cpp.o"
 
 # External object files for target ann-ip
 ann__ip_EXTERNAL_OBJECTS =
 
+ann-ip: CMakeFiles/ann-ip.dir/src/formulation.cpp.o
 ann-ip: CMakeFiles/ann-ip.dir/src/main.cpp.o
-ann-ip: CMakeFiles/ann-ip.dir/src/milp_nn.cpp.o
+ann-ip: CMakeFiles/ann-ip.dir/src/network.cpp.o
 ann-ip: CMakeFiles/ann-ip.dir/src/std_nn.cpp.o
 ann-ip: CMakeFiles/ann-ip.dir/build.make
 ann-ip: /home/kaiky/libtorch/lib/libtorch.so
@@ -131,7 +147,7 @@ ann-ip: libGurobiCXX.a
 ann-ip: /home/kaiky/libtorch/lib/libc10.so
 ann-ip: /opt/gurobi1200/linux64/lib/libgurobi120.so
 ann-ip: CMakeFiles/ann-ip.dir/link.txt
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --bold --progress-dir=/home/kaiky/ann-ip/cpp_version/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_4) "Linking CXX executable ann-ip"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --bold --progress-dir=/home/kaiky/ann-ip/cpp_version/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_5) "Linking CXX executable ann-ip"
 	$(CMAKE_COMMAND) -E cmake_link_script CMakeFiles/ann-ip.dir/link.txt --verbose=$(VERBOSE)
 
 # Rule to build all files generated by this target.
