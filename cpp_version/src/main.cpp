@@ -15,8 +15,8 @@ int main() {
     int input_dim = 3;
     int output_dim = 1;
 
-    std::vector<int> layer_sizes = {input_dim, 5, output_dim};
-    std::vector<std::string> act_funcs = {"relu", "relu"};
+    std::vector<int> layer_sizes = {input_dim, 2, output_dim};
+    std::vector<std::string> act_funcs = {"tanh", "tanh"};
     auto [X, Y] = generate_mock_data(n_samples, input_dim, output_dim);
 
     StdNeuralNetwork model(layer_sizes, act_funcs);
@@ -24,9 +24,9 @@ int main() {
     model.train_model(X, Y, 10000, 0.001, true);
     std::cout << "Model trained." << std::endl;
 
-    std::unordered_map<SimpleEdge, double> weights = model.extract_weights(layer_sizes);
-    for (const auto& [edge, weight] : weights) {
-        std::cout << "Edge: (" << edge.from << ", " << edge.to << "), Weight: " << weight << std::endl;
+    std::vector<SimpleEdge> weights = model.extract_weights(layer_sizes);
+    for (const auto& edge : weights) {
+        std::cout << "Edge: " << edge.from << " -> " << edge.to << ", Weight: " << edge.weight << std::endl;
     }
     
     return 0;

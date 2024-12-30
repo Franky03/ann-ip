@@ -83,9 +83,9 @@ void StdNeuralNetwork::initialize_weights(const std::vector<torch::Tensor>& weig
 }
 
 
-std::unordered_map<SimpleEdge, double> StdNeuralNetwork::extract_weights(const std::vector<int>& layer_sizes) {
+std::vector<SimpleEdge> StdNeuralNetwork::extract_weights(const std::vector<int>& layer_sizes) {
 
-  std::unordered_map<SimpleEdge, double> weights;
+  std::vector<SimpleEdge> weights;
   std::vector<int> layer_sizes_copy = layer_sizes;
 
   // add the bias node to each layer
@@ -121,12 +121,12 @@ std::unordered_map<SimpleEdge, double> StdNeuralNetwork::extract_weights(const s
 
     for (int j = 0; j < weight.size(0); ++j) { // next layer
       for (int k = 0; k < weight.size(1); ++k) { // current layer
-        SimpleEdge edge(actual_nodes[k], next_nodes[j]);
-        weights[edge] = weight[j][k].item<double>();
+        SimpleEdge edge(actual_nodes[k], next_nodes[j], weight[j][k].item<double>());
+        weights.push_back(edge);
       }
 
-      SimpleEdge bias_edge(bias_node, next_nodes[j]);
-      weights[bias_edge] = bias[j].item<double>();
+      SimpleEdge bias_edge(bias_node, next_nodes[j], bias[j].item<double>());
+      weights.push_back(bias_edge);
     }
   }
 
