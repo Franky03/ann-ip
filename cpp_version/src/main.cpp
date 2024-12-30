@@ -1,6 +1,6 @@
 #include "iostream"
 #include "std_nn.h"
-#include "milp_nn.h"
+#include "formulation.h"
 
 std::pair<torch::Tensor, torch::Tensor> generate_mock_data(int n_samples, int input_dim, int output_dim) {
     torch::manual_seed(42);

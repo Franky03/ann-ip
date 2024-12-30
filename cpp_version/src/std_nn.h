@@ -1,36 +1,7 @@
 #ifndef STD_NN_H
 #define STD_NN_H
-#include <torch/torch.h>
-#include <iostream>
-#include <unordered_map>
-#include <functional>
-#include <vector>
-#include <string>
-#include <utility> // std::pair
 
-struct SimpleEdge {
-  int from;
-  int to;
-  double weight;
-
-  SimpleEdge(int from, int to, double weight) : from(from), to(to), weight(weight) {}
-
-  bool operator==(const SimpleEdge& other) const {
-    return from == other.from && to == other.to;
-  }
-
-};
-
-// hash function for SimpleEdge
-
-namespace std {
-  template <>
-  struct hash<SimpleEdge> {
-    std::size_t operator()(const SimpleEdge& edge) const {
-      return std::hash<int>()(edge.from) ^ std::hash<int>()(edge.to);
-    }
-  };
-}
+#include "utils.h"
 
 class StdNeuralNetwork : public torch::nn::Module {
 private:
