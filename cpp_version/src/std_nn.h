@@ -1,7 +1,7 @@
 #ifndef STD_NN_H
 #define STD_NN_H
 
-#include "utils.h"
+#include "graph.h"
 
 class StdNeuralNetwork : public torch::nn::Module {
 private:

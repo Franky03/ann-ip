@@ -26,7 +26,9 @@ function Formulation(mg::MetaDiGraph, X::Matrix{Float64}, Y::Matrix{Float64}, n:
     @variable(model, z[1:q, 1:n])
     @variable(model, h[vertices(mg), 1:n])
     @variable(model, w[edges(mg)])
-
+    println("W: ", w)    
+    println("Edges: ", edges(mg))
+    exit(0);
 		for arc in edges(mg)
 			set_start_value(w[arc], get_prop(mg, arc, :w))
 		end

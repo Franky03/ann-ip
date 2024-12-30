@@ -83,10 +83,24 @@ CMakeFiles/ann-ip.dir/src/formulation.cpp.s: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/ann-ip.dir/src/formulation.cpp.s"
 	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/kaiky/ann-ip/cpp_version/src/formulation.cpp -o CMakeFiles/ann-ip.dir/src/formulation.cpp.s
 
+CMakeFiles/ann-ip.dir/src/graph.cpp.o: CMakeFiles/ann-ip.dir/flags.make
+CMakeFiles/ann-ip.dir/src/graph.cpp.o: ../src/graph.cpp
+CMakeFiles/ann-ip.dir/src/graph.cpp.o: CMakeFiles/ann-ip.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/kaiky/ann-ip/cpp_version/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_2) "Building CXX object CMakeFiles/ann-ip.dir/src/graph.cpp.o"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/ann-ip.dir/src/graph.cpp.o -MF CMakeFiles/ann-ip.dir/src/graph.cpp.o.d -o CMakeFiles/ann-ip.dir/src/graph.cpp.o -c /home/kaiky/ann-ip/cpp_version/src/graph.cpp
+
+CMakeFiles/ann-ip.dir/src/graph.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/ann-ip.dir/src/graph.cpp.i"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/kaiky/ann-ip/cpp_version/src/graph.cpp > CMakeFiles/ann-ip.dir/src/graph.cpp.i
+
+CMakeFiles/ann-ip.dir/src/graph.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/ann-ip.dir/src/graph.cpp.s"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/kaiky/ann-ip/cpp_version/src/graph.cpp -o CMakeFiles/ann-ip.dir/src/graph.cpp.s
+
 CMakeFiles/ann-ip.dir/src/main.cpp.o: CMakeFiles/ann-ip.dir/flags.make
 CMakeFiles/ann-ip.dir/src/main.cpp.o: ../src/main.cpp
 CMakeFiles/ann-ip.dir/src/main.cpp.o: CMakeFiles/ann-ip.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/kaiky/ann-ip/cpp_version/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_2) "Building CXX object CMakeFiles/ann-ip.dir/src/main.cpp.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/kaiky/ann-ip/cpp_version/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_3) "Building CXX object CMakeFiles/ann-ip.dir/src/main.cpp.o"
 	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/ann-ip.dir/src/main.cpp.o -MF CMakeFiles/ann-ip.dir/src/main.cpp.o.d -o CMakeFiles/ann-ip.dir/src/main.cpp.o -c /home/kaiky/ann-ip/cpp_version/src/main.cpp
 
 CMakeFiles/ann-ip.dir/src/main.cpp.i: cmake_force
@@ -100,7 +114,7 @@ CMakeFiles/ann-ip.dir/src/main.cpp.s: cmake_force
 CMakeFiles/ann-ip.dir/src/network.cpp.o: CMakeFiles/ann-ip.dir/flags.make
 CMakeFiles/ann-ip.dir/src/network.cpp.o: ../src/network.cpp
 CMakeFiles/ann-ip.dir/src/network.cpp.o: CMakeFiles/ann-ip.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/kaiky/ann-ip/cpp_version/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_3) "Building CXX object CMakeFiles/ann-ip.dir/src/network.cpp.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/kaiky/ann-ip/cpp_version/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_4) "Building CXX object CMakeFiles/ann-ip.dir/src/network.cpp.o"
 	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/ann-ip.dir/src/network.cpp.o -MF CMakeFiles/ann-ip.dir/src/network.cpp.o.d -o CMakeFiles/ann-ip.dir/src/network.cpp.o -c /home/kaiky/ann-ip/cpp_version/src/network.cpp
 
 CMakeFiles/ann-ip.dir/src/network.cpp.i: cmake_force
@@ -114,7 +128,7 @@ CMakeFiles/ann-ip.dir/src/network.cpp.s: cmake_force
 CMakeFiles/ann-ip.dir/src/std_nn.cpp.o: CMakeFiles/ann-ip.dir/flags.make
 CMakeFiles/ann-ip.dir/src/std_nn.cpp.o: ../src/std_nn.cpp
 CMakeFiles/ann-ip.dir/src/std_nn.cpp.o: CMakeFiles/ann-ip.dir/compiler_depend.ts
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/kaiky/ann-ip/cpp_version/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_4) "Building CXX object CMakeFiles/ann-ip.dir/src/std_nn.cpp.o"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/kaiky/ann-ip/cpp_version/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_5) "Building CXX object CMakeFiles/ann-ip.dir/src/std_nn.cpp.o"
 	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/ann-ip.dir/src/std_nn.cpp.o -MF CMakeFiles/ann-ip.dir/src/std_nn.cpp.o.d -o CMakeFiles/ann-ip.dir/src/std_nn.cpp.o -c /home/kaiky/ann-ip/cpp_version/src/std_nn.cpp
 
 CMakeFiles/ann-ip.dir/src/std_nn.cpp.i: cmake_force
@@ -128,6 +142,7 @@ CMakeFiles/ann-ip.dir/src/std_nn.cpp.s: cmake_force
 # Object files for target ann-ip
 ann__ip_OBJECTS = \
 "CMakeFiles/ann-ip.dir/src/formulation.cpp.o" \
+"CMakeFiles/ann-ip.dir/src/graph.cpp.o" \
 "CMakeFiles/ann-ip.dir/src/main.cpp.o" \
 "CMakeFiles/ann-ip.dir/src/network.cpp.o" \
 "CMakeFiles/ann-ip.dir/src/std_nn.cpp.o"
@@ -136,6 +151,7 @@ ann__ip_OBJECTS = \
 ann__ip_EXTERNAL_OBJECTS =
 
 ann-ip: CMakeFiles/ann-ip.dir/src/formulation.cpp.o
+ann-ip: CMakeFiles/ann-ip.dir/src/graph.cpp.o
 ann-ip: CMakeFiles/ann-ip.dir/src/main.cpp.o
 ann-ip: CMakeFiles/ann-ip.dir/src/network.cpp.o
 ann-ip: CMakeFiles/ann-ip.dir/src/std_nn.cpp.o
@@ -147,7 +163,7 @@ ann-ip: libGurobiCXX.a
 ann-ip: /home/kaiky/libtorch/lib/libc10.so
 ann-ip: /opt/gurobi1200/linux64/lib/libgurobi120.so
 ann-ip: CMakeFiles/ann-ip.dir/link.txt
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --bold --progress-dir=/home/kaiky/ann-ip/cpp_version/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_5) "Linking CXX executable ann-ip"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --bold --progress-dir=/home/kaiky/ann-ip/cpp_version/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_6) "Linking CXX executable ann-ip"
 	$(CMAKE_COMMAND) -E cmake_link_script CMakeFiles/ann-ip.dir/link.txt --verbose=$(VERBOSE)
 
 # Rule to build all files generated by this target.

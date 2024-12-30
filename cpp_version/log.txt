@@ -1,0 +1,38 @@
+-- The C compiler identification is GNU 11.4.0
+-- The CXX compiler identification is GNU 11.4.0
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /usr/bin/cc - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- CMAKE_MODULE_PATH: /home/kaiky/ann-ip/cpp_version/cmake
+-- Found GUROBI: /opt/gurobi1200/linux64/lib/libgurobi120.so  
+-- Build type: Release
+-- Found Torch: /home/kaiky/libtorch/lib/libtorch.so  
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /home/kaiky/ann-ip/cpp_version/build
+[  4%] Building CXX object CMakeFiles/GurobiCXX.dir/opt/gurobi1200/linux64/src/cpp/Batch.cpp.o
+[  9%] Building CXX object CMakeFiles/GurobiCXX.dir/opt/gurobi1200/linux64/src/cpp/Callback.cpp.o
+[ 13%] Building CXX object CMakeFiles/GurobiCXX.dir/opt/gurobi1200/linux64/src/cpp/Column.cpp.o
+[ 18%] Building CXX object CMakeFiles/GurobiCXX.dir/opt/gurobi1200/linux64/src/cpp/Constr.cpp.o
+[ 22%] Building CXX object CMakeFiles/GurobiCXX.dir/opt/gurobi1200/linux64/src/cpp/Env.cpp.o
+[ 27%] Building CXX object CMakeFiles/GurobiCXX.dir/opt/gurobi1200/linux64/src/cpp/Exception.cpp.o
+[ 31%] Building CXX object CMakeFiles/GurobiCXX.dir/opt/gurobi1200/linux64/src/cpp/GenConstr.cpp.o
+[ 36%] Building CXX object CMakeFiles/GurobiCXX.dir/opt/gurobi1200/linux64/src/cpp/LinExpr.cpp.o
+[ 40%] Building CXX object CMakeFiles/GurobiCXX.dir/opt/gurobi1200/linux64/src/cpp/Model.cpp.o
+[ 45%] Building CXX object CMakeFiles/GurobiCXX.dir/opt/gurobi1200/linux64/src/cpp/QConstr.cpp.o
+[ 50%] Building CXX object CMakeFiles/GurobiCXX.dir/opt/gurobi1200/linux64/src/cpp/QuadExpr.cpp.o
+[ 54%] Building CXX object CMakeFiles/GurobiCXX.dir/opt/gurobi1200/linux64/src/cpp/SOS.cpp.o
+[ 59%] Building CXX object CMakeFiles/GurobiCXX.dir/opt/gurobi1200/linux64/src/cpp/TempConstr.cpp.o
+[ 63%] Building CXX object CMakeFiles/GurobiCXX.dir/opt/gurobi1200/linux64/src/cpp/Var.cpp.o
+[ 68%] Building CXX object CMakeFiles/GurobiCXX.dir/opt/gurobi1200/linux64/src/cpp/attrprivate.cpp.o
+[ 72%] Linking CXX static library libGurobiCXX.a
+[ 72%] Built target GurobiCXX
+[ 77%] Building CXX object CMakeFiles/ann-ip.dir/src/formulation.cpp.o
+[ 81%] Building CXX object CMakeFiles/ann-ip.dir/src/graph.cpp.o

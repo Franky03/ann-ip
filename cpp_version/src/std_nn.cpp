@@ -12,11 +12,8 @@ StdNeuralNetwork::StdNeuralNetwork(const std::vector<int>& layer_sizes,
       layers.push_back(linear);
       
       // activation function
-      if(act_map.find(act_funcs[i]) == act_map.end()){
-        throw std::invalid_argument("Invalid activation function: " + act_funcs[i]);
-      }
 
-      activations.push_back(act_map[act_funcs[i]]);
+      activations.push_back(get_activation_function(act_funcs[i]));
     }
   
   std::cout << "Model created." << std::endl;
