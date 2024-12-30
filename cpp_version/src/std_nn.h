@@ -46,8 +46,7 @@ public:
     void train_model(torch::Tensor X, torch::Tensor Y, int epochs = 1000, double lr = 0.001,bool print_loss = true);
     void initialize_weights(const std::vector<torch::Tensor>& weight_matrices,
                         const std::vector<torch::Tensor>& bias_vectors);
-    std::unordered_map<SimpleEdge, double> extract_weights(
-                    const StdNeuralNetwork& model, const std::vector<int>& layer_sizes);
+    std::unordered_map<SimpleEdge, double> extract_weights(const std::vector<int>& layer_sizes);
 };
 
 

@@ -2,8 +2,8 @@
 
 StdNeuralNetwork::StdNeuralNetwork(const std::vector<int>& layer_sizes, 
                        const std::vector<std::string>& act_funcs) {
-    // map activation functions to your implementations
-std::unordered_map<std::string, std::function<torch::Tensor(torch::Tensor)>> act_map = {
+  // map activation functions to your implementations
+  std::unordered_map<std::string, std::function<torch::Tensor(torch::Tensor)>> act_map = {
       {"relu", torch::relu},
       {"sigmoid", torch::sigmoid},
       {"identity", [](torch::Tensor x) { return x; }},
@@ -26,7 +26,8 @@ std::unordered_map<std::string, std::function<torch::Tensor(torch::Tensor)>> act
 
       activations.push_back(act_map[act_funcs[i]]);
     }
-
+  
+  std::cout << "Model created." << std::endl;
 }
 
 torch::Tensor StdNeuralNetwork::forward(torch::Tensor x)
@@ -82,7 +83,7 @@ void StdNeuralNetwork::initialize_weights(const std::vector<torch::Tensor>& weig
 }
 
 
-std::unordered_map<SimpleEdge, double> StdNeuralNetwork::extract_weights(const StdNeuralNetwork& model, const std::vector<int>& layer_sizes) {
+std::unordered_map<SimpleEdge, double> StdNeuralNetwork::extract_weights(const std::vector<int>& layer_sizes) {
 
   std::unordered_map<SimpleEdge, double> weights;
   std::vector<int> layer_sizes_copy = layer_sizes;
@@ -105,8 +106,8 @@ std::unordered_map<SimpleEdge, double> StdNeuralNetwork::extract_weights(const S
 
   // extract weights
 
-  for (size_t layer_idx = 0; layer_idx < model.layers.size(); ++layer_idx){
-    auto& layer = model.layers[layer_idx];
+  for (size_t layer_idx = 0; layer_idx < this->layers.size(); ++layer_idx){
+    auto& layer = this->layers[layer_idx];
 
     const auto& current_nodes = layer_nodes[layer_idx];
     const auto& next_nodes = layer_nodes[layer_idx + 1];
