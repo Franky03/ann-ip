@@ -20,6 +20,14 @@ std::unordered_map<std::string, std::function<torch::Tensor(torch::Tensor)>> act
     {"hard_tanh", [](torch::Tensor x) { return torch::clamp(x, -1, 1); }}
 };
 
+std::unordered_map<std::function<torch::Tensor(torch::Tensor)>, std::string > reverse_act_map = {
+    {torch::relu, "relu"},
+    {torch::sigmoid, "sigmoid"},
+    {[](torch::Tensor x) { return x; }, "identity"},
+    {torch::tanh, "tanh"},
+    {[](torch::Tensor x) { return torch::clamp(x, -1, 1); }, "hard_tanh"}
+};
+
 torch::Tensor bias_aggregation(const torch::Tensor& wx, int k) {
     return torch::tensor(1.0);
 }
@@ -52,6 +60,16 @@ std::unordered_map<std::string, std::function<torch::Tensor(const torch::Tensor&
         // return the k-th element of the input
         return wx.index({k});
     }}
+};
+
+std::unordered_map<std::function<torch::Tensor(const torch::Tensor&, int)>, std::string > reverse_agg_map = {
+    {bias_aggregation, "bias"},
+    {max_aggregation, "max"},
+    {sum_aggregation, "sum"},
+    {[](const torch::Tensor& wx, int k) {
+        // return the k-th element of the input
+        return wx.index({k});
+    }, "input"}
 };
 
 
@@ -173,8 +191,8 @@ void printGraph(const Graph& graph) {
         std::cout << "Node ID: " << nodePair.first << "\n";
         const NodeProperties& props = nodePair.second;
         // Imprimir propriedades do nó
-        std::cout << "  Activation: " << props.activation << "\n";
-        std::cout << "  Aggregation: " << props.aggregation << "\n";
+        std::cout << "  Activation: " << reverse_act_map[props.activation] << "\n";
+        std::cout << "  Aggregation: " << reverse_agg_map[props.aggregation] << "\n";
     }
     
     // Imprimir arestas

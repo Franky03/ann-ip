@@ -74,6 +74,10 @@ inline void LayeredNetwork::set_netowrk_weights(std::vector<SimpleEdge> weights)
     }
 }
 
+Graph LayeredNetwork::get_graph() const {
+    return network;
+}
+
 
 
 
