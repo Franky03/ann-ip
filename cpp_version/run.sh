@@ -1,2 +1,4 @@
+cd build/
 make
-./build/ann-ip
+
+./ann-ip

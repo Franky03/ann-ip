@@ -31,54 +31,86 @@ LayeredNetwork::LayeredNetwork(
 
     numNodes = totalNodes; // need this ? 
     std::cout << "DEBUG 2" << std::endl;
-    for (size_t l = 0; l < layerNodes.size(); ++l) {
-        for (size_t idx = 0; idx < layerNodes[l].size(); ++idx) {
-            std:: cout << "idx: " << idx << std::endl;
-            int nodeId = layerNodes[l][idx];
-            NodeProperties props;
 
-            // configure node properties
-            if (l < layerNodes.size() - 1 && idx == layerNodes[l].size() - 1) {
-                // bias node
-                props.activation = get_activation_function("identity");
-                props.aggregation = get_aggregation_function("bias");
-            } else if (l > 0) {
-                // regular node
-                props.activation = get_activation_function(act_funcs[l]);
-                props.aggregation = get_aggregation_function(agg_funcs[l]);
+    for(int l = 0; l < layerNodes.size() - 1; ++l){
+        NodeProperties props = NodeProperties();
+        props.activation = get_activation_function("identity");
+        props.aggregation = get_aggregation_function("bias");
+        network.set_node_attributes(layerNodes[l].back(), props);
+    }
+
+    for(int l = 0; l < layerNodes.size(); ++l){
+        if(l > 1){
+            for(auto u: layerNodes[l]){
+               if (u < layerNodes[l].back() || l == layerNodes.size() - 1){
+                   NodeProperties props = NodeProperties();
+                   props.activation = get_activation_function(act_funcs[l]);
+                   props.aggregation = get_aggregation_function(agg_funcs[l]);
+                   network.set_node_attributes(u, props);
+               }
             }
+        }
 
-            network.set_node_attributes(nodeId, props);
+        if(l < layerNodes.size() - 1){
+            auto bias_next = layerNodes[l + 1].back(); // identify the bias from de next layer
 
-            // add edges
-            if (l < layerNodes.size() - 1) {
-                for (size_t vIdx = 0; vIdx < layerNodes[l + 1].size(); ++vIdx) {
-                    std::cout << "lynsize : " << layerNodes[l + 1].size() << std::endl;
-                    std::cout << "vIdx: " << vIdx << std::endl;
-                    int v = layerNodes[l + 1][vIdx];
-                    std::cout << "v: " << v << std::endl;
-                    // exclude bias-to-bias edges
-                    if (vIdx == layerNodes[l + 1].size() - 1 && l != layerNodes.size() - 2) {
-                        std::cout << "continued" << std::endl;
-                        continue;
+            for(int u : layerNodes[l]){
+                // last regular layer connecting to the output layer
+                if(l == layerNodes.size() - 2){
+                    //connect all the nodes from the last regular layer to all the nodes in the output layer
+                    for(auto v: layerNodes[l + 1]){
+                        // take the weight from w_vals if it exists, otherwise use 0
+                        double w = w_vals.count(std::make_pair(u, v)) > 0 ? w_vals.at(std::make_pair(u, v)) : 1.0;
+                        double wu = std::max(1.0, w);
+                        double wl = std::min(-1.0, w);
+
+                        network.add_edge(u, v, w, wu, wl);
+
                     }
-                    
-                    std::cout << "adding" << std::endl;
-                    std::cout << "nodeId: " << nodeId << std::endl;
-                    network.add_edge(nodeId, v, w_vals.at({nodeId, v}));
-                    std::cout << "added edge" << std::endl;
-                    network.set_edge_weight(nodeId, v, w_vals.at({nodeId, v}));
-                    std::cout << "added weight" << std::endl;
                 }
+                else {
+                    // connect only the regular nodes from the current layer to the next layer (excluding the bias)
+                    if(u != layerNodes[l].back()){
+                       // for v in layer_nodes[l + 1][1:end-1]  # Excluir o último nó (bias) da próxima camada
+                       for(auto v: layerNodes[l + 1]){
+                            if(v == bias_next){
+                                continue;
+                            }
+                           // take the weight from w_vals if it exists, otherwise use 0
+                           double w = w_vals.count(std::make_pair(u, v)) > 0 ? w_vals.at(std::make_pair(u, v)) : 1.0;
+                           double wu = std::max(1.0, w);
+                           double wl = std::min(-1.0, w);
+
+                           network.add_edge(u, v, w, wu, wl);
+                       }
+                    }
+
+                    // connect the bias from the current layer to regular nodes in the next layer
+                    if(u == layerNodes[l].back()){
+                        for(auto v: layerNodes[l + 1]){
+                            if(v != bias_next){
+                                // take the weight from w_vals if it exists, otherwise use 0
+                                double w = w_vals.count(std::make_pair(u, v)) > 0 ? w_vals.at(std::make_pair(u, v)) : 1.0;
+                                double wu = std::max(1.0, w);
+                                double wl = std::min(-1.0, w);
+
+                                network.add_edge(u, v, w, wu, wl);
+                            }
+                        }
+                    }
+
+                }
+                
             }
         }
     }
+    
     std::cout << "DEBUG 3" << std::endl;
     // printa a rede
     printGraph(network);
 }
 
-inline void LayeredNetwork::set_netowrk_weights(std::vector<SimpleEdge> weights){
+inline void LayeredNetwork::set_network_weights(std::vector<SimpleEdge> weights){
     for(auto& edge : weights){
        this->network.set_edge_weight(edge.from, edge.to, edge.properties.weight);
     }

@@ -57,6 +57,7 @@ struct SimpleEdge {
     EdgeProperties properties;
 
     SimpleEdge(int from, int to, double weight);
+    SimpleEdge(int from, int to, double weight, double wu, double wl);
     bool operator==(const SimpleEdge& other) const;
 };
 
@@ -70,7 +71,10 @@ private:
 
 public:
     void add_node(int id, const NodeProperties& props);
+
     void add_edge(int from, int to, double weight);
+    void add_edge(int from, int to, double weight, double wu, double wl);
+    
     void set_edge_weight(int from, int to, double weight);
     void set_edge_weight_bounds(int from, int to, double wu, double wl);
     void set_node_attributes(int id, const NodeProperties& props);

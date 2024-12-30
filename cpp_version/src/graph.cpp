@@ -33,7 +33,7 @@ std::string get_activation_name(const std::function<torch::Tensor(torch::Tensor)
             return activation.name;
         }
     }
-    throw std::invalid_argument("Unknown activation function");
+    throw std::invalid_argument("Unknown activation function [FUNCTION]");
 }
 
 // aggregation functions
@@ -78,6 +78,9 @@ std::string get_aggregation_name(const std::function<torch::Tensor(const torch::
 SimpleEdge::SimpleEdge(int from, int to, double weight)
     : from(from), to(to), properties({weight}) {}
 
+SimpleEdge::SimpleEdge(int from, int to, double weight, double wu, double wl)
+    : from(from), to(to), properties({weight, wu, wl}) {}
+
 bool SimpleEdge::operator==(const SimpleEdge& other) const {
     return from == other.from && to == other.to;
 }
@@ -90,6 +93,11 @@ void Graph::add_node(int id, const NodeProperties& props) {
 void Graph::add_edge(int from, int to, double weight) {
     std::cout << "Adicionando aresta: " << from << " -> " << to << " com peso " << weight << std::endl;
     edges.emplace_back(from, to, weight);
+}
+
+void Graph::add_edge(int from, int to, double weight, double wu, double wl) {
+    std::cout << "Adicionando aresta: " << from << " -> " << to << " com peso " << weight << std::endl;
+    edges.emplace_back(from, to, weight, wu, wl);
 }
 
 void Graph::set_edge_weight(int from, int to, double weight) {
@@ -139,8 +147,8 @@ void printGraph(const Graph& graph) {
     for (const auto& nodePair : nodes) {
         std::cout << "Node ID: " << nodePair.first << "\n";
         const NodeProperties& props = nodePair.second;
-        std::cout << "  Activation: " << get_activation_name(props.activation) << "\n";
-        std::cout << "  Agreggation: " << get_aggregation_name(props.aggregation) << "\n";
+        //std::cout << "  Activation: " << get_activation_name(props.activation) << "\n";
+        //std::cout << "  Agreggation: " << get_aggregation_name(props.aggregation) << "\n";
     }
     
     std::cout << "\nEdges:\n";
