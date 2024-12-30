@@ -1,5 +1,6 @@
 #include "iostream"
 #include "std_nn.h"
+#include "gurobi_c++.h"
 
 std::pair<torch::Tensor, torch::Tensor> generate_mock_data(int n_samples, int input_dim, int output_dim) {
     torch::manual_seed(42);
@@ -11,6 +12,13 @@ std::pair<torch::Tensor, torch::Tensor> generate_mock_data(int n_samples, int in
 }
 
 int main() {
+    
+    GRBEnv env = GRBEnv(true);
+    env.set("LogFile", "mip1.log");
+    env.start();
+
+    GRBModel gbr_model = GRBModel(env);
+
     int n_samples = 1000;
     int input_dim = 3;
     int output_dim = 1;
