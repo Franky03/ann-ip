@@ -30,18 +30,14 @@ int main() {
         std::cout << "Edge: " << edge.from << " -> " << edge.to << ", Weight: " << edge.properties.weight << std::endl;
     }
 
-    std::vector<int> layerSizes = {1, 3, 1};  // Exemplo de 3 camadas: 3 neurônios na camada 1, 5 na camada 2 e 2 na camada 3
-    std::vector<std::string> actvv_funcs = {"identity", "relu", "relu"};  // Funções de ativação para cada camada
-    std::vector<std::string> aggg_funcs = {"sum", "sum", "sum"};  // Funções de agregação para cada camada
+    std::vector<int> layerSizes = {1, 3, 1};  
+    std::vector<std::string> actvv_funcs = {"identity", "relu", "relu"};  
+    std::vector<std::string> aggg_funcs = {"sum", "sum", "sum"};  
     
-    // Mapeamento de pesos entre os nós (exemplo de pesos aleatórios)
     std::unordered_map<std::pair<int, int>, double, pair_hash> w_vals = {
     };
 
-    // Criando a rede com as camadas e pesos definidos
     LayeredNetwork network(layerSizes, actvv_funcs, aggg_funcs, w_vals);
-
-    std::cout << "Graph CREATED" << "\n";
 
     return 0;
 }
