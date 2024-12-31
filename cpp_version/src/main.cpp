@@ -13,10 +13,10 @@ std::pair<torch::Tensor, torch::Tensor> generate_mock_data(int n_samples, int in
 
 int main() {
     int n_samples = 1000;
-    int input_dim = 3;
+    int input_dim = 1;
     int output_dim = 1;
 
-    std::vector<int> layer_sizes = {input_dim, 2, output_dim};
+    std::vector<int> layer_sizes = {input_dim, 3, output_dim};
     std::vector<std::string> act_funcs = {"tanh", "tanh"};
     auto [X, Y] = generate_mock_data(n_samples, input_dim, output_dim);
 
@@ -38,6 +38,9 @@ int main() {
     };
 
     LayeredNetwork network(layerSizes, actvv_funcs, aggg_funcs, w_vals);
+    network.setup_network_inputs(X);
+
+    printGraph(network.get_graph());
 
     return 0;
 }

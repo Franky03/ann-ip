@@ -15,8 +15,6 @@ struct pair_hash {
 
 class LayeredNetwork {
     Graph network;
-    std::vector<std::vector<SimpleEdge>> adjacencyList;
-    std::vector<NodeProperties> nodeProperties;
     int numNodes;
 
     public:
@@ -28,9 +26,26 @@ class LayeredNetwork {
         );
         
         inline void set_network_weights(std::vector<SimpleEdge> weights);
+        inline void initialize_node_bounds(int n);
+        inline void set_node_bounds(int n, const std::vector<int>& node_order);
+        void setup_network_inputs(torch::Tensor& X);
         Graph get_graph() const;
-
     
 };
+
+void compute_node_bounds(
+    const LayeredNetwork& layeredNetwork, 
+    int k, const std::vector<int>& node_order,
+    std::vector<double>& ub_in, std::vector<double>& lb_in,
+    std::vector<double>& ub_out, std::vector<double>& lb_out
+);
+
+std::vector<double> compute_network_output(
+    const LayeredNetwork& layeredNetwork, 
+    int k, 
+    const std::vector<int>& node_order, 
+    int q
+);
+
 
 #endif

@@ -46,16 +46,17 @@ LayeredNetwork::LayeredNetwork(
     }
 
     for(int l = 0; l < layerNodes.size(); ++l){
-        
-        for(auto u: layerNodes[l]){
-            // consider if the node is regular node or if the layer is the output layer 
-            if (u < layerNodes[l].back() || l == layerNodes.size() - 1){
-                NodeProperties props = NodeProperties();
-                props.activation = get_activation_function(act_funcs[l]);
-                props.act_id = get_activation_id(act_funcs[l]);
-                props.aggregation = get_aggregation_function(agg_funcs[l]);
-                props.agg_id = get_aggregation_id(agg_funcs[l]);
-                network.set_node_attributes(u, props);
+        if (l > 0){
+            for(auto u: layerNodes[l]){
+                // consider if the node is regular node or if the layer is the output layer 
+                if (u < layerNodes[l].back() || l == layerNodes.size() - 1){
+                    NodeProperties props = NodeProperties();
+                    props.activation = get_activation_function(act_funcs[l]);
+                    props.act_id = get_activation_id(act_funcs[l]);
+                    props.aggregation = get_aggregation_function(agg_funcs[l]);
+                    props.agg_id = get_aggregation_id(agg_funcs[l]);
+                    network.set_node_attributes(u, props);
+                }
             }
         }
         
@@ -113,8 +114,25 @@ LayeredNetwork::LayeredNetwork(
             }
         }
     }
+}
 
-    printGraph(network);
+void LayeredNetwork::setup_network_inputs(torch::Tensor& X){
+    int p = X.size(1);
+
+    for(size_t i = 0; i < p; ++i){
+        NodeProperties props = NodeProperties();
+        props.activation = get_activation_function("identity");
+        props.act_id = get_activation_id("identity");
+
+        torch::Tensor inputColumn = X.select(1, i);
+        auto aggFunction = InputAggregation(inputColumn);
+        props.aggregation = [aggFunction](const torch::Tensor& wx, int k) {
+            return aggFunction(wx, k); // Chama o operador() de InputAggregation
+        };
+        props.agg_id = 0;
+
+        network.set_node_attributes(i, props);
+    }
 }
 
 inline void LayeredNetwork::set_network_weights(std::vector<SimpleEdge> weights){
@@ -127,6 +145,105 @@ Graph LayeredNetwork::get_graph() const {
     return network;
 }
 
+void compute_node_bounds(
+    const LayeredNetwork& layeredNetwork,
+    int k, const std::vector<int>& node_order,
+    std::vector<double>& ub_in, std::vector<double>& lb_in,
+    std::vector<double>& ub_out, std::vector<double>& lb_out
+){
+    const Graph& graph = layeredNetwork.get_graph();
+    const auto& nodes = graph.get_nodes();
 
+    ub_in.resize(nodes.size(), 0.0);
+    lb_in.resize(nodes.size(), 0.0);
+    ub_out.resize(nodes.size(), 0.0);
+    lb_out.resize(nodes.size(), 0.0);
 
+    for(int target: node_order){
+        std::vector<double> wxl, wxu;
 
+        for(const auto & edge: graph.get_edges()){
+            if(edge.to == target){
+                int source = edge.from;
+                double wu = edge.properties.wu;
+                double wl = edge.properties.wl;
+
+                wxl.push_back(std::min({wl * lb_out[source], wu * lb_out[source], 
+                                        wl * ub_out[source], wu * ub_out[source]}));
+                wxu.push_back(std::max({wl * lb_out[source], wu * lb_out[source], 
+                                        wl * ub_out[source], wu * ub_out[source]}));
+            }
+        }
+
+        // get the activation and aggregation functions for the target node
+        const auto& nodeProps = nodes.at(target);
+        const auto& act = nodeProps.activation;
+        const auto& agg = nodeProps.aggregation;
+
+        // calculate the input and output bounds for the target node
+        lb_in[target] = agg(torch::tensor(wxl), k).item<double>();
+        ub_in[target] = agg(torch::tensor(wxu), k).item<double>();
+        lb_out[target] = act(torch::tensor(lb_in[target])).item<double>();
+        ub_out[target] = act(torch::tensor(ub_in[target])).item<double>();
+    }
+}
+
+std::vector<double> compute_network_output(
+    const LayeredNetwork& layeredNetwork, 
+    int k, 
+    const std::vector<int>& node_order, 
+    int q
+){
+    const Graph& graph = layeredNetwork.get_graph();
+    const auto& nodes = graph.get_nodes();
+    std::vector<double> node_output(nodes.size(), 0.0);
+
+    for (int target : node_order) {
+        std::vector<double> wx;
+
+        // calculate the weighted inputs for the target node
+        for (const auto& edge : graph.get_edges()) {
+            if (edge.to == target) {
+                int source = edge.from;
+                double w = edge.properties.weight;
+                wx.push_back(w * node_output[source]);
+            }
+        }
+
+        // get the activation and aggregation functions for the target node
+        const auto& nodeProps = nodes.at(target);
+        const auto& act = nodeProps.activation;
+        const auto& agg = nodeProps.aggregation;
+
+        // calculate the output for the target node
+
+        node_output[target] = act(agg(torch::tensor(wx), k)).item<double>();
+    }
+
+    // return the output of the last layer
+    return std::vector<double>(node_output.end() - q, node_output.end());
+}
+
+inline void LayeredNetwork::initialize_node_bounds(int n){
+    for (auto& [nodeId, nodeProps] : this->network.get_nodes()) {
+        nodeProps.ub_in = std::vector<double>(n, 0.0);
+        nodeProps.lb_in = std::vector<double>(n, 0.0);
+        nodeProps.ub_out = std::vector<double>(n, 0.0);
+        nodeProps.lb_out = std::vector<double>(n, 0.0);
+    }
+}
+
+inline void LayeredNetwork::set_node_bounds(int n, const std::vector<int>& node_order){
+    for(int k = 0; k < n; ++k){
+        // calculates the limit for point k
+        std::vector<double> ub_in, lb_in, ub_out, lb_out;
+        compute_node_bounds(*this, k, node_order, ub_in, lb_in, ub_out, lb_out);
+
+        for (auto& [nodeId, nodeProps] : this->network.get_nodes()) {
+            nodeProps.ub_in[k] = ub_in[nodeId];
+            nodeProps.lb_in[k] = lb_in[nodeId];
+            nodeProps.ub_out[k] = ub_out[nodeId];
+            nodeProps.lb_out[k] = lb_out[nodeId];
+        }
+    }
+}

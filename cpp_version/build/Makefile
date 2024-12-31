@@ -527,6 +527,30 @@ src/formulation.cpp.s:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/ann-ip.dir/build.make CMakeFiles/ann-ip.dir/src/formulation.cpp.s
 .PHONY : src/formulation.cpp.s
 
+src/functions.o: src/functions.cpp.o
+.PHONY : src/functions.o
+
+# target to build an object file
+src/functions.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/ann-ip.dir/build.make CMakeFiles/ann-ip.dir/src/functions.cpp.o
+.PHONY : src/functions.cpp.o
+
+src/functions.i: src/functions.cpp.i
+.PHONY : src/functions.i
+
+# target to preprocess a source file
+src/functions.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/ann-ip.dir/build.make CMakeFiles/ann-ip.dir/src/functions.cpp.i
+.PHONY : src/functions.cpp.i
+
+src/functions.s: src/functions.cpp.s
+.PHONY : src/functions.s
+
+# target to generate assembly for a file
+src/functions.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/ann-ip.dir/build.make CMakeFiles/ann-ip.dir/src/functions.cpp.s
+.PHONY : src/functions.cpp.s
+
 src/graph.o: src/graph.cpp.o
 .PHONY : src/graph.o
 
@@ -681,6 +705,9 @@ help:
 	@echo "... src/formulation.o"
 	@echo "... src/formulation.i"
 	@echo "... src/formulation.s"
+	@echo "... src/functions.o"
+	@echo "... src/functions.i"
+	@echo "... src/functions.s"
 	@echo "... src/graph.o"
 	@echo "... src/graph.i"
 	@echo "... src/graph.s"
