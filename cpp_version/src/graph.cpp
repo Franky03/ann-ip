@@ -19,12 +19,10 @@ void Graph::add_node(int id, const NodeProperties& props) {
 }
 
 void Graph::add_edge(int from, int to, double weight) {
-    std::cout << "Adicionando aresta: " << from << " -> " << to << " com peso " << weight << std::endl;
     edges.emplace_back(from, to, weight);
 }
 
 void Graph::add_edge(int from, int to, double weight, double wu, double wl) {
-    std::cout << "Adicionando aresta: " << from << " -> " << to << " com peso " << weight << std::endl;
     edges.emplace_back(from, to, weight, wu, wl);
 }
 

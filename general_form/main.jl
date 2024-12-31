@@ -146,6 +146,8 @@ function run()
 		setup_network_inputs(mg, X)
 
 		node_order = topological_sort(mg)
+		println("node_order: ", node_order.-1)
+		exit(0)
 		initialize_node_bounds(mg, n)
 		set_node_bounds(mg, X, n, node_order)
 

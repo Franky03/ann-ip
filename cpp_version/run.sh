@@ -1,4 +1,6 @@
-cd build/
+#!/bin/bash
+
+cd build/ || exit
 make
 
-./ann-ip
+./ann-ip "$@"

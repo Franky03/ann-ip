@@ -27,7 +27,7 @@ class LayeredNetwork {
         
         inline void set_network_weights(std::vector<SimpleEdge> weights);
         inline void initialize_node_bounds(int n);
-        inline void set_node_bounds(int n, const std::vector<int>& node_order);
+        void set_node_bounds(int n, const std::vector<int>& node_order);
         void setup_network_inputs(torch::Tensor& X);
         Graph get_graph() const;
     
