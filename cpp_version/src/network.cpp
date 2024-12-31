@@ -17,7 +17,7 @@ LayeredNetwork::LayeredNetwork(
 
     int totalNodes = 0;
     std::vector<std::vector<int>> layerNodes;
-    std::cout << "DEBUG 1" << std::endl;
+
     // create nodes for each layer
     for (size_t l = 0; l < adjustedLayerSizes.size(); ++l) {
         std::vector<int> nodesInLayer;
@@ -30,26 +30,35 @@ LayeredNetwork::LayeredNetwork(
     }
 
     numNodes = totalNodes; // need this ? 
-    std::cout << "DEBUG 2" << std::endl;
 
+    // set the activation and aggregation functions all bias nodes
     for(int l = 0; l < layerNodes.size() - 1; ++l){
         NodeProperties props = NodeProperties();
+        
         props.activation = get_activation_function("identity");
         props.aggregation = get_aggregation_function("bias");
+
+        props.act_id = get_activation_id("identity");
+        props.agg_id = get_aggregation_id("bias");
+
+        std::cout << "Activation function of node " << layerNodes[l].back() << ": identity" << std::endl;
         network.set_node_attributes(layerNodes[l].back(), props);
     }
 
     for(int l = 0; l < layerNodes.size(); ++l){
-        if(l > 1){
-            for(auto u: layerNodes[l]){
-               if (u < layerNodes[l].back() || l == layerNodes.size() - 1){
-                   NodeProperties props = NodeProperties();
-                   props.activation = get_activation_function(act_funcs[l]);
-                   props.aggregation = get_aggregation_function(agg_funcs[l]);
-                   network.set_node_attributes(u, props);
-               }
+        
+        for(auto u: layerNodes[l]){
+            // consider if the node is regular node or if the layer is the output layer 
+            if (u < layerNodes[l].back() || l == layerNodes.size() - 1){
+                NodeProperties props = NodeProperties();
+                props.activation = get_activation_function(act_funcs[l]);
+                props.act_id = get_activation_id(act_funcs[l]);
+                props.aggregation = get_aggregation_function(agg_funcs[l]);
+                props.agg_id = get_aggregation_id(agg_funcs[l]);
+                network.set_node_attributes(u, props);
             }
         }
+        
 
         if(l < layerNodes.size() - 1){
             auto bias_next = layerNodes[l + 1].back(); // identify the bias from de next layer
@@ -104,9 +113,7 @@ LayeredNetwork::LayeredNetwork(
             }
         }
     }
-    
-    std::cout << "DEBUG 3" << std::endl;
-    // printa a rede
+
     printGraph(network);
 }
 

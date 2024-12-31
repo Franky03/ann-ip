@@ -3,17 +3,48 @@
 #include <iostream>
 
 std::vector<Activation> activations = {
-    {"relu", torch::relu},
-    {"sigmoid", torch::sigmoid},
-    {"identity", [](torch::Tensor x) { return x; }},
-    {"tanh", torch::tanh},
-    {"hard_tanh", [](torch::Tensor x) { return torch::clamp(x, -1, 1); }}
+    {"sigmoid", torch::sigmoid, 1},
+    {"identity", identity, 2},
+    {"tanh", torch::tanh, 3},
+    {"hard_tanh", hard_tanh, 4},
+    {"hard_sigmoid", hard_sigmoid, 5},
+    {"relu", relu, 6}
 };
 
+torch::Tensor eval_within_piece(const torch::Tensor& x, const torch::Tensor& x_vals, const torch::Tensor& y_vals, int pos) {
+    return (x - x_vals[pos]) / (x_vals[pos + 1] - x_vals[pos]) * (y_vals[pos + 1] - y_vals[pos]) + y_vals[pos];
+}
+
+torch::Tensor piecewise_activation(const torch::Tensor& x, const std::vector<double>& x_vals_vec, const std::vector<double>& y_vals_vec) {
+    auto x_vals = torch::tensor(x_vals_vec);
+    auto y_vals = torch::tensor(y_vals_vec);
+
+    auto pos = torch::searchsorted(x_vals, x, /*out_int32=*/true) - 1; // Encontrar a posição
+    pos = torch::clamp(pos, 0, x_vals.size(0) - 2); // Garantir que estamos em índices válidos
+
+    return eval_within_piece(x, x_vals, y_vals, pos.item<int>());
+}
+
+torch::Tensor identity(torch::Tensor x) {
+    return x;
+}
+
+torch::Tensor hard_tanh(torch::Tensor x) {
+    return piecewise_activation(x, {-2.0, -1.0, 1.0, 2.0}, {-1.0, -1.0, 1.0, 1.0});
+}
+
+torch::Tensor hard_sigmoid(torch::Tensor x) {
+    return piecewise_activation(x, {-1.0, -0.5, 0.5, 1.0}, {0.0, 0.0, 1.0, 1.0});
+}
+
+torch::Tensor relu(torch::Tensor x) {
+    return piecewise_activation(x, {-1.0, 0.0, 1.0}, {0.0, 0.0, 1.0});
+}
+
 std::vector<Aggregation> aggregations = {
-    {"bias", bias_aggregation},
-    {"max", max_aggregation},
-    {"sum", sum_aggregation}
+    {"bias", bias_aggregation, 1},
+    {"max", max_aggregation, 2},
+    {"sum", sum_aggregation, 3}
 };
 
 // activation functions
@@ -27,13 +58,22 @@ std::function<torch::Tensor(torch::Tensor)> get_activation_function(const std::s
     throw std::invalid_argument("Unknown activation function: " + name);
 }
 
-std::string get_activation_name(const std::function<torch::Tensor(torch::Tensor)>& func) {
+int get_activation_id(const std::string& name) {
     for (const auto& activation : activations) {
-        if (activation.func.target_type() == func.target_type()) {
+        if (activation.name == name) {
+            return activation.id;
+        }
+    }
+    throw std::invalid_argument("Unknown activation function: " + name);
+}
+
+std::string get_activation_name(int id) {
+    for (const auto& activation : activations) {
+        if (activation.id == id) {
             return activation.name;
         }
     }
-    throw std::invalid_argument("Unknown activation function [FUNCTION]");
+    throw std::invalid_argument("Unknown activation function [ID]");
 }
 
 // aggregation functions
@@ -55,6 +95,15 @@ torch::Tensor InputAggregation::operator()(const torch::Tensor& wx, int k) const
     return x.index({k});
 }
 
+int get_aggregation_id(const std::string& name) {
+    for (const auto& aggregation : aggregations) {
+        if (aggregation.name == name) {
+            return aggregation.id;
+        }
+    }
+    throw std::invalid_argument("Unknown aggregation function: " + name);
+}
+
 std::function<torch::Tensor(const torch::Tensor&, int)> get_aggregation_function(const std::string& name) {
     for (const auto& aggregation : aggregations) {
         if (aggregation.name == name) {
@@ -64,9 +113,9 @@ std::function<torch::Tensor(const torch::Tensor&, int)> get_aggregation_function
     throw std::invalid_argument("Unknown aggregation function: " + name);
 }
 
-std::string get_aggregation_name(const std::function<torch::Tensor(const torch::Tensor&, int)>& func) {
+std::string get_aggregation_name(int id) {
     for (const auto& aggregation : aggregations) {
-        if (aggregation.func.target_type() == func.target_type()) {
+        if (aggregation.id == id) {
             return aggregation.name;
         }
     }
@@ -147,8 +196,8 @@ void printGraph(const Graph& graph) {
     for (const auto& nodePair : nodes) {
         std::cout << "Node ID: " << nodePair.first << "\n";
         const NodeProperties& props = nodePair.second;
-        //std::cout << "  Activation: " << get_activation_name(props.activation) << "\n";
-        //std::cout << "  Agreggation: " << get_aggregation_name(props.aggregation) << "\n";
+        std::cout << "  Activation: " << get_activation_name(props.act_id) << "\n";
+        std::cout << "  Agreggation: " << get_aggregation_name(props.agg_id) << "\n";
     }
     
     std::cout << "\nEdges:\n";

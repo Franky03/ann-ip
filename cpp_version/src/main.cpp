@@ -31,7 +31,7 @@ int main() {
     }
 
     std::vector<int> layerSizes = {1, 3, 1};  // Exemplo de 3 camadas: 3 neurônios na camada 1, 5 na camada 2 e 2 na camada 3
-    std::vector<std::string> actvv_funcs = {"identity", "sigmoid", "relu"};  // Funções de ativação para cada camada
+    std::vector<std::string> actvv_funcs = {"identity", "relu", "relu"};  // Funções de ativação para cada camada
     std::vector<std::string> aggg_funcs = {"sum", "sum", "sum"};  // Funções de agregação para cada camada
     
     // Mapeamento de pesos entre os nós (exemplo de pesos aleatórios)
