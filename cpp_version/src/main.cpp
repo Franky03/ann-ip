@@ -60,7 +60,7 @@ int main(int argc, char* argv[]) {
 
     // GRAPH NN
 
-    std::vector<std::string> act_funcs = {"identity", "identity", "identity", "identity"};
+    std::vector<std::string> act_funcs = {"identity", "relu", "relu", "relu"};
     std::vector<std::string> aggg_funcs = {"sum", "sum", "sum", "sum"};
     
     std::unordered_map<std::pair<int, int>, double, pair_hash> w_vals = {
@@ -75,27 +75,18 @@ int main(int argc, char* argv[]) {
     
     network.set_node_bounds(n_samples, node_order);
 
-    std::vector<std::vector<double>> outputs;
-    for(int k = 0; k < n_samples; ++k){
-        outputs.push_back(compute_network_output(network, k, node_order, output_dim));
-    }
+    // std::vector<std::vector<double>> outputs;
+    // for(int k = 0; k < n_samples; ++k){
+    //     outputs.push_back(compute_network_output(network, k, node_order, output_dim));
+    // }
 
-    // X values:
-    std::cout << "Inputs: " << std::endl;
-    for (int i = 0; i < X.size(0); i++) {
-        for (int j = 0; j < X.size(1); j++) {
-            std::cout << X[i][j].item<double>() << " ";
-        }
-        std::cout << std::endl;
-    }
-
-    std::cout << "Outputs: " << std::endl;
-    for (const auto& output : outputs) {
-        for (const auto& value : output) {
-            std::cout << value << " ";
-        }
-        std::cout << std::endl;
-    }
+    // std::cout << "Outputs: " << std::endl;
+    // for (const auto& output : outputs) {
+    //     for (const auto& value : output) {
+    //         std::cout << value << " ";
+    //     }
+    //     std::cout << std::endl;
+    // }
 
     return 0;
 }

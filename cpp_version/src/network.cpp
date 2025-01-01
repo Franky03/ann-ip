@@ -237,17 +237,9 @@ void LayeredNetwork::set_node_bounds(int n, const std::vector<int>& node_order){
     for(int k = 0; k < n; ++k){
         // calculates the limit for point k
         std::vector<double> ub_in, lb_in, ub_out, lb_out;
-        std::cout << "Calculating bounds for point " << k << std::endl;
         compute_node_bounds(*this, k, node_order, ub_in, lb_in, ub_out, lb_out);
-        std::cout << "Bounds calculated for point " << k << std::endl;
-
-        //print bounds
-        for(int i = 0; i < ub_in.size(); ++i){
-            std::cout << "Node " << i << " - ub_in: " << ub_in[i] << ", lb_in: " << lb_in[i] << ", ub_out: " << ub_out[i] << ", lb_out: " << lb_out[i] << std::endl;
-        }
 
         for (auto& [nodeId, nodeProps] : this->network.get_nodes()) {
-            std::cout << "Setting bounds for node " << nodeId << std::endl;
             nodeProps.ub_in[k] = ub_in[nodeId];
             nodeProps.lb_in[k] = lb_in[nodeId];
             nodeProps.ub_out[k] = ub_out[nodeId];

@@ -35,7 +35,6 @@ function Formulation(mg::MetaDiGraph, X::Matrix{Float64}, Y::Matrix{Float64}, n:
 
     return Formulation(model, z, h, w, theta, pi)
 end
-
 function build_model(f::Formulation, mg::MetaDiGraph, X::Matrix{Float64}, Y::Matrix{Float64}, n::Int64)
 
     model = f.model
@@ -64,7 +63,8 @@ function build_model(f::Formulation, mg::MetaDiGraph, X::Matrix{Float64}, Y::Mat
 		i = src(a)
 		j = dst(a)
 
-		w_U = get_prop(mg, a, :wu)
+	
+	w_U = get_prop(mg, a, :wu)
 		w_L = get_prop(mg, a, :wl)
 
 		for k in 1:n
