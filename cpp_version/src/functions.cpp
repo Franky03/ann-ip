@@ -52,6 +52,23 @@ std::vector<Aggregation> aggregations = {
 };
 
 // activation functions
+torch::Tensor get_activation_x_val(const std::string& name) {
+    for (const auto& activation : activations) {
+        if (activation.name == name) {
+            return activation.x_vals;
+        }
+    }
+    return torch::tensor(1.0);
+}
+
+torch::Tensor get_activation_y_val(const std::string& name) {
+    for (const auto& activation : activations) {
+        if (activation.name == name) {
+            return activation.y_vals;
+        }
+    }
+    return torch::tensor(1.0);
+}
 
 std::function<torch::Tensor(torch::Tensor)> get_activation_function(const std::string& name) {
     for (const auto& activation : activations) {

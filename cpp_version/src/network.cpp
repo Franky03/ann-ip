@@ -53,6 +53,8 @@ LayeredNetwork::LayeredNetwork(
                     NodeProperties props = NodeProperties();
                     props.activation.func = get_activation_function(act_funcs[l]);
                     props.activation.name = act_funcs[l];
+                    props.activation.x_vals = get_activation_x_val(act_funcs[l]);
+                    props.activation.y_vals = get_activation_y_val(act_funcs[l]);
 
                     props.aggregation.func = get_aggregation_function(agg_funcs[l]);
                     props.aggregation.name = agg_funcs[l];
