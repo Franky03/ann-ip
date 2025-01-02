@@ -37,10 +37,11 @@ LayeredNetwork::LayeredNetwork(
         
         props.activation.func = get_activation_function("identity");
         props.activation.name = "identity";
+        props.activation.a = 1.0;
 
-        props.aggregation = get_aggregation_function("bias");
+        props.aggregation.func = get_aggregation_function("bias");
 
-        props.agg_id = get_aggregation_id("bias");
+        props.aggregation.name = "bias";
         network.set_node_attributes(layerNodes[l].back(), props);
     }
 
@@ -53,8 +54,8 @@ LayeredNetwork::LayeredNetwork(
                     props.activation.func = get_activation_function(act_funcs[l]);
                     props.activation.name = act_funcs[l];
 
-                    props.aggregation = get_aggregation_function(agg_funcs[l]);
-                    props.agg_id = get_aggregation_id(agg_funcs[l]);
+                    props.aggregation.func = get_aggregation_function(agg_funcs[l]);
+                    props.aggregation.name = agg_funcs[l];
                     network.set_node_attributes(u, props);
                 }
             }
@@ -123,13 +124,14 @@ void LayeredNetwork::setup_network_inputs(torch::Tensor& X){
         NodeProperties props = NodeProperties();
         props.activation.func = get_activation_function("identity");
         props.activation.name = "identity";
+        props.activation.a = 1.0;
 
         torch::Tensor inputColumn = X.select(1, i);
         auto aggFunction = InputAggregation(inputColumn);
-        props.aggregation = [aggFunction](const torch::Tensor& wx, int k) {
-            return aggFunction(wx, k); // Chama o operador() de InputAggregation
+        props.aggregation.func = [aggFunction](const torch::Tensor& wx, int k) {
+            return aggFunction(wx, k);
         };
-        props.agg_id = 0;
+        props.aggregation.name = "input";
 
         network.set_node_attributes(i, props);
     }
@@ -178,7 +180,7 @@ void compute_node_bounds(
         // get the activation and aggregation functions for the target node
         const auto& nodeProps = nodes.at(target);
         const auto& act = nodeProps.activation.func;
-        const auto& agg = nodeProps.aggregation;
+        const auto& agg = nodeProps.aggregation.func;
 
         // calculate the input and output bounds for the target node
         lb_in[target] = agg(torch::tensor(wxl), k).item<double>();
@@ -213,7 +215,7 @@ std::vector<double> compute_network_output(
         // get the activation and aggregation functions for the target node
         const auto& nodeProps = nodes.at(target);
         const auto& act = nodeProps.activation.func;
-        const auto& agg = nodeProps.aggregation;
+        const auto& agg = nodeProps.aggregation.func;
 
         // calculate the output for the target node
 

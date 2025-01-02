@@ -86,7 +86,7 @@ void printGraph(const Graph& graph) {
         std::cout << "Node ID: " << nodePair.first << "\n";
         const NodeProperties& props = nodePair.second;
         std::cout << "  Activation: " << props.activation.name << "\n";
-        std::cout << "  Agreggation: " << get_aggregation_name(props.agg_id) << "\n";
+        std::cout << "  Agreggation: " << props.aggregation.name << "\n";
     }
     
     std::cout << "\nEdges:\n";

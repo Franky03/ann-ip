@@ -9,14 +9,12 @@
 
 struct NodeProperties {
     Activation activation;
-    std::function<torch::Tensor(const torch::Tensor&, int)> aggregation;
+    Aggregation aggregation;
 
     std::vector<double> ub_in;
     std::vector<double> lb_in;
     std::vector<double> ub_out;
     std::vector<double> lb_out;
-    
-    int agg_id = -1;
 };
 
 struct EdgeProperties {

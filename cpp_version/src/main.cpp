@@ -61,7 +61,7 @@ int main(int argc, char* argv[]) {
     // GRAPH NN
 
     std::vector<std::string> act_funcs = {"identity", "relu", "relu", "relu"};
-    std::vector<std::string> aggg_funcs = {"sum", "sum", "sum", "sum"};
+    std::vector<std::string> aggg_funcs = {"input", "sum", "sum", "sum"};
     
     std::unordered_map<std::pair<int, int>, double, pair_hash> w_vals = {
 

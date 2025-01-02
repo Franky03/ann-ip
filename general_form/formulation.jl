@@ -190,6 +190,8 @@ function generate_node_output_constraints(
 	model = f.model
 	h = f.h
 	theta = f.theta
+	println("A: ", act.a)
+	exit(0)
 	@constraint(model, h[j, k] == sum(act.a * theta[Edge(i,j), k] for i in inneighbors(mg, j)) )
 end
 
@@ -197,8 +199,6 @@ function generate_node_output_constraints(
 		f::Formulation, mg::MetaDiGraph,
 		j::Int64, k::Int64, agg::InputAggregation, act::LinearActivation
 		)
-	println("INPUT AGGREGATION")
-	exit(0)
 	model = f.model
 	h = f.h
 	@constraint(model, h[j, k] == agg(Vector{Float64}([]), k) )
