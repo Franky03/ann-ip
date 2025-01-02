@@ -37,6 +37,15 @@ std::vector<int> get_node_order(const std::vector<int>& layerSizes){
     return node_order;
 }
 
+// function to transform the output of the network into a vector (SimpleEdge to std::unordered_map<std::pair<int, int>, double>)
+std::unordered_map<std::pair<int, int>, double, pair_hash> transform_output(const std::vector<SimpleEdge>& weights) {
+    std::unordered_map<std::pair<int, int>, double, pair_hash> w_vals;
+    for (const auto& edge : weights) {
+        w_vals[std::make_pair(edge.from, edge.to)] = edge.properties.weight;
+    }
+    return w_vals;
+}
+
 int main(int argc, char* argv[]) {
 
     int n_samples = atoi(argv[1]);
@@ -48,25 +57,27 @@ int main(int argc, char* argv[]) {
 
     // TORCH MODEL
 
-    //StdNeuralNetwork model(layer_sizes, {"tanh", "tanh", "tanh"});
+    StdNeuralNetwork model(layer_sizes, {"relu", "relu", "relu"});
+     
+    model.train_model(X, Y, 1000, 0.001, true);
 
-    //model.train_model(X, Y, 1000, 0.001, true);
-    std::cout << "Model trained." << std::endl;
-
-    //std::vector<SimpleEdge> weights = model.extract_weights(layer_sizes);
-    //for (const auto& edge : weights) {
-    //    std::cout << "Edge: " << edge.from << " -> " << edge.to << ", Weight: " << edge.properties.weight << std::endl;
-    //}
+    std::vector<SimpleEdge> weights = model.extract_weights(layer_sizes);
+    for (const auto& edge : weights) {
+       std::cout << "Edge: " << edge.from << " -> " << edge.to << ", Weight: " << edge.properties.weight << std::endl;
+    }
 
     // GRAPH NN
 
     std::vector<std::string> act_funcs = {"identity", "relu", "relu", "relu"};
     std::vector<std::string> aggg_funcs = {"input", "sum", "sum", "sum"};
+
+    std::cout << "Creating network..." << std::endl;
     
-    std::unordered_map<std::pair<int, int>, double, pair_hash> w_vals = {
-
-    };
-
+    std::unordered_map<std::pair<int, int>, double, pair_hash> w_vals = transform_output(weights);
+    std::cout <<"w_vals: " << std::endl;
+    for (const auto& [key, value] : w_vals) {
+        std::cout << key.first << " -> " << key.second << ": " << value << std::endl;
+    }
     LayeredNetwork network = LayeredNetwork(layer_sizes, act_funcs, aggg_funcs, w_vals);
     network.setup_network_inputs(X);
     printGraph(network.get_graph());
@@ -75,18 +86,20 @@ int main(int argc, char* argv[]) {
     
     network.set_node_bounds(n_samples, node_order);
 
-    // std::vector<std::vector<double>> outputs;
-    // for(int k = 0; k < n_samples; ++k){
-    //     outputs.push_back(compute_network_output(network, k, node_order, output_dim));
-    // }
+    //Formulation formulation(network, X, Y);
+    
+    std::vector<std::vector<double>> outputs;
+    for(int k = 0; k < n_samples; ++k){
+        outputs.push_back(compute_network_output(network, k, node_order, output_dim));
+    }
 
-    // std::cout << "Outputs: " << std::endl;
-    // for (const auto& output : outputs) {
-    //     for (const auto& value : output) {
-    //         std::cout << value << " ";
-    //     }
-    //     std::cout << std::endl;
-    // }
+    std::cout << "Outputs: " << std::endl;
+    for (const auto& output : outputs) {
+        for (const auto& value : output) {
+            std::cout << value << " ";
+        }
+        std::cout << std::endl;
+    }
 
     return 0;
 }

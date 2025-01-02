@@ -4,13 +4,18 @@ std::vector<Activation> activations = {
     {"sigmoid", torch::sigmoid, 1},
     {"identity", identity, 2},
     {"tanh", torch::tanh, 3},
-    {"hard_tanh", hard_tanh, 4},
-    {"hard_sigmoid", hard_sigmoid, 5},
-    {"relu", relu, 6}
+    {"hard_tanh", hard_tanh, 4, 1.0, torch::tensor({-2.0, -1.0, 1.0, 2.0}), torch::tensor({-1.0, -1.0, 1.0, 1.0})},
+    {"hard_sigmoid", hard_sigmoid, 5, 1.0, torch::tensor({-1.0, -0.5, 0.5, 1.0}), torch::tensor({0.0, 0.0, 1.0, 1.0})},
+    {"relu", relu, 6, 1.0, torch::tensor({-1.0, 0.0, 1.0}), torch::tensor({0.0, 0.0, 1.0})},
 };
 
-torch::Tensor eval_within_piece(const torch::Tensor& x, const torch::Tensor& x_vals, const torch::Tensor& y_vals, int pos) {
-    return (x - x_vals[pos]) / (x_vals[pos + 1] - x_vals[pos]) * (y_vals[pos + 1] - y_vals[pos]) + y_vals[pos];
+torch::Tensor eval_within_piece(const torch::Tensor& x, const torch::Tensor& x_vals, const torch::Tensor& y_vals, const torch::Tensor& pos) {
+    auto x_low = x_vals.index({pos});
+    auto x_high = x_vals.index({pos + 1});
+    auto y_low = y_vals.index({pos});
+    auto y_high = y_vals.index({pos + 1});
+
+    return (x - x_low) / (x_high - x_low) * (y_high - y_low) + y_low;
 }
 
 torch::Tensor piecewise_activation(const torch::Tensor& x, const std::vector<double>& x_vals_vec, const std::vector<double>& y_vals_vec) {
@@ -19,8 +24,8 @@ torch::Tensor piecewise_activation(const torch::Tensor& x, const std::vector<dou
 
     auto pos = torch::searchsorted(x_vals, x, /*out_int32=*/true) - 1; // Encontrar a posição
     pos = torch::clamp(pos, 0, x_vals.size(0) - 2); // Garantir que estamos em índices válidos
-
-    return eval_within_piece(x, x_vals, y_vals, pos.item<int>());
+    
+    return eval_within_piece(x, x_vals, y_vals, pos);
 }
 
 torch::Tensor identity(torch::Tensor x) {
