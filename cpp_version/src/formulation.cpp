@@ -67,8 +67,8 @@ Formulation::Formulation(
 
             double data[3];
             data[0] = 0.0;
-            data[1] = static_cast<double>(wVars->index());
-            data[2] = static_cast<double>(hVars->index());
+            data[1] = wVars->index();
+            data[2] = hVars->index();
 
             model.addGenConstrNL(theta[{from, to}][k], 3, opcode, data, parent, "theta_" + std::to_string(from) + "_" + std::to_string(to) + "_" + std::to_string(k));
         }
