@@ -3,16 +3,6 @@
 
 #include "graph.h"
 
-// pair_hash
-struct pair_hash {
-    template <typename T1, typename T2>
-    std::size_t operator()(const std::pair<T1, T2>& pair) const {
-        std::size_t h1 = std::hash<T1>()(pair.first);
-        std::size_t h2 = std::hash<T2>()(pair.second);
-        return h1 ^ (h2 << 1);
-    }
-};
-
 class LayeredNetwork {
     Graph network;
     int numNodes;
@@ -25,7 +15,7 @@ class LayeredNetwork {
             const std::unordered_map<std::pair<int, int>, double, pair_hash>& w_vals = {}
         );
         
-        inline void set_network_weights(std::vector<SimpleEdge> weights);
+        void set_network_weights(std::unordered_map<std::pair<int, int>, double, pair_hash>);
         inline void initialize_node_bounds(int n);
         void set_node_bounds(int n, const std::vector<int>& node_order);
         void setup_network_inputs(torch::Tensor& X);

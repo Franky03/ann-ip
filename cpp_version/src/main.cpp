@@ -1,6 +1,7 @@
 #include "std_nn.h"
 #include "formulation.h"
 #include "network.h"
+#include <chrono>
 
 std::pair<torch::Tensor, torch::Tensor> generate_mock_data(int n_samples, int input_dim, int output_dim) {
     torch::manual_seed(42);
@@ -46,6 +47,14 @@ std::unordered_map<std::pair<int, int>, double, pair_hash> transform_output(cons
     return w_vals;
 }
 
+torch::Tensor vector_to_tensor(const std::vector<std::vector<double>>& vec) {
+    std::vector<torch::Tensor> rows;
+    for (const auto& row : vec) {
+        rows.push_back(torch::tensor(row, torch::TensorOptions().dtype(torch::kFloat64)));
+    }
+    return torch::stack(rows);
+}
+
 int main(int argc, char* argv[]) {
 
     int n_samples = atoi(argv[1]);
@@ -61,45 +70,52 @@ int main(int argc, char* argv[]) {
      
     model.train_model(X, Y, 1000, 0.001, true);
 
-    std::vector<SimpleEdge> weights = model.extract_weights(layer_sizes);
-    for (const auto& edge : weights) {
-       std::cout << "Edge: " << edge.from << " -> " << edge.to << ", Weight: " << edge.properties.weight << std::endl;
-    }
+    std::unordered_map<std::pair<int, int>, double, pair_hash> weights = model.extract_weights(layer_sizes);
 
-    // GRAPH NN
+    // GRAPH MODEL
 
     std::vector<std::string> act_funcs = {"identity", "relu", "relu", "relu"};
     std::vector<std::string> aggg_funcs = {"input", "sum", "sum", "sum"};
 
-    std::cout << "Creating network..." << std::endl;
-    
-    std::unordered_map<std::pair<int, int>, double, pair_hash> w_vals = transform_output(weights);
-    std::cout <<"w_vals: " << std::endl;
-    for (const auto& [key, value] : w_vals) {
-        std::cout << key.first << " -> " << key.second << ": " << value << std::endl;
-    }
-    LayeredNetwork network = LayeredNetwork(layer_sizes, act_funcs, aggg_funcs, w_vals);
-    network.setup_network_inputs(X);
-    printGraph(network.get_graph());
+    auto start = std::chrono::high_resolution_clock::now();
 
+    LayeredNetwork network = LayeredNetwork(layer_sizes, act_funcs, aggg_funcs, weights);
+
+    auto end = std::chrono::high_resolution_clock::now();
+    std::chrono::duration<double> elapsed = end - start;
+
+    std::cout << "Network created in " << elapsed.count() * 1000 << " ms" << std::endl;
+
+    network.setup_network_inputs(X);
     std::vector<int> node_order = get_node_order(layer_sizes);
-    
     network.set_node_bounds(n_samples, node_order);
 
-    //Formulation formulation(network, X, Y);
-    
     std::vector<std::vector<double>> outputs;
     for(int k = 0; k < n_samples; ++k){
         outputs.push_back(compute_network_output(network, k, node_order, output_dim));
     }
 
-    std::cout << "Outputs: " << std::endl;
-    for (const auto& output : outputs) {
-        for (const auto& value : output) {
-            std::cout << value << " ";
-        }
-        std::cout << std::endl;
+    auto outputs_tensor = vector_to_tensor(outputs);
+    auto mae = torch::mean(torch::abs(outputs_tensor - Y));
+
+    std::cout << "MAE BEFORE GUROBI: " << mae.item<double>() << std::endl;
+
+    // GUROBI FORMULATION
+
+    Formulation formulation(network, X, Y);
+    weights = formulation.optimize_();
+
+    network.set_network_weights(weights);
+    
+    outputs.clear();
+    for(int k = 0; k < n_samples; ++k){
+        outputs.push_back(compute_network_output(network, k, node_order, output_dim));
     }
+
+    outputs_tensor = vector_to_tensor(outputs);
+    mae = torch::mean(torch::abs(outputs_tensor - Y));
+
+    std::cout << "MAE AFTER GUROBI: " << mae.item<double>() << std::endl;
 
     return 0;
 }

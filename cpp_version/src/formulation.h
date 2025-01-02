@@ -25,7 +25,7 @@ class Formulation {
 
         ~Formulation();
         void generate_node_output_constraints(const Graph& graph, int j, int k, Activation& activation, Aggregation& aggregation);
-        void optimize_();
+        std::unordered_map<std::pair<int, int>, double, pair_hash> optimize_();
 };
 
 

@@ -71,7 +71,11 @@ LayeredNetwork::LayeredNetwork(
                     //connect all the nodes from the last regular layer to all the nodes in the output layer
                     for(auto v: layerNodes[l + 1]){
                         // take the weight from w_vals if it exists, otherwise use 0
-                        double w = w_vals.count(std::make_pair(u, v)) > 0 ? w_vals.at(std::make_pair(u, v)) : 1.0;
+                        auto count = w_vals.count(std::make_pair(u, v));
+                        if(count == 0){
+                            throw std::invalid_argument("Missing weight value for edge (" + std::to_string(u) + ", " + std::to_string(v) + ")");
+                        }
+                        double w = count > 0 ? w_vals.at(std::make_pair(u, v)) : 1.0;
                         double wu = std::max(1.0, w);
                         double wl = std::min(-1.0, w);
 
@@ -88,7 +92,11 @@ LayeredNetwork::LayeredNetwork(
                                 continue;
                             }
                            // take the weight from w_vals if it exists, otherwise use 0
-                           double w = w_vals.count(std::make_pair(u, v)) > 0 ? w_vals.at(std::make_pair(u, v)) : 1.0;
+                           auto count = w_vals.count(std::make_pair(u, v));
+                            if(count == 0){
+                                throw std::invalid_argument("Missing weight value for edge (" + std::to_string(u) + ", " + std::to_string(v) + ")");
+                            }
+                           double w = count > 0 ? w_vals.at(std::make_pair(u, v)) : 1.0;
                            double wu = std::max(1.0, w);
                            double wl = std::min(-1.0, w);
 
@@ -101,7 +109,11 @@ LayeredNetwork::LayeredNetwork(
                         for(auto v: layerNodes[l + 1]){
                             if(v != bias_next){
                                 // take the weight from w_vals if it exists, otherwise use 0
-                                double w = w_vals.count(std::make_pair(u, v)) > 0 ? w_vals.at(std::make_pair(u, v)) : 1.0;
+                                auto count = w_vals.count(std::make_pair(u, v));
+                                if(count == 0){
+                                    throw std::invalid_argument("Missing weight value for edge (" + std::to_string(u) + ", " + std::to_string(v) + ")");
+                                }
+                                double w = count > 0 ? w_vals.at(std::make_pair(u, v)) : 1.0;
                                 double wu = std::max(1.0, w);
                                 double wl = std::min(-1.0, w);
 
@@ -137,9 +149,9 @@ void LayeredNetwork::setup_network_inputs(torch::Tensor& X){
     }
 }
 
-inline void LayeredNetwork::set_network_weights(std::vector<SimpleEdge> weights){
-    for(auto& edge : weights){
-       this->network.set_edge_weight(edge.from, edge.to, edge.properties.weight);
+void LayeredNetwork::set_network_weights(std::unordered_map<std::pair<int, int>, double, pair_hash> weights){
+    for(auto& [edge, weight]: weights){
+        this->network.set_edge_weight(edge.first, edge.second, weight);
     }
 }
 

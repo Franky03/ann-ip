@@ -199,7 +199,7 @@ void Formulation::generate_node_output_constraints(const Graph& graph, int j, in
     return;
 }
 
-void Formulation::optimize_(){
+std::unordered_map<std::pair<int, int>, double, pair_hash> Formulation::optimize_(){
     model.optimize();
 
     if (model.get(GRB_IntAttr_Status) == GRB_TIME_LIMIT) {
@@ -210,6 +210,13 @@ void Formulation::optimize_(){
     } else {
         std::cout << "No solution found." << std::endl;
     }
+
+    std::unordered_map<std::pair<int, int>, double, pair_hash> weights;
+    for(const auto& [edge, var] : w){
+        weights[edge] = var.get(GRB_DoubleAttr_X);
+    }
+
+    return weights;
 }
 
 Formulation::~Formulation(){
