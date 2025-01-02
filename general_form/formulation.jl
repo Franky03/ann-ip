@@ -14,11 +14,11 @@ struct Formulation
 end
 
 function Formulation(mg::MetaDiGraph, X::Matrix{Float64}, Y::Matrix{Float64}, n::Int64)
-    model = Model(Gurobi.Optimizer)
+    model = Model(SCIP.Optimizer)
 
 	#set_optimizer_attribute(model, "presolve", "on")
-	  set_optimizer_attribute(model, "TimeLimit", 100)
-    #set_optimizer_attribute(model, "limits/time", 300.0)
+	#set_optimizer_attribute(model, "TimeLimit", 100)
+    set_optimizer_attribute(model, "limits/time", 300.0)
     
     n, p = size(X)
     n, q = size(Y)
@@ -64,7 +64,7 @@ function build_model(f::Formulation, mg::MetaDiGraph, X::Matrix{Float64}, Y::Mat
 		j = dst(a)
 
 	
-	w_U = get_prop(mg, a, :wu)
+		w_U = get_prop(mg, a, :wu)
 		w_L = get_prop(mg, a, :wl)
 
 		for k in 1:n
@@ -197,6 +197,8 @@ function generate_node_output_constraints(
 		f::Formulation, mg::MetaDiGraph,
 		j::Int64, k::Int64, agg::InputAggregation, act::LinearActivation
 		)
+	println("INPUT AGGREGATION")
+	exit(0)
 	model = f.model
 	h = f.h
 	@constraint(model, h[j, k] == agg(Vector{Float64}([]), k) )

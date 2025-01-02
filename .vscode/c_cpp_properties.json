@@ -6,7 +6,8 @@
                 "${workspaceFolder}/**",
                 "/home/franky/libtorch/include/torch/csrc/api/include",
                 "/home/franky/libtorch/include",
-                "/home/franky/libtorch/"
+                "/home/franky/libtorch/",
+                "/home/franky/gurobi1200/linux64/include",
             ],
             "defines": [],
             "compilerPath": "/usr/local/bin/gcc",

@@ -8,7 +8,7 @@
 #include "functions.h"
 
 struct NodeProperties {
-    std::function<torch::Tensor(torch::Tensor)> activation;
+    Activation activation;
     std::function<torch::Tensor(const torch::Tensor&, int)> aggregation;
 
     std::vector<double> ub_in;
@@ -16,7 +16,6 @@ struct NodeProperties {
     std::vector<double> ub_out;
     std::vector<double> lb_out;
     
-    int act_id = -1;
     int agg_id = -1;
 };
 
@@ -59,6 +58,8 @@ public:
 
     const std::vector<SimpleEdge>& get_edges() const;
     const std::unordered_map<int, NodeProperties>& get_nodes() const;
+
+    const NodeProperties& get_node(int id) const;
 };
 
 void printGraph(const Graph& graph);

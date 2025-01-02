@@ -12,6 +12,9 @@ struct Activation {
     std::string name;
     std::function<torch::Tensor(torch::Tensor)> func;
     int id;
+
+    torch::Tensor x_vals;
+    torch::Tensor y_vals;
 };
 
 struct Aggregation {

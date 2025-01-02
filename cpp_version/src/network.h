@@ -30,6 +30,8 @@ class LayeredNetwork {
         void set_node_bounds(int n, const std::vector<int>& node_order);
         void setup_network_inputs(torch::Tensor& X);
         Graph get_graph() const;
+
+        int get_num_nodes() const;
     
 };
 

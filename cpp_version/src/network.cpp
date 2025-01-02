@@ -29,16 +29,17 @@ LayeredNetwork::LayeredNetwork(
         layerNodes.push_back(nodesInLayer);
     }
 
-    numNodes = totalNodes; // need this ? 
+    numNodes = totalNodes;
 
     // set the activation and aggregation functions all bias nodes
     for(int l = 0; l < layerNodes.size() - 1; ++l){
         NodeProperties props = NodeProperties();
         
-        props.activation = get_activation_function("identity");
+        props.activation.func = get_activation_function("identity");
+        props.activation.name = "identity";
+
         props.aggregation = get_aggregation_function("bias");
 
-        props.act_id = get_activation_id("identity");
         props.agg_id = get_aggregation_id("bias");
         network.set_node_attributes(layerNodes[l].back(), props);
     }
@@ -49,8 +50,9 @@ LayeredNetwork::LayeredNetwork(
                 // consider if the node is regular node or if the layer is the output layer 
                 if (u < layerNodes[l].back() || l == layerNodes.size() - 1){
                     NodeProperties props = NodeProperties();
-                    props.activation = get_activation_function(act_funcs[l]);
-                    props.act_id = get_activation_id(act_funcs[l]);
+                    props.activation.func = get_activation_function(act_funcs[l]);
+                    props.activation.name = act_funcs[l];
+
                     props.aggregation = get_aggregation_function(agg_funcs[l]);
                     props.agg_id = get_aggregation_id(agg_funcs[l]);
                     network.set_node_attributes(u, props);
@@ -119,8 +121,8 @@ void LayeredNetwork::setup_network_inputs(torch::Tensor& X){
 
     for(size_t i = 0; i < p; ++i){
         NodeProperties props = NodeProperties();
-        props.activation = get_activation_function("identity");
-        props.act_id = get_activation_id("identity");
+        props.activation.func = get_activation_function("identity");
+        props.activation.name = "identity";
 
         torch::Tensor inputColumn = X.select(1, i);
         auto aggFunction = InputAggregation(inputColumn);
@@ -175,7 +177,7 @@ void compute_node_bounds(
 
         // get the activation and aggregation functions for the target node
         const auto& nodeProps = nodes.at(target);
-        const auto& act = nodeProps.activation;
+        const auto& act = nodeProps.activation.func;
         const auto& agg = nodeProps.aggregation;
 
         // calculate the input and output bounds for the target node
@@ -210,7 +212,7 @@ std::vector<double> compute_network_output(
 
         // get the activation and aggregation functions for the target node
         const auto& nodeProps = nodes.at(target);
-        const auto& act = nodeProps.activation;
+        const auto& act = nodeProps.activation.func;
         const auto& agg = nodeProps.aggregation;
 
         // calculate the output for the target node
@@ -246,4 +248,8 @@ void LayeredNetwork::set_node_bounds(int n, const std::vector<int>& node_order){
             nodeProps.lb_out[k] = lb_out[nodeId];
         }
     }
+}
+
+int LayeredNetwork::get_num_nodes() const {
+    return numNodes;
 }

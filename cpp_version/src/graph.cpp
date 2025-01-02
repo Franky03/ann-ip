@@ -63,6 +63,10 @@ const std::unordered_map<int, NodeProperties>& Graph::get_nodes() const {
     return nodes;
 }
 
+const NodeProperties& Graph::get_node(int id) const {
+    return nodes.at(id);
+}
+
 std::vector<SimpleEdge>::iterator Graph::find_edge(int from, int to) {
     return std::find_if(edges.begin(), edges.end(), [from, to](const SimpleEdge& edge) {
         return edge.from == from && edge.to == to;
@@ -81,7 +85,7 @@ void printGraph(const Graph& graph) {
     for (const auto& nodePair : nodes) {
         std::cout << "Node ID: " << nodePair.first << "\n";
         const NodeProperties& props = nodePair.second;
-        std::cout << "  Activation: " << get_activation_name(props.act_id) << "\n";
+        std::cout << "  Activation: " << props.activation.name << "\n";
         std::cout << "  Agreggation: " << get_aggregation_name(props.agg_id) << "\n";
     }
     

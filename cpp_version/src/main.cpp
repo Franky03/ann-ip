@@ -69,7 +69,7 @@ int main(int argc, char* argv[]) {
 
     LayeredNetwork network = LayeredNetwork(layer_sizes, act_funcs, aggg_funcs, w_vals);
     network.setup_network_inputs(X);
-    //printGraph(network.get_graph());
+    printGraph(network.get_graph());
 
     std::vector<int> node_order = get_node_order(layer_sizes);
     
