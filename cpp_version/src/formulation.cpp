@@ -47,13 +47,30 @@ Formulation::Formulation(
             double hL = fromNode.lb_out[k];
             double hU = fromNode.ub_out[k];
 
-            model.addConstr(theta[{from, to}][k] >= wl * h[from][k] + w[{from, to}] * hL - wl * hL);
-            model.addConstr(theta[{from, to}][k] >= wu * h[from][k] + w[{from, to}] * hU - wu * hU);
-            model.addConstr(theta[{from, to}][k] <= wu * h[from][k] + w[{from, to}] * hL - wu * hL);
-            model.addConstr(theta[{from, to}][k] <= w[{from, to}] * hU + wl * h[from][k] - wl * hU);
+            model.addConstr(theta[{from, to}][k] >= wl * h[from][k] + w[{from, to}] * hL - wl * hL,
+                        "McCormick_LB1_" + std::to_string(from) + "_" + std::to_string(to) + "_" + std::to_string(k));
+            model.addConstr(theta[{from, to}][k] >= wu * h[from][k] + w[{from, to}] * hU - wu * hU,
+                        "McCormick_LB2_" + std::to_string(from) + "_" + std::to_string(to) + "_" + std::to_string(k));
+            model.addConstr(theta[{from, to}][k] <= wu * h[from][k] + w[{from, to}] * hL - wu * hL,
+                        "McCormick_UB1_" + std::to_string(from) + "_" + std::to_string(to) + "_" + std::to_string(k));
+            model.addConstr(theta[{from, to}][k] <= wl * h[from][k] + w[{from, to}] * hU - wl * hU,
+                        "McCormick_UB2_" + std::to_string(from) + "_" + std::to_string(to) + "_" + std::to_string(k));
 
             // search how to change this bilinear constraint:
-            model.addConstr(theta[{from, to}][k] == w[{from, to}] * h[from][k]);
+
+            //theta[{from, to}][k] == w[{from, to}] * h[from][k]
+            int opcode[3] = {GRB_OPCODE_MULTIPLY, GRB_OPCODE_VARIABLE, GRB_OPCODE_VARIABLE};
+            int parent[3] = {-1, 0, 0};
+
+            GRBVar wVars[1] = {w[{from, to}]};
+            GRBVar hVars[1] = {h[from][k]};
+
+            double data[3];
+            data[0] = 0.0;
+            data[1] = static_cast<double>(wVars->index());
+            data[2] = static_cast<double>(hVars->index());
+
+            model.addGenConstrNL(theta[{from, to}][k], 3, opcode, data, parent, "theta_" + std::to_string(from) + "_" + std::to_string(to) + "_" + std::to_string(k));
         }
     }  
 

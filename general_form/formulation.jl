@@ -14,11 +14,11 @@ struct Formulation
 end
 
 function Formulation(mg::MetaDiGraph, X::Matrix{Float64}, Y::Matrix{Float64}, n::Int64)
-    model = Model(SCIP.Optimizer)
+    model = Model(Gurobi.Optimizer)
 
 	#set_optimizer_attribute(model, "presolve", "on")
-	#set_optimizer_attribute(model, "TimeLimit", 100)
-    set_optimizer_attribute(model, "limits/time", 300.0)
+	set_optimizer_attribute(model, "TimeLimit", 100)
+    #set_optimizer_attribute(model, "limits/time", 300.0)
     
     n, p = size(X)
     n, q = size(Y)
@@ -190,8 +190,7 @@ function generate_node_output_constraints(
 	model = f.model
 	h = f.h
 	theta = f.theta
-	println("A: ", act.a)
-	exit(0)
+
 	@constraint(model, h[j, k] == sum(act.a * theta[Edge(i,j), k] for i in inneighbors(mg, j)) )
 end
 
