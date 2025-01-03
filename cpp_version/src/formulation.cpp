@@ -127,7 +127,6 @@ void Formulation::generate_node_output_constraints(const Graph& graph, int j, in
 
         for(const auto& edge : graph.get_edges()){
             if(edge.to == j){
-                std::cout << "J: " << j << " " << "a: " << activation.a << std::endl;
                 expr += theta[{edge.from, j}][k];
             }
         }

@@ -29,8 +29,15 @@ std::vector<int> get_node_order(const std::vector<int>& layerSizes){
     acc = 0;
 
     for(size_t layer = 0; layer < layerSizes.size(); ++layer){
-        for(int i = 0; i < layerSizes[layer]; ++i){
-            node_order.push_back(i + acc);
+        if(layer==0){
+            for(int i = layerSizes[layer] - 1; i >= 0; --i){
+                node_order.push_back(i + acc);
+            }
+        }
+        else {
+            for(int i = 0; i < layerSizes[layer]; ++i){
+                node_order.push_back(i + acc);
+            }
         }
         acc += layerSizes[layer] + 1;
     }
