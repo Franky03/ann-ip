@@ -104,11 +104,10 @@ std::unordered_map<std::pair<int, int>, double, pair_hash> StdNeuralNetwork::ext
     const auto& next_nodes = layer_nodes[layer_idx + 1];
 
     std::vector<int> actual_nodes(current_nodes.begin(), current_nodes.end() - 1);
-
     int bias_node = current_nodes.back();
 
-    auto weight = layer->weight.detach();
-    auto bias = layer->bias.detach();
+    auto weight = layer->weight;
+    auto bias = layer->bias;  
 
     for (int j = 0; j < weight.size(0); ++j) { // next layer
       for (int k = 0; k < weight.size(1); ++k) { // current layer

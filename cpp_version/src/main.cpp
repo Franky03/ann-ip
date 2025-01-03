@@ -65,7 +65,7 @@ torch::Tensor vector_to_tensor(const std::vector<std::vector<double>>& vec) {
 int main(int argc, char* argv[]) {
 
     int n_samples = atoi(argv[1]);
-    int input_dim = 3;
+    int input_dim = 1;
     int output_dim = 1;
 
     std::vector<int> layer_sizes = {input_dim, 4, 4, output_dim};
@@ -73,7 +73,7 @@ int main(int argc, char* argv[]) {
 
     // TORCH MODEL
 
-    StdNeuralNetwork model(layer_sizes, {"relu", "relu", "relu"});
+    StdNeuralNetwork model(layer_sizes, {"tanh", "tanh", "tanh"});
      
     model.train_model(X, Y, 1000, 0.001, true);
 
@@ -81,7 +81,7 @@ int main(int argc, char* argv[]) {
 
     // GRAPH MODEL
 
-    std::vector<std::string> act_funcs = {"identity", "relu", "relu", "identity"};
+    std::vector<std::string> act_funcs = {"identity", "hard_tanh", "hard_tanh", "identity"};
     std::vector<std::string> aggg_funcs = {"sum", "sum", "sum", "sum"};
 
     auto start = std::chrono::high_resolution_clock::now();
@@ -109,7 +109,7 @@ int main(int argc, char* argv[]) {
 
     // GUROBI FORMULATION
 
-    Formulation formulation(network, X, Y);
+    Formulation formulation(network, X, Y, node_order);
     weights = formulation.optimize_();
 
     network.set_network_weights(weights);

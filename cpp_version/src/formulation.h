@@ -21,7 +21,8 @@ class Formulation {
         Formulation(
             LayeredNetwork& , 
             const torch::Tensor& X,
-            const torch::Tensor& Y
+            const torch::Tensor& Y,
+            std::vector<int> node_order
         );
 
         ~Formulation();

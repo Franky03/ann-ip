@@ -1,9 +1,11 @@
 #include "formulation.h"
+#include <fstream>
 
 Formulation::Formulation(
     LayeredNetwork& layeredNetwork, 
     const torch::Tensor& X,
-    const torch::Tensor& Y
+    const torch::Tensor& Y,
+    std::vector<int> node_order
 ){
     
     model.getEnv().set(GRB_DoubleParam_TimeLimit, 100);
@@ -12,22 +14,27 @@ Formulation::Formulation(
     int numNodes = layeredNetwork.get_num_nodes();
     
     p = X.size(1);
-    n = X.size(0);
     q = Y.size(1);
+
+    n = X.size(0);
 
     std::cout << "(n, p, q) = (" << n << ", " << p << ", " << q << ")" << std::endl;
 
     // create variables
+    z = new GRBVar*[q];
     for(int d = 0; d < q; ++d){
-        z[d] = model.addVars(n, GRB_CONTINUOUS);
+        for(int d = 0; d < q; ++d){
+        z[d] = new GRBVar[n];
+        for (int k = 0; k < n; ++k) {
+            z[d][k] = model.addVar(-GRB_INFINITY, GRB_INFINITY, 0.0, GRB_CONTINUOUS, "z_" + std::to_string(d) + "_" + std::to_string(k));
+        }
+    }
     }
 
     for(const auto& [i, node]: graph.get_nodes()){
         h[i] = std::vector<GRBVar>(n);
-        pi[i] = std::vector<GRBVar>(n);
         for(int k = 0; k < n; ++k){
             h[i][k] = model.addVar(node.lb_out[k], node.ub_out[k], 0.0, GRB_CONTINUOUS,"h_" + std::to_string(i) + "_" + std::to_string(k));
-            pi[i][k] = model.addVar(0.0, 1.0, 0.0, GRB_BINARY, "pi_" + std::to_string(i) + "_" + std::to_string(k));
         }
     }
 
@@ -46,6 +53,8 @@ Formulation::Formulation(
             theta[{from, to}][k] = model.addVar(0.0, GRB_INFINITY, 0.0, GRB_CONTINUOUS, "theta_" + std::to_string(from) + "_" + std::to_string(to) + "_" + std::to_string(k));
         }
     }  
+
+    model.update();
 
     // add constraints
     for(const auto& edge : graph.get_edges()){
@@ -69,7 +78,18 @@ Formulation::Formulation(
             model.addConstr(theta[{from, to}][k] <= wl * h[from][k] + w[{from, to}] * hU - wl * hU,
                         "McCormick_UB2_" + std::to_string(from) + "_" + std::to_string(to) + "_" + std::to_string(k));
 
-            model.addQConstr(theta[{from, to}][k] == w[{from, to}] * h[from][k]);
+            int opcode[3] = {GRB_OPCODE_MULTIPLY, GRB_OPCODE_VARIABLE, GRB_OPCODE_VARIABLE};
+            int parent[3] = {-1, 0, 0};
+            
+            GRBVar wVars[1] = {w[{from, to}]};
+            GRBVar hVars[1] = {h[from][k]};
+            
+            double data[3];
+            data[0] = 0.0;
+            data[1] = static_cast<double>(wVars->index());
+            data[2] = static_cast<double>(hVars->index());
+
+            model.addGenConstrNL(theta[{from, to}][k], 3, opcode, data, parent, "theta_" + std::to_string(from) + "_" + std::to_string(to) + "_" + std::to_string(k));
         }
     }  
 
@@ -94,7 +114,8 @@ Formulation::Formulation(
 
     // linking node inputs and outputs
     for(int k = 0; k < n; ++k){
-        for(const auto& [j, node]: graph.get_nodes()){
+        for(int j : node_order){
+            NodeProperties node = graph.get_node(j);
             Activation activation = node.activation;
             Aggregation aggregation = node.aggregation;
 
@@ -111,13 +132,13 @@ void Formulation::generate_node_output_constraints(const Graph& graph, int j, in
     if(aggregation.name == "input" && activation.name == "identity"){
         auto& agg = aggregation.func;
         double agg_value = agg({}, k).item<double>();
-        model.addConstr(h[j][k] == agg_value);
+        model.addConstr(h[j][k] == agg_value, "input_identity_" + std::to_string(j) + "_" + std::to_string(k));
 
         return;
     }
 
     if(aggregation.name == "bias" && activation.name == "identity"){
-        model.addConstr(h[j][k] == 1.0);
+        model.addConstr(h[j][k] == 1.0, "bias_const_" + std::to_string(j) + "_" + std::to_string(k));
 
         return;
     }
@@ -131,7 +152,7 @@ void Formulation::generate_node_output_constraints(const Graph& graph, int j, in
             }
         }
         
-        model.addConstr(h[j][k] == expr);
+        model.addConstr(h[j][k] == expr, "sum_identity_" + std::to_string(j) + "_" + std::to_string(k));
 
         return;
     }
@@ -180,8 +201,8 @@ void Formulation::generate_node_output_constraints(const Graph& graph, int j, in
 
         // input as a convex combination of points
         GRBLinExpr input_combination = 0;
-        for(int seg = 0; seg <= num_pieces; ++seg){
-            input_combination += conv_coeff[seg] * x_vals[seg].item<double>();
+        for(int seg = 0; seg <= num_pieces; seg++){
+            input_combination += (conv_coeff[seg] * x_vals[seg].item<double>());
         }
 
         GRBLinExpr input_sum = 0;
@@ -197,18 +218,17 @@ void Formulation::generate_node_output_constraints(const Graph& graph, int j, in
 
         GRBLinExpr output_combination = 0;
         for(int seg = 0; seg <= num_pieces; ++seg){
-            output_combination += conv_coeff[seg] * y_vals[seg].item<double>();
+            output_combination += (conv_coeff[seg] * y_vals[seg].item<double>());
         }
         model.addConstr(h[j][k] == output_combination, "output_comb_" + std::to_string(j) + "_" + std::to_string(k));
 
         // limits for the coefficients of the convex combination
-        model.addConstr(conv_coeff[0] <= chosen_segment[0]);
+        model.addConstr(conv_coeff[0] <= chosen_segment[0], "less_than_" + std::to_string(j) + "_" + std::to_string(k) + "_0");
         for(int seg = 1; seg < num_pieces; ++seg){
-            model.addConstr(conv_coeff[seg] <= chosen_segment[seg - 1] + chosen_segment[seg]);
+            model.addConstr(conv_coeff[seg] <= chosen_segment[seg - 1] + chosen_segment[seg], "less_than_" + std::to_string(j) + "_" + std::to_string(k) + "_" + std::to_string(seg));
         }
-        model.addConstr(conv_coeff[num_pieces] <= chosen_segment[num_pieces - 1]);
+        model.addConstr(conv_coeff[num_pieces] <= chosen_segment[num_pieces - 1], "less_than_" + std::to_string(j) + "_" + std::to_string(k) + "_" + std::to_string(num_pieces));
     }
-
 
     return;
 }
