@@ -15,7 +15,9 @@ Formulation::Formulation(
     n = X.size(0);
     q = Y.size(1);
 
-    z = new GRBVar*[q];
+    std::cout << "(n, p, q) = (" << n << ", " << p << ", " << q << ")" << std::endl;
+
+    // create variables
     for(int d = 0; d < q; ++d){
         z[d] = model.addVars(n, GRB_CONTINUOUS);
     }
@@ -24,8 +26,8 @@ Formulation::Formulation(
         h[i] = std::vector<GRBVar>(n);
         pi[i] = std::vector<GRBVar>(n);
         for(int k = 0; k < n; ++k){
-            h[i][k] = model.addVar(node.lb_out[k], node.ub_out[k], 0.0, GRB_CONTINUOUS);
-            pi[i][k] = model.addVar(0.0, 1.0, 0.0, GRB_BINARY);
+            h[i][k] = model.addVar(node.lb_out[k], node.ub_out[k], 0.0, GRB_CONTINUOUS,"h_" + std::to_string(i) + "_" + std::to_string(k));
+            pi[i][k] = model.addVar(0.0, 1.0, 0.0, GRB_BINARY, "pi_" + std::to_string(i) + "_" + std::to_string(k));
         }
     }
 
@@ -41,8 +43,19 @@ Formulation::Formulation(
 
         theta[{from, to}] = std::vector<GRBVar>(n);
         for(int k = 0; k < n; ++k){
-            theta[{from, to}][k] = model.addVar(0.0, GRB_INFINITY, 0.0, GRB_CONTINUOUS);
+            theta[{from, to}][k] = model.addVar(0.0, GRB_INFINITY, 0.0, GRB_CONTINUOUS, "theta_" + std::to_string(from) + "_" + std::to_string(to) + "_" + std::to_string(k));
+        }
+    }  
 
+    // add constraints
+    for(const auto& edge : graph.get_edges()){
+        int from = edge.from;
+        int to = edge.to;
+
+        double wl = edge.properties.wl;
+        double wu = edge.properties.wu;
+
+        for(int k = 0; k < n; ++k){
             NodeProperties fromNode = graph.get_node(from);
             double hL = fromNode.lb_out[k];
             double hU = fromNode.ub_out[k];
@@ -56,30 +69,15 @@ Formulation::Formulation(
             model.addConstr(theta[{from, to}][k] <= wl * h[from][k] + w[{from, to}] * hU - wl * hU,
                         "McCormick_UB2_" + std::to_string(from) + "_" + std::to_string(to) + "_" + std::to_string(k));
 
-            // search how to change this bilinear constraint:
-
-            //theta[{from, to}][k] == w[{from, to}] * h[from][k]
-            int opcode[3] = {GRB_OPCODE_MULTIPLY, GRB_OPCODE_VARIABLE, GRB_OPCODE_VARIABLE};
-            int parent[3] = {-1, 0, 0};
-
-            GRBVar wVars[1] = {w[{from, to}]};
-            GRBVar hVars[1] = {h[from][k]};
-
-            double data[3];
-            data[0] = 0.0;
-            data[1] = wVars->index();
-            data[2] = hVars->index();
-
-            model.addGenConstrNL(theta[{from, to}][k], 3, opcode, data, parent, "theta_" + std::to_string(from) + "_" + std::to_string(to) + "_" + std::to_string(k));
+            model.addQConstr(theta[{from, to}][k] == w[{from, to}] * h[from][k]);
         }
     }  
 
     // objective function
     GRBLinExpr obj = 0.0;
-    // linearize the objective function
     for(int d = 0; d < q; ++d){
         for(int k = 0; k < n; ++k){
-            obj += z[d][k] / n;
+            obj += z[d][k] * (1.0 / n);
         }
     }
 
@@ -88,14 +86,13 @@ Formulation::Formulation(
     // add objective function constraints
     for(int k=0; k < n; ++k){
         for(int d = 0; d < q; ++d){
-            int d1 = numNodes - q + d; // nv(mg) - q + d
-            model.addConstr(z[d][k] >= Y[k][d].item<double>() - h[d1][k]), "obj_constr_1_" + std::to_string(d) + "_" + std::to_string(k);
-            model.addConstr(z[d][k] >= -Y[k][d].item<double>() + h[d1][k]), "obj_constr_2_" + std::to_string(d) + "_" + std::to_string(k);
+            int d1 = numNodes - q + d; 
+            model.addConstr(z[d][k] >= Y[k][d].item<double>() - h[d1][k], "obj_constr_1_" + std::to_string(d) + "_" + std::to_string(k));
+            model.addConstr(z[d][k] >= -Y[k][d].item<double>() + h[d1][k], "obj_constr_2_" + std::to_string(d) + "_" + std::to_string(k));
         }
     }
 
-    // Linking node inputs and outputs depending on their 
-	// aggregation and activation functions
+    // linking node inputs and outputs
     for(int k = 0; k < n; ++k){
         for(const auto& [j, node]: graph.get_nodes()){
             Activation activation = node.activation;
@@ -104,11 +101,11 @@ Formulation::Formulation(
             generate_node_output_constraints(graph, j, k, activation, aggregation);
         }
     }
-    
-    // save model to file
-    model.write("model.lp");
 
+    // Save model to file
+    model.write("model.lp");
 }
+
 
 void Formulation::generate_node_output_constraints(const Graph& graph, int j, int k, Activation& activation, Aggregation& aggregation){
     if(aggregation.name == "input" && activation.name == "identity"){
@@ -130,10 +127,11 @@ void Formulation::generate_node_output_constraints(const Graph& graph, int j, in
 
         for(const auto& edge : graph.get_edges()){
             if(edge.to == j){
-                expr += activation.a * theta[{edge.from, j}][k];
+                std::cout << "J: " << j << " " << "a: " << activation.a << std::endl;
+                expr += theta[{edge.from, j}][k];
             }
         }
-
+        
         model.addConstr(h[j][k] == expr);
 
         return;
@@ -143,8 +141,8 @@ void Formulation::generate_node_output_constraints(const Graph& graph, int j, in
 
     if(aggregation.name == "sum"){
 
-        torch::Tensor x_vals = activation.x_vals;
-        torch::Tensor y_vals = activation.y_vals;
+        torch::Tensor x_vals = get_activation_x_val(activation.name);
+        torch::Tensor y_vals = get_activation_y_val(activation.name);
 
         int num_pieces = x_vals.size(0) - 1;
 
@@ -158,7 +156,7 @@ void Formulation::generate_node_output_constraints(const Graph& graph, int j, in
         // convex comb. coefficients
         std::vector<GRBVar> conv_coeff(num_pieces + 1);
         for(int seg = 0; seg <= num_pieces; ++seg){
-            conv_coeff[seg] = model.addVar(0.0, 1.0, 0.0, GRB_CONTINUOUS, "conv_coeff_" + std::to_string(j) + "_" + std::to_string(k) + "_" + std::to_string(seg));
+            conv_coeff[seg] = model.addVar(0.0, GRB_INFINITY, 0.0, GRB_CONTINUOUS, "conv_coeff_" + std::to_string(j) + "_" + std::to_string(k) + "_" + std::to_string(seg));
         }
 
         // binary variables that represents a choice of a segment

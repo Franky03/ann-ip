@@ -74,8 +74,8 @@ int main(int argc, char* argv[]) {
 
     // GRAPH MODEL
 
-    std::vector<std::string> act_funcs = {"identity", "relu", "relu", "relu"};
-    std::vector<std::string> aggg_funcs = {"input", "sum", "sum", "sum"};
+    std::vector<std::string> act_funcs = {"identity", "relu", "relu", "identity"};
+    std::vector<std::string> aggg_funcs = {"sum", "sum", "sum", "sum"};
 
     auto start = std::chrono::high_resolution_clock::now();
 

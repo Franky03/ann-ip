@@ -14,8 +14,8 @@ struct Activation {
     int id;
     double a;
 
-    torch::Tensor x_vals;
-    torch::Tensor y_vals;
+    // torch::Tensor x_vals;
+    // torch::Tensor y_vals;
 };
 
 struct Aggregation {

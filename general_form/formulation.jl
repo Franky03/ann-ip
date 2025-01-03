@@ -190,7 +190,7 @@ function generate_node_output_constraints(
 	model = f.model
 	h = f.h
 	theta = f.theta
-
+	println("LINE SUM")
 	@constraint(model, h[j, k] == sum(act.a * theta[Edge(i,j), k] for i in inneighbors(mg, j)) )
 end
 
@@ -200,6 +200,7 @@ function generate_node_output_constraints(
 		)
 	model = f.model
 	h = f.h
+	println("INPUT")
 	@constraint(model, h[j, k] == agg(Vector{Float64}([]), k) )
 end
 

@@ -4,9 +4,9 @@ std::vector<Activation> activations = {
     {"sigmoid", torch::sigmoid, 1},
     {"identity", identity, 2},
     {"tanh", torch::tanh, 3},
-    {"hard_tanh", hard_tanh, 4, 1.0, torch::tensor({-2.0, -1.0, 1.0, 2.0}), torch::tensor({-1.0, -1.0, 1.0, 1.0})},
-    {"hard_sigmoid", hard_sigmoid, 5, 1.0, torch::tensor({-1.0, -0.5, 0.5, 1.0}), torch::tensor({0.0, 0.0, 1.0, 1.0})},
-    {"relu", relu, 6, 1.0, torch::tensor({-1.0, 0.0, 1.0}), torch::tensor({0.0, 0.0, 1.0})},
+    {"hard_tanh", hard_tanh, 4},
+    {"hard_sigmoid", hard_sigmoid, 5},
+    {"relu", relu, 6},
 };
 
 torch::Tensor eval_within_piece(const torch::Tensor& x, const torch::Tensor& x_vals, const torch::Tensor& y_vals, const torch::Tensor& pos) {
@@ -53,19 +53,27 @@ std::vector<Aggregation> aggregations = {
 
 // activation functions
 torch::Tensor get_activation_x_val(const std::string& name) {
-    for (const auto& activation : activations) {
-        if (activation.name == name) {
-            return activation.x_vals;
-        }
+    if(name == "hard_tanh"){
+        return torch::tensor({-2.0, -1.0, 1.0, 2.0});
+    }
+    if(name == "hard_sigmoid"){
+        return torch::tensor({-1.0, -0.5, 0.5, 1.0});
+    }
+    if(name == "relu"){
+        return torch::tensor({-1.0, 0.0, 1.0});
     }
     return torch::tensor(1.0);
 }
 
 torch::Tensor get_activation_y_val(const std::string& name) {
-    for (const auto& activation : activations) {
-        if (activation.name == name) {
-            return activation.y_vals;
-        }
+    if(name == "hard_tanh"){
+        return torch::tensor({-1.0, -1.0, 1.0, 1.0});
+    }
+    if(name == "hard_sigmoid"){
+        return torch::tensor({0.0, 0.0, 1.0, 1.0});
+    }
+    if(name == "relu"){
+        return torch::tensor({0.0, 0.0, 1.0});
     }
     return torch::tensor(1.0);
 }
