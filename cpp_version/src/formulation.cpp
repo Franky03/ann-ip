@@ -69,6 +69,8 @@ Formulation::Formulation(
             double hL = fromNode.lb_out[k];
             double hU = fromNode.ub_out[k];
 
+            std::cout << "(hL, hU) : " << "(" << hL << "," << hU << ")" << std::endl;
+
             model.addConstr(theta[{from, to}][k] >= wl * h[from][k] + w[{from, to}] * hL - wl * hL,
                         "McCormick_LB1_" + std::to_string(from) + "_" + std::to_string(to) + "_" + std::to_string(k));
             model.addConstr(theta[{from, to}][k] >= wu * h[from][k] + w[{from, to}] * hU - wu * hU,
@@ -161,8 +163,7 @@ void Formulation::generate_node_output_constraints(const Graph& graph, int j, in
 
     if(aggregation.name == "sum"){
 
-        torch::Tensor x_vals = get_activation_x_val(activation.name);
-        torch::Tensor y_vals = get_activation_y_val(activation.name);
+        auto [x_vals, y_vals] = get_activation_values(activation.name);
 
         int num_pieces = x_vals.size(0) - 1;
 

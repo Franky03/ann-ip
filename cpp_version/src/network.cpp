@@ -195,10 +195,11 @@ void compute_node_bounds(
         const auto& agg = nodeProps.aggregation.func;
 
         // calculate the input and output bounds for the target node
-        lb_in[target] = agg(torch::tensor(wxl), k).item<double>();
-        ub_in[target] = agg(torch::tensor(wxu), k).item<double>();
-        lb_out[target] = act(torch::tensor(lb_in[target])).item<double>();
-        ub_out[target] = act(torch::tensor(ub_in[target])).item<double>();
+        lb_in[target] = (double) agg(torch::tensor(wxl), k).item<double>();
+        ub_in[target] = (double) agg(torch::tensor(wxu), k).item<double>();
+        lb_out[target] = (double) act(torch::tensor(lb_in[target])).item<double>();
+        ub_out[target] = (double) act(torch::tensor(ub_in[target])).item<double>();
+
     }
 }
 
@@ -256,6 +257,7 @@ void LayeredNetwork::set_node_bounds(int n, const std::vector<int>& node_order){
         compute_node_bounds(*this, k, node_order, ub_in, lb_in, ub_out, lb_out);
 
         for (auto& [nodeId, nodeProps] : this->network.get_nodes()) {
+            std::cout << "Node " << nodeId << " - lb_out: " << lb_out[nodeId] << " - ub_out: " << ub_out[nodeId] << std::endl;
             nodeProps.ub_in[k] = ub_in[nodeId];
             nodeProps.lb_in[k] = lb_in[nodeId];
             nodeProps.ub_out[k] = ub_out[nodeId];

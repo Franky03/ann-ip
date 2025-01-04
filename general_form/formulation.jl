@@ -70,15 +70,7 @@ function build_model(f::Formulation, mg::MetaDiGraph, X::Matrix{Float64}, Y::Mat
 		for k in 1:n
 			h_U = get_prop(mg, i, :ub_out)[k]
 			h_L = get_prop(mg, i, :lb_out)[k]
-
-			if(a.src == 1 && a.dst == 5 && k == 1)
-				println("w_U: ", w_U)
-				println("w_L: ", w_L)
-				println("h_U: ", h_U)
-				println("h_L: ", h_L)
-				println("w[a]: ", get_prop(mg, a, :w))
-				exit(0)
-			end
+				
 
 			@constraint(model, theta[a,k] >= w_L * h[i,k] + w[a] * h_L - w_L * h_L)
 			@constraint(model, theta[a,k] >= w_U * h[i,k] + w[a] * h_U - w_U * h_U)

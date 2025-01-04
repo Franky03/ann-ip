@@ -4988,7 +4988,11 @@ CMakeFiles/ann-ip.dir/src/formulation.cpp.o: ../src/formulation.cpp \
   /home/kaiky/libtorch/include/torch/csrc/api/include/torch/sparse.h \
   /home/kaiky/libtorch/include/torch/csrc/api/include/torch/special.h \
   /home/kaiky/libtorch/include/torch/csrc/api/include/torch/version.h \
-  /home/kaiky/libtorch/include/torch/csrc/api/include/torch/xpu.h
+  /home/kaiky/libtorch/include/torch/csrc/api/include/torch/xpu.h \
+  /usr/include/c++/11/fstream \
+  /usr/include/x86_64-linux-gnu/c++/11/bits/basic_file.h \
+  /usr/include/x86_64-linux-gnu/c++/11/bits/c++io.h \
+  /usr/include/c++/11/bits/fstream.tcc
 
 CMakeFiles/ann-ip.dir/src/functions.cpp.o: ../src/functions.cpp \
   /usr/include/stdc-predef.h \
@@ -29928,6 +29932,10 @@ CMakeFiles/ann-ip.dir/src/std_nn.cpp.o: ../src/std_nn.cpp \
 
 ../src/graph.cpp:
 
+/usr/include/c++/11/bits/fstream.tcc:
+
+/usr/include/c++/11/fstream:
+
 /home/kaiky/libtorch/include/torch/csrc/api/include/torch/xpu.h:
 
 /home/kaiky/libtorch/include/torch/csrc/api/include/torch/version.h:
@@ -36940,6 +36948,8 @@ CMakeFiles/ann-ip.dir/src/std_nn.cpp.o: ../src/std_nn.cpp \
 
 /home/kaiky/libtorch/include/ATen/ops/_convert_indices_from_coo_to_csr.h:
 
+/usr/include/x86_64-linux-gnu/c++/11/bits/basic_file.h:
+
 /home/kaiky/libtorch/include/ATen/ops/adaptive_max_pool3d_backward.h:
 
 /home/kaiky/libtorch/include/ATen/ops/imag_native.h:
@@ -37229,6 +37239,8 @@ CMakeFiles/ann-ip.dir/src/std_nn.cpp.o: ../src/std_nn.cpp \
 /home/kaiky/libtorch/include/ATen/ops/_thnn_fused_gru_cell_native.h:
 
 /home/kaiky/libtorch/include/ATen/ops/_fake_quantize_learnable_per_tensor_affine_backward_ops.h:
+
+/usr/include/x86_64-linux-gnu/c++/11/bits/c++io.h:
 
 /home/kaiky/libtorch/include/ATen/ops/_nnpack_spatial_convolution_ops.h:
 

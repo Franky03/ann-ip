@@ -18,25 +18,25 @@ include("flux_network.jl")
 
 Random.seed!(4)
 
-# X = rand(60,1) 
-# # X = [-1.0, 0.0, 1.0]
-# X = reshape(X, :, 1)
-# min_X = minimum(X)
-# max_X = maximum(X)
-# X = 2 * (X .- min_X) ./ (max_X - min_X) .- 1
+X = rand(5,1) 
+# X = [-1.0, 0.0, 1.0]
+X = reshape(X, :, 1)
+min_X = minimum(X)
+max_X = maximum(X)
+X = 2 * (X .- min_X) ./ (max_X - min_X) .- 1
 
-# n, p = size(X)
+n, p = size(X)
 
-# Y = X[:, 1] .* sin.(6 * X[:, 1]) .- 0.25 .+ 0.5 * rand(n,1)
-# # Y = rand(n,1)
-# # Y = [-1.0, 0.5, -1.0]
-# Y = reshape(Y, :, 1)
-# min_Y = minimum(Y)
-# max_Y = maximum(Y)
-# Y = 2 * (Y .- min_Y) ./ (max_Y - min_Y) .- 1
+Y = X[:, 1] .* sin.(6 * X[:, 1]) .- 0.25 .+ 0.5 * rand(n,1)
+# Y = rand(n,1)
+# Y = [-1.0, 0.5, -1.0]
+Y = reshape(Y, :, 1)
+min_Y = minimum(Y)
+max_Y = maximum(Y)
+Y = 2 * (Y .- min_Y) ./ (max_Y - min_Y) .- 1
 
 
-# n, q = size(Y)
+n, q = size(Y)
 
 function read_data_vendas()
 	file_path = "data.csv"
@@ -98,11 +98,11 @@ function split_data(X, Y, train_ratio::Float64 = 0.8; normalize=true)
 end
 
 println("Reading data...")
-X, Y = read_data_vendas()
-X_train, Y_train, X_test, Y_test = split_data(X, Y, normalize=false)
+#X, Y = read_data_vendas()
+#X_train, Y_train, X_test, Y_test = split_data(X, Y, normalize=false)
 
-n, p = size(X_train)
-n, q = size(Y_train)
+n, p = size(X)
+n, q = size(Y)
 
 @show n, p, q
 
@@ -123,12 +123,12 @@ function run()
 		else
 			model = create_flux_model(layer_size, [:relu, :relu, :identity], weight_matrices, bias_vectors)
 		end
-		model = train_model(X_train', Y_train', model, 50000, 0.01)
+		model = train_model(X', Y', model, 50000, 0.01)
 
-		Y_pred = model(X_test')
+		Y_pred = model(X')
 		Y_pred = Y_pred'
 
-		plot(1:length(Y_test), Y_test, label="Y Real", color=:blue, lw=2)
+		plot(1:length(Y), Y, label="Y Real", color=:blue, lw=2)
     	plot!(1:length(Y_pred), Y_pred, label="Y Prev", color=:red, lw=2)
 		
 		# Salva o gráfico atual
@@ -162,14 +162,14 @@ function run()
 		# 	push!(w_vec, w_val)
 		# end
 
-		setup_network_inputs(mg, X_test)
-		X_test_rows, = size(X_test)
+		setup_network_inputs(mg, X)
+		X_test_rows, = size(X)
 
 		for k in 1:X_test_rows
-			Y_pred[k, :] = compute_network_output(mg, X_test, k, node_order, q)
+			Y_pred[k, :] = compute_network_output(mg, X, k, node_order, q)
 		end
     
-    plot(1:length(Y_test), Y_test, label="Total Real", color=:blue, lw=2)  # Inicia um novo gráfico
+    plot(1:length(Y), Y, label="Total Real", color=:blue, lw=2)  # Inicia um novo gráfico
     plot!(1:length(Y_pred), Y_pred, label="Total Previsto", color=:red, lw=2)  # Adiciona uma linha ao gráfico
     savefig("../plots/output_mip" * string(iteration) * ".png")  # Salva a figura
 
