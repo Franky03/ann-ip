@@ -69,7 +69,7 @@ Formulation::Formulation(
             double hL = fromNode.lb_out[k];
             double hU = fromNode.ub_out[k];
 
-            std::cout << "(hL, hU) : " << "(" << hL << "," << hU << ")" << std::endl;
+            //std::cout << "(hL, hU) : " << "(" << hL << "," << hU << ")" << std::endl;
 
             model.addConstr(theta[{from, to}][k] >= wl * h[from][k] + w[{from, to}] * hL - wl * hL,
                         "McCormick_LB1_" + std::to_string(from) + "_" + std::to_string(to) + "_" + std::to_string(k));
@@ -235,6 +235,11 @@ void Formulation::generate_node_output_constraints(const Graph& graph, int j, in
 }
 
 std::unordered_map<std::pair<int, int>, double, pair_hash> Formulation::optimize_(){
+    std::cout << "Start values of w:  " << std::endl;
+    for(const auto& [edge, var] : w){
+        std::cout << "w_" << edge.first << "_" << edge.second << " = " << var.get(GRB_DoubleAttr_Start) << std::endl;
+    }
+
     model.optimize();
 
     if (model.get(GRB_IntAttr_Status) == GRB_TIME_LIMIT) {

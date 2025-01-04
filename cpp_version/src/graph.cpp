@@ -67,6 +67,24 @@ const NodeProperties& Graph::get_node(int id) const {
     return nodes.at(id);
 }
 
+std::vector<int> Graph::get_in_neighbors(int id) const {
+    std::vector<int> in_neighbors;
+    for (const auto& edge : edges) {
+        if (edge.to == id) {
+            in_neighbors.push_back(edge.from);
+        }
+    }
+    return in_neighbors;
+}
+
+double Graph::get_edge_weight(int from, int to) const {
+    auto it = find_edge(from, to);
+    if (it == edges.end()) {
+        throw std::invalid_argument("Edge does not exist");
+    }
+    return it->properties.weight;
+}
+
 std::vector<SimpleEdge>::iterator Graph::find_edge(int from, int to) {
     return std::find_if(edges.begin(), edges.end(), [from, to](const SimpleEdge& edge) {
         return edge.from == from && edge.to == to;

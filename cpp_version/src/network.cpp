@@ -217,12 +217,9 @@ std::vector<double> compute_network_output(
         std::vector<double> wx;
 
         // calculate the weighted inputs for the target node
-        for (const auto& edge : graph.get_edges()) {
-            if (edge.to == target) {
-                int source = edge.from;
-                double w = edge.properties.weight;
-                wx.push_back(w * node_output[source]);
-            }
+        for (const auto& source : graph.get_in_neighbors(target)) {
+            double w = graph.get_edge_weight(source, target);
+            wx.push_back(w * node_output[source]);
         }
 
         // get the activation and aggregation functions for the target node
@@ -257,7 +254,7 @@ void LayeredNetwork::set_node_bounds(int n, const std::vector<int>& node_order){
         compute_node_bounds(*this, k, node_order, ub_in, lb_in, ub_out, lb_out);
 
         for (auto& [nodeId, nodeProps] : this->network.get_nodes()) {
-            std::cout << "Node " << nodeId << " - lb_out: " << lb_out[nodeId] << " - ub_out: " << ub_out[nodeId] << std::endl;
+            //std::cout << "Node " << nodeId << " - lb_out: " << lb_out[nodeId] << " - ub_out: " << ub_out[nodeId] << std::endl;
             nodeProps.ub_in[k] = ub_in[nodeId];
             nodeProps.lb_in[k] = lb_in[nodeId];
             nodeProps.ub_out[k] = ub_out[nodeId];

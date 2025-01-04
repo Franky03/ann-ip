@@ -4,7 +4,7 @@
 #include <chrono>
 
 std::pair<torch::Tensor, torch::Tensor> generate_mock_data(int n_samples, int input_dim, int output_dim) {
-    torch::manual_seed(42);
+    torch::manual_seed(12);
     // create X with random values between 0 and 2*pi
     auto X = torch::rand({n_samples, input_dim}) * (2 * M_PI);
     auto Y = torch::sin(X).slice(1, 0, output_dim); // Y = sin(X)
@@ -87,6 +87,8 @@ int main(int argc, char* argv[]) {
     auto start = std::chrono::high_resolution_clock::now();
 
     LayeredNetwork network = LayeredNetwork(layer_sizes, act_funcs, aggg_funcs, weights);
+
+    //printGraph(network.get_graph());
 
     auto end = std::chrono::high_resolution_clock::now();
     std::chrono::duration<double> elapsed = end - start;
