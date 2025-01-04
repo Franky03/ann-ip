@@ -68,21 +68,21 @@ int main(int argc, char* argv[]) {
     int input_dim = 1;
     int output_dim = 1;
 
+    std::vector<std::string> act_funcs = {"identity", "relu", "relu", "identity"};
+    std::vector<std::string> aggg_funcs = {"sum", "sum", "sum", "sum"};
+
     std::vector<int> layer_sizes = {input_dim, 4, 4, output_dim};
     auto [X, Y] = generate_mock_data(n_samples, input_dim, output_dim);
 
     // TORCH MODEL
 
-    StdNeuralNetwork model(layer_sizes, {"relu", "relu", "relu"});
+    StdNeuralNetwork model(layer_sizes, {act_funcs.begin() + 1, act_funcs.end()});
      
     model.train_model(X, Y, 1000, 0.001, true);
 
     std::unordered_map<std::pair<int, int>, double, pair_hash> weights = model.extract_weights(layer_sizes);
 
     // GRAPH MODEL
-
-    std::vector<std::string> act_funcs = {"identity", "relu", "relu", "identity"};
-    std::vector<std::string> aggg_funcs = {"sum", "sum", "sum", "sum"};
 
     auto start = std::chrono::high_resolution_clock::now();
 

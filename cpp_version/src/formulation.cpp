@@ -23,12 +23,10 @@ Formulation::Formulation(
     // create variables
     z = new GRBVar*[q];
     for(int d = 0; d < q; ++d){
-        for(int d = 0; d < q; ++d){
         z[d] = new GRBVar[n];
-        for (int k = 0; k < n; ++k) {
+        for(int k = 0; k < n; ++k){
             z[d][k] = model.addVar(-GRB_INFINITY, GRB_INFINITY, 0.0, GRB_CONTINUOUS, "z_" + std::to_string(d) + "_" + std::to_string(k));
         }
-    }
     }
 
     for(const auto& [i, node]: graph.get_nodes()){
@@ -44,7 +42,7 @@ Formulation::Formulation(
 
         double wl = edge.properties.wl;
         double wu = edge.properties.wu;
-
+        //std::cout << "Edge: " << from << " -> " << to << " - Weight: " << edge.properties.weight << std::endl;
         w[{from, to}] = model.addVar(wl, wu, 0.0, GRB_CONTINUOUS, "w_" + std::to_string(from) + "_" + std::to_string(to));
         w[{from, to}].set(GRB_DoubleAttr_Start, edge.properties.weight);
 
@@ -235,10 +233,10 @@ void Formulation::generate_node_output_constraints(const Graph& graph, int j, in
 }
 
 std::unordered_map<std::pair<int, int>, double, pair_hash> Formulation::optimize_(){
-    std::cout << "Start values of w:  " << std::endl;
-    for(const auto& [edge, var] : w){
-        std::cout << "w_" << edge.first << "_" << edge.second << " = " << var.get(GRB_DoubleAttr_Start) << std::endl;
-    }
+    //std::cout << "Start values of w:  " << std::endl;
+    //for(const auto& [edge, var] : w){
+    //    std::cout << "w_" << edge.first << "_" << edge.second << " = " << var.get(GRB_DoubleAttr_Start) << std::endl;
+    //}
 
     model.optimize();
 
