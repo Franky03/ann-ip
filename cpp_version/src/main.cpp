@@ -126,7 +126,7 @@ int main(int argc, char* argv[]) {
     network.setup_network_inputs(X);
     std::vector<int> node_order = get_node_order(layer_sizes);
     network.set_node_bounds(n_samples, node_order);
-    printGraph(network.get_graph());
+    //printGraph(network.get_graph());
 
     std::vector<std::vector<double>> outputs;
     for(int k = 0; k < n_samples; ++k){
@@ -140,20 +140,20 @@ int main(int argc, char* argv[]) {
 
     // GUROBI FORMULATION
 
-    //Formulation formulation(network, X, Y, node_order);
-    //weights = formulation.optimize_();
+    Formulation formulation(network, X, Y, node_order);
+    weights = formulation.optimize_();
 
-    //network.set_network_weights(weights);
+    network.set_network_weights(weights);
     
-    //outputs.clear();
-    //for(int k = 0; k < n_samples; ++k){
-    //    outputs.push_back(compute_network_output(network, k, node_order, output_dim));
-    //}
+    outputs.clear();
+    for(int k = 0; k < n_samples; ++k){
+       outputs.push_back(compute_network_output(network, k, node_order, output_dim));
+    }
 
-    //outputs_tensor = vector_to_tensor(outputs);
-    //mae = torch::mean(torch::abs(outputs_tensor - Y));
+    outputs_tensor = vector_to_tensor(outputs);
+    mae = torch::mean(torch::abs(outputs_tensor - Y));
 
-    //std::cout << "MAE AFTER GUROBI: " << mae.item<double>() << std::endl;
+    std::cout << "MAE AFTER GUROBI: " << mae.item<double>() << std::endl;
 
     return 0;
 }

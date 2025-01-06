@@ -45,10 +45,10 @@ Formulation::Formulation(
         //std::cout << "Edge: " << from << " -> " << to << " - Weight: " << edge.properties.weight << std::endl;
         w[{from, to}] = model.addVar(wl, wu, 0.0, GRB_CONTINUOUS, "w_" + std::to_string(from) + "_" + std::to_string(to));
         w[{from, to}].set(GRB_DoubleAttr_Start, edge.properties.weight);
-
+        
         theta[{from, to}] = std::vector<GRBVar>(n);
         for(int k = 0; k < n; ++k){
-            theta[{from, to}][k] = model.addVar(0.0, GRB_INFINITY, 0.0, GRB_CONTINUOUS, "theta_" + std::to_string(from) + "_" + std::to_string(to) + "_" + std::to_string(k));
+            theta[{from, to}][k] = model.addVar(-GRB_INFINITY, GRB_INFINITY, 0.0, GRB_CONTINUOUS, "theta_" + std::to_string(from) + "_" + std::to_string(to) + "_" + std::to_string(k));
         }
     }  
 
@@ -146,10 +146,8 @@ void Formulation::generate_node_output_constraints(const Graph& graph, int j, in
     if(aggregation.name == "sum" && activation.name == "identity"){
         GRBLinExpr expr = 0.0;
 
-        for(const auto& edge : graph.get_edges()){
-            if(edge.to == j){
-                expr += theta[{edge.from, j}][k];
-            }
+        for(const int& i: graph.get_in_neighbors(j)){
+            expr += (1.0) * theta[{i, j}][k];
         }
         
         model.addConstr(h[j][k] == expr, "sum_identity_" + std::to_string(j) + "_" + std::to_string(k));
@@ -169,8 +167,8 @@ void Formulation::generate_node_output_constraints(const Graph& graph, int j, in
         NodeProperties node = graph.get_node(j);
         x_vals[0] = node.lb_in[k];
         x_vals[num_pieces] = node.ub_in[k];
-        y_vals[0] = node.lb_in[k];
-        y_vals[num_pieces] = node.ub_in[k];
+        y_vals[0] = activation.func(torch::tensor(node.lb_in[k])).item<double>();
+        y_vals[num_pieces] = activation.func(torch::tensor(node.ub_in[k])).item<double>();
 
         // convex comb. coefficients
         std::vector<GRBVar> conv_coeff(num_pieces + 1);
