@@ -6,24 +6,35 @@
 
 std::pair<torch::Tensor, torch::Tensor> generate_mock_data(int n_samples, int input_dim, int output_dim) {
     torch::manual_seed(4);
-    const std::string file_path = "../instances/mock";
-    std::ifstream file(file_path);
-    if (!file.is_open()) {
-        throw std::runtime_error("Erro ao abrir o arquivo: " + file_path);
-    }
-    std::vector<float> values;
-    float value;
-    while (file >> value) {
-        values.push_back(value);
-    }
-    file.close();
+    
+    // const std::string file_path = "../instances/mock";
+    // std::ifstream file(file_path);
+    // if (!file.is_open()) {
+    //     throw std::runtime_error("Erro ao abrir o arquivo: " + file_path);
+    // }
+    // std::vector<float> values;
+    // float value;
+    // while (file >> value) {
+    //     values.push_back(value);
+    // }
+    // file.close();
 
-    auto options = torch::TensorOptions().dtype(torch::kFloat32);
-    torch::Tensor X = torch::from_blob(values.data(), {static_cast<int>(values.size()), 1}, options).clone();
+    // auto options = torch::TensorOptions().dtype(torch::kFloat32);
+    // torch::Tensor X = torch::from_blob(values.data(), {static_cast<int>(values.size()), 1}, options).clone();
     
+    torch::Tensor X = torch::randn({n_samples, input_dim});
+
+    // normalize X
+    X = 2 * (X - X.min()) / (X.max() - X.min()) - 1;
+    int n = X.size(0);
+
+    //Y = X[:, 1] .* sin.(6 * X[:, 1]) .- 0.25 .+ 0.5 * rand(n,1)  
+
     std::cout << "X: " << X << std::endl;
-    auto Y = torch::sin(X).slice(1, 0, output_dim); // Y = sin(X)
-    
+    auto Y = X.slice(1, 0, 1) * torch::sin(6 * X.slice(1, 0, 1)) - 0.25 + 0.5 * torch::rand({n, 1});
+    Y = 2 * (Y - Y.min()) / (Y.max() - Y.min()) - 1;
+    std::cout << "Y: " << Y << std::endl;
+
     return {X, Y};
 }
 
