@@ -2,11 +2,26 @@
 #include "formulation.h"
 #include "network.h"
 #include <chrono>
+#include <fstream>
 
 std::pair<torch::Tensor, torch::Tensor> generate_mock_data(int n_samples, int input_dim, int output_dim) {
-    torch::manual_seed(12);
-    // create X with random values between 0 and 2*pi
-    auto X = torch::rand({n_samples, input_dim}) * (2 * M_PI);
+    torch::manual_seed(4);
+    const std::string file_path = "../instances/mock";
+    std::ifstream file(file_path);
+    if (!file.is_open()) {
+        throw std::runtime_error("Erro ao abrir o arquivo: " + file_path);
+    }
+    std::vector<float> values;
+    float value;
+    while (file >> value) {
+        values.push_back(value);
+    }
+    file.close();
+
+    auto options = torch::TensorOptions().dtype(torch::kFloat32);
+    torch::Tensor X = torch::from_blob(values.data(), {static_cast<int>(values.size()), 1}, options).clone();
+    
+    std::cout << "X: " << X << std::endl;
     auto Y = torch::sin(X).slice(1, 0, output_dim); // Y = sin(X)
     
     return {X, Y};
@@ -75,10 +90,14 @@ int main(int argc, char* argv[]) {
     auto [X, Y] = generate_mock_data(n_samples, input_dim, output_dim);
 
     // TORCH MODEL
-
+    auto start_torch = std::chrono::high_resolution_clock::now();
     StdNeuralNetwork model(layer_sizes, {act_funcs.begin() + 1, act_funcs.end()});
-     
-    model.train_model(X, Y, 1000, 0.001, true);
+    
+    model.train_model(X, Y, 10000, 0.001, false);
+    auto end_torch = std::chrono::high_resolution_clock::now();
+    std::chrono::duration<double> elapsed_torch = end_torch - start_torch;
+
+    std::cout << "Torch model trained in (s): " << elapsed_torch.count() << std::endl;
 
     std::unordered_map<std::pair<int, int>, double, pair_hash> weights = model.extract_weights(layer_sizes);
 
@@ -88,8 +107,6 @@ int main(int argc, char* argv[]) {
 
     LayeredNetwork network = LayeredNetwork(layer_sizes, act_funcs, aggg_funcs, weights);
 
-    //printGraph(network.get_graph());
-
     auto end = std::chrono::high_resolution_clock::now();
     std::chrono::duration<double> elapsed = end - start;
 
@@ -98,6 +115,7 @@ int main(int argc, char* argv[]) {
     network.setup_network_inputs(X);
     std::vector<int> node_order = get_node_order(layer_sizes);
     network.set_node_bounds(n_samples, node_order);
+    printGraph(network.get_graph());
 
     std::vector<std::vector<double>> outputs;
     for(int k = 0; k < n_samples; ++k){
@@ -111,20 +129,20 @@ int main(int argc, char* argv[]) {
 
     // GUROBI FORMULATION
 
-    Formulation formulation(network, X, Y, node_order);
-    weights = formulation.optimize_();
+    //Formulation formulation(network, X, Y, node_order);
+    //weights = formulation.optimize_();
 
-    network.set_network_weights(weights);
+    //network.set_network_weights(weights);
     
-    outputs.clear();
-    for(int k = 0; k < n_samples; ++k){
-        outputs.push_back(compute_network_output(network, k, node_order, output_dim));
-    }
+    //outputs.clear();
+    //for(int k = 0; k < n_samples; ++k){
+    //    outputs.push_back(compute_network_output(network, k, node_order, output_dim));
+    //}
 
-    outputs_tensor = vector_to_tensor(outputs);
-    mae = torch::mean(torch::abs(outputs_tensor - Y));
+    //outputs_tensor = vector_to_tensor(outputs);
+    //mae = torch::mean(torch::abs(outputs_tensor - Y));
 
-    std::cout << "MAE AFTER GUROBI: " << mae.item<double>() << std::endl;
+    //std::cout << "MAE AFTER GUROBI: " << mae.item<double>() << std::endl;
 
     return 0;
 }

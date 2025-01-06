@@ -1,5 +1,31 @@
 #include "std_nn.h" 
 
+std::function<torch::Tensor(const torch::Tensor&)> get_activation_function_torch(const std::string& name) {
+    static const std::unordered_map<std::string, std::function<torch::Tensor(const torch::Tensor&)>> activation_map = {
+        {"sigmoid", torch::sigmoid},
+        {"identity", identity},
+        {"tanh", torch::tanh},
+        {"relu", torch::relu},
+        {"hard_tanh", [](torch::Tensor x) { return torch::clamp(x, -1.0, 1.0); }},
+        {"hard_sigmoid", [](torch::Tensor x) { 
+            return torch::clamp((x + 1.0) / 2.0, 0.0, 1.0); 
+        }}
+    };
+
+    auto it = activation_map.find(name);
+    if (it != activation_map.end()) {
+        return it->second;
+    }
+
+    std::string error_message = "Activation function '" + name + "' not found. Available functions are: ";
+    for (const auto& pair : activation_map) {
+        error_message += pair.first + ", ";
+    }
+    error_message.pop_back(); 
+    error_message.pop_back(); 
+    throw std::invalid_argument(error_message);
+}
+
 StdNeuralNetwork::StdNeuralNetwork(const std::vector<int>& layer_sizes, 
                        const std::vector<std::string>& act_funcs) {
   // map activation functions to your implementations
@@ -13,7 +39,7 @@ StdNeuralNetwork::StdNeuralNetwork(const std::vector<int>& layer_sizes,
       
       // activation function
 
-      activations.push_back(get_activation_function(act_funcs[i]));
+      activations.push_back(get_activation_function_torch(act_funcs[i]));
     }
   
   std::cout << "Model created." << std::endl;
@@ -29,6 +55,14 @@ torch::Tensor StdNeuralNetwork::forward(torch::Tensor x)
 }
 
 void StdNeuralNetwork::train_model(torch::Tensor X, torch::Tensor Y, int epochs, double lr, bool print_loss) {
+
+    bool use_cuda = torch::cuda::is_available();
+    if (use_cuda) {
+        X = X.to(torch::kCUDA);
+        Y = Y.to(torch::kCUDA);
+        this->to(torch::kCUDA);
+    }
+
     // define loss as mae
     auto loss_fn = [](torch::Tensor y_pred, torch::Tensor y_true) {
         return torch::mean(torch::abs(y_pred - y_true)); // mean absolute error
@@ -44,17 +78,16 @@ void StdNeuralNetwork::train_model(torch::Tensor X, torch::Tensor Y, int epochs,
     std::cout << "Training..." << std::endl;
     
     for(int epoch = 1; epoch <= epochs; ++epoch){
+        optimizer.zero_grad(); // clear gradients
         // forward pass
         torch::Tensor predictions = this->forward(X);
         torch::Tensor loss = loss_fn(predictions, Y);
         
-        // zero gradients
-        optimizer.zero_grad();
         loss.backward(); // backward pass
         optimizer.step(); // update weights
-        
+
         if(print_loss && epoch % 100 == 0){
-          std::cout << "Epoch: " << epoch << ", Loss: " << loss.item<double>() << std::endl;
+          std::cout << "Epoch [" << epoch << "/" << epochs << "], Loss: " << loss.item<float>() << std::endl;
         }
     }
 

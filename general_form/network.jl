@@ -53,7 +53,17 @@ function compute_node_bounds(mg::MetaDiGraph, X::Matrix{Float64}, k::Int64, node
 		lb_out[target] = act(lb_in[target])
 		ub_out[target] = act(ub_in[target])
 
-		println("Node ", target, " - lb_out: ", lb_out[target], " - ub_out: ", ub_out[target])
+		# if(target == 5)
+		# 	println("target: ", target)
+		# 	println("  wxl: ", wxl)
+		# 	println("  wxu: ", wxu)
+		# 	println("  lb_in: ", lb_in[target])
+		# 	println("  ub_in: ", ub_in[target])
+		# 	println("  lb_out: ", lb_out[target])
+		# 	println("  ub_out: ", ub_out[target])
+		# 	exit(0);
+		# end
+
 	end
 
 	return ub_in, lb_in, ub_out, lb_out

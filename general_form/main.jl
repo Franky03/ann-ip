@@ -18,22 +18,26 @@ include("flux_network.jl")
 
 Random.seed!(4)
 
-X = rand(5,1) 
+file_path = "../cpp_version/instances/mock"
+values = readlines(file_path) |> x -> parse.(Float64, x)
+
+X = reshape(values, :, 1) 
 # X = [-1.0, 0.0, 1.0]
-X = reshape(X, :, 1)
-min_X = minimum(X)
-max_X = maximum(X)
-X = 2 * (X .- min_X) ./ (max_X - min_X) .- 1
+#X = reshape(X, :, 1)
+#min_X = minimum(X)
+#max_X = maximum(X)
+#X = 2 * (X .- min_X) ./ (max_X - min_X) .- 1
+println("X: ", X)
 
 n, p = size(X)
 
-Y = X[:, 1] .* sin.(6 * X[:, 1]) .- 0.25 .+ 0.5 * rand(n,1)
+Y = sin.(X[:, 1])
 # Y = rand(n,1)
 # Y = [-1.0, 0.5, -1.0]
 Y = reshape(Y, :, 1)
-min_Y = minimum(Y)
-max_Y = maximum(Y)
-Y = 2 * (Y .- min_Y) ./ (max_Y - min_Y) .- 1
+#min_Y = minimum(Y)
+#max_Y = maximum(Y)
+#Y = 2 * (Y .- min_Y) ./ (max_Y - min_Y) .- 1
 
 
 n, q = size(Y)
@@ -106,6 +110,28 @@ n, q = size(Y)
 
 @show n, p, q
 
+function printGraph(mg)
+	for v in vertices(mg)
+		println("Vertex: ", v)
+		println(" acti: ", get_prop(mg, v, :act))
+		println(" aggr: ", get_prop(mg, v, :agg))
+		println("  in: ", inneighbors(mg, v))
+		println("  out: ", outneighbors(mg, v))
+		println(" ub_in: ", get_prop(mg, v, :ub_in))
+		println(" lb_in: ", get_prop(mg, v, :lb_in))
+		println(" ub_out: ", get_prop(mg, v, :ub_out))
+		println(" lb_out: ", get_prop(mg, v, :lb_out))
+	end
+	for e in edges(mg)
+		println("Edge: ", e)
+		println("  src: ", src(e))
+		println("  dst: ", dst(e))
+		println("  w: ", get_prop(mg, e, :w))
+		println("  wl: ", get_prop(mg, e, :wl))
+		println("  wu: ", get_prop(mg, e, :wu))
+	end
+end
+
 function run()
 	w_vals = Dict()
 	weight_matrices = Vector{Matrix{Float64}}([])
@@ -123,7 +149,10 @@ function run()
 		else
 			model = create_flux_model(layer_size, [:relu, :relu, :identity], weight_matrices, bias_vectors)
 		end
-		model = train_model(X', Y', model, 50000, 0.01)
+		println("Starting training")
+		start = time()
+		model = train_model(X', Y', model, 50000, 0.001)
+		println("Training time (seconds): ", time() - start)
 
 		Y_pred = model(X')
 		Y_pred = Y_pred'
@@ -149,6 +178,10 @@ function run()
 		println("node_order: ", node_order.-1)
 		initialize_node_bounds(mg, n)
 		set_node_bounds(mg, X, n, node_order)
+
+		printGraph(mg)
+
+		exit(0)
 
 		f = Formulation(mg, X, Y, n)
 		w_vals = build_model(f,mg,X,Y,n)

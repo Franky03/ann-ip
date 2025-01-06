@@ -105,6 +105,26 @@ void printGraph(const Graph& graph) {
         const NodeProperties& props = nodePair.second;
         std::cout << "  Activation: " << props.activation.name << "\n";
         std::cout << "  Agreggation: " << props.aggregation.name << "\n";
+        std::cout << "  Upper bounds: ";
+        for (double ub : props.ub_out) {
+            std::cout << ub << " ";
+        }
+        std::cout << "\n";
+        std::cout << "  Lower bounds: ";
+        for (double lb : props.lb_out) {
+            std::cout << lb << " ";
+        }
+        std::cout << "\n";
+        std::cout << "  Upper inputs: ";
+        for (double ub : props.ub_in) {
+            std::cout << ub << " ";
+        }
+        std::cout << "\n";
+        std::cout << "  Lower inputs: ";
+        for (double lb : props.lb_in) {
+            std::cout << lb << " ";
+        }
+        std::cout << "\n";
     }
     
     std::cout << "\nEdges:\n";

@@ -29,10 +29,10 @@ torch::Tensor hard_tanh(torch::Tensor x);
 torch::Tensor hard_sigmoid(torch::Tensor x);
 torch::Tensor relu(torch::Tensor x);
 
-torch::Tensor eval_within_piece(const torch::Tensor& x, const torch::Tensor& x_vals, const torch::Tensor& y_vals, const torch::Tensor& pos);
-torch::Tensor piecewise_activation(const torch::Tensor& x, const std::string& name);
+double eval_within_piece(double x, int pos, std::vector<double> x_vals, std::vector<double> y_vals);
+torch::Tensor piecewise_activation(double x, const std::string& name);
 
-std::pair<torch::Tensor, torch::Tensor> get_activation_values(const std::string& name);
+std::pair<std::vector<double>, std::vector<double>> get_activation_values(const std::string& name);
 std::function<torch::Tensor(torch::Tensor)> get_activation_function(const std::string& name);
 std::string get_activation_name(int id);
 int get_activation_id(const std::string& name);

@@ -173,11 +173,11 @@ void compute_node_bounds(
     ub_out.resize(nodes.size(), 0.0);
     lb_out.resize(nodes.size(), 0.0);
 
-    for(int target: node_order){
+    for (int target : node_order) {
         std::vector<double> wxl, wxu;
 
-        for(const auto & edge: graph.get_edges()){
-            if(edge.to == target){
+        for (const auto& edge : graph.get_edges()) {
+            if (edge.to == target) {
                 int source = edge.from;
                 double wu = edge.properties.wu;
                 double wl = edge.properties.wl;
@@ -189,16 +189,22 @@ void compute_node_bounds(
             }
         }
 
-        // get the activation and aggregation functions for the target node
+
         const auto& nodeProps = nodes.at(target);
         const auto& act = nodeProps.activation.func;
         const auto& agg = nodeProps.aggregation.func;
 
-        // calculate the input and output bounds for the target node
-        lb_in[target] = (double) agg(torch::tensor(wxl), k).item<double>();
-        ub_in[target] = (double) agg(torch::tensor(wxu), k).item<double>();
-        lb_out[target] = (double) act(torch::tensor(lb_in[target])).item<double>();
-        ub_out[target] = (double) act(torch::tensor(ub_in[target])).item<double>();
+        auto lb_in_tensor = torch::tensor(wxl);
+        auto ub_in_tensor = torch::tensor(wxu);
+
+        double lb_in_val = agg(lb_in_tensor, k).item<double>();
+        double ub_in_val = agg(ub_in_tensor, k).item<double>();
+
+        lb_in[target] = lb_in_val;
+        ub_in[target] = ub_in_val;
+
+        lb_out[target] = act(torch::tensor(lb_in_val)).item<double>();
+        ub_out[target] = act(torch::tensor(ub_in_val)).item<double>();
 
     }
 }

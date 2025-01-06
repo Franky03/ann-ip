@@ -11,20 +11,22 @@ std::unordered_map<std::string, ActivationType> activation_map = {
     {"relu", Relu}
 };
 
-torch::Tensor eval_within_piece(const torch::Tensor& x, const torch::Tensor& x_vals, const torch::Tensor& y_vals, const torch::Tensor& pos) {
-    auto x_low = x_vals.index({pos});
-    auto x_high = x_vals.index({pos + 1});
-    auto y_low = y_vals.index({pos});
-    auto y_high = y_vals.index({pos + 1});
-
-    return (x - x_low) / (x_high - x_low) * (y_high - y_low) + y_low;
+double eval_within_piece(double x, int pos, std::vector<double> x_vals, std::vector<double> y_vals) {
+    return (x - x_vals[pos]) / (x_vals[pos + 1] - x_vals[pos]) *
+               (y_vals[pos + 1] - y_vals[pos]) + y_vals[pos];
 }
 
-torch::Tensor piecewise_activation(const torch::Tensor& x, const std::string& name) {
+torch::Tensor piecewise_activation(double x, const std::string& name) {
     auto [x_vals, y_vals] = get_activation_values(name);
-    auto pos = torch::searchsorted(x_vals, x, /*out_int32=*/true) - 1;
-    pos = torch::clamp(pos, 0, x_vals.size(0) - 2);
-    return eval_within_piece(x, x_vals, y_vals, pos);
+    
+    auto it = std::lower_bound(x_vals.begin(), x_vals.end(), x);
+    int pos = std::distance(x_vals.begin(), it);
+
+    pos = std::min(pos, static_cast<int>(x_vals.size() - 1));
+    pos = std::max(pos - 1, 0);
+
+    double result = eval_within_piece(x, pos, x_vals, y_vals);
+    return torch::tensor(result);
 }
 
 torch::Tensor identity(torch::Tensor x) {
@@ -32,19 +34,22 @@ torch::Tensor identity(torch::Tensor x) {
 }
 
 torch::Tensor hard_tanh(torch::Tensor x) {
-    return piecewise_activation(x, "hard_tanh");
+    double x_val = x.numel() == 1 ? x.item<double>() : throw std::invalid_argument("Input tensor must be scalar.");
+    return piecewise_activation(x_val, "hard_tanh");
 }
 
 torch::Tensor hard_sigmoid(torch::Tensor x) {
-    return piecewise_activation(x, "hard_sigmoid");
+    double x_val = x.numel() == 1 ? x.item<double>() : throw std::invalid_argument("Input tensor must be scalar.");
+    return piecewise_activation(x_val, "hard_sigmoid");
 }
 
 torch::Tensor relu(torch::Tensor x) {
-    return piecewise_activation(x, "relu");
+    double x_val = x.numel() == 1 ? x.item<double>() : throw std::invalid_argument("Input tensor must be scalar.");
+    return piecewise_activation(x_val, "relu");
 }
 
 // activation functions
-std::pair<torch::Tensor, torch::Tensor> get_activation_values(const std::string& name) {
+std::pair<std::vector<double>, std::vector<double>> get_activation_values(const std::string& name) {
     static const std::unordered_map<std::string, std::pair<std::vector<double>, std::vector<double>>> activation_map = {
         {"hard_tanh", {{-2.0, -1.0, 1.0, 2.0}, {-1.0, -1.0, 1.0, 1.0}}},
         {"hard_sigmoid", {{-1.0, -0.5, 0.5, 1.0}, {0.0, 0.0, 1.0, 1.0}}},
@@ -53,7 +58,7 @@ std::pair<torch::Tensor, torch::Tensor> get_activation_values(const std::string&
 
     if (activation_map.count(name)) {
         auto [x_vals, y_vals] = activation_map.at(name);
-        return {torch::tensor(x_vals), torch::tensor(y_vals)};
+        return {x_vals, y_vals};
     }
 
     throw std::invalid_argument("Unknown activation function: " + name);
@@ -86,10 +91,12 @@ torch::Tensor bias_aggregation(const torch::Tensor& wx, int k) {
 }
 
 torch::Tensor max_aggregation(const torch::Tensor& wx, int k) {
+    if (wx.numel() < 1) throw std::invalid_argument("Aggregation requires at least one value.");
     return torch::max(wx);
 }
 
 torch::Tensor sum_aggregation(const torch::Tensor& wx, int k) {
+    if (wx.numel() < 1) throw std::invalid_argument("Aggregation requires at least one value.");
     return torch::sum(wx);
 }
 

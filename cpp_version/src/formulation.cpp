@@ -163,7 +163,7 @@ void Formulation::generate_node_output_constraints(const Graph& graph, int j, in
 
         auto [x_vals, y_vals] = get_activation_values(activation.name);
 
-        int num_pieces = x_vals.size(0) - 1;
+        int num_pieces = x_vals.size() - 1;
 
         // replacing domain with [-M, M] (and codomain accordingly)
         NodeProperties node = graph.get_node(j);
@@ -201,7 +201,7 @@ void Formulation::generate_node_output_constraints(const Graph& graph, int j, in
         // input as a convex combination of points
         GRBLinExpr input_combination = 0;
         for(int seg = 0; seg <= num_pieces; seg++){
-            input_combination += (conv_coeff[seg] * x_vals[seg].item<double>());
+            input_combination += (conv_coeff[seg] * x_vals[seg]);
         }
 
         GRBLinExpr input_sum = 0;
@@ -217,7 +217,7 @@ void Formulation::generate_node_output_constraints(const Graph& graph, int j, in
 
         GRBLinExpr output_combination = 0;
         for(int seg = 0; seg <= num_pieces; ++seg){
-            output_combination += (conv_coeff[seg] * y_vals[seg].item<double>());
+            output_combination += (conv_coeff[seg] * y_vals[seg]);
         }
         model.addConstr(h[j][k] == output_combination, "output_comb_" + std::to_string(j) + "_" + std::to_string(k));
 
