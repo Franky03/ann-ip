@@ -26,7 +26,18 @@ LayeredNetwork::LayeredNetwork(
             network.add_node(nodeId, NodeProperties());
             nodesInLayer.push_back(nodeId);
         }
+
+        layersMap[l] = nodesInLayer;
+
         layerNodes.push_back(nodesInLayer);
+    }
+
+    for(auto [layer, nodes]: layersMap){
+        std::cout << "Layer " << layer << ": ";
+        for(auto node: nodes){
+            std::cout << node << " ";
+        }
+        std::cout << std::endl;
     }
 
     numNodes = totalNodes;
@@ -271,4 +282,8 @@ void LayeredNetwork::set_node_bounds(int n, const std::vector<int>& node_order){
 
 int LayeredNetwork::get_num_nodes() const {
     return numNodes;
+}
+
+const std::unordered_map<int, std::vector<int>>* LayeredNetwork::get_layers_map(){
+    return &layersMap;
 }

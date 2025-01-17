@@ -11,6 +11,9 @@ Formulation::Formulation(
     model.getEnv().set(GRB_DoubleParam_TimeLimit, 100);
 
     const Graph& graph = layeredNetwork.get_graph();
+
+    const auto* layersMap = layeredNetwork.get_layers_map();
+
     int numNodes = layeredNetwork.get_num_nodes();
     
     p = X.size(1);
@@ -31,6 +34,7 @@ Formulation::Formulation(
 
     for(const auto& [i, node]: graph.get_nodes()){
         h[i] = std::vector<GRBVar>(n);
+        pi[i] = model.addVar(0.0, 1.0, 1.0, GRB_BINARY, "pi_" + std::to_string(i));
         for(int k = 0; k < n; ++k){
             h[i][k] = model.addVar(node.lb_out[k], node.ub_out[k], 0.0, GRB_CONTINUOUS,"h_" + std::to_string(i) + "_" + std::to_string(k));
         }
@@ -123,108 +127,141 @@ Formulation::Formulation(
         }
     }
 
+    for(const auto& [layer, nodes] : *layersMap){
+
+        if((nodes.size() < q + 1)) {// || (layer == 0)){
+            for(int i = 0; i < nodes.size(); ++i){
+                std::cout << "Layer " << layer << " - Node " << nodes[i] << " == 1" << std::endl;
+                model.addConstr(pi[nodes[i]] == 1.0);
+            }
+
+            continue;
+
+        }
+
+        int biasNode = nodes.back();
+
+        GRBLinExpr sumActiveNodes = 0.0;
+
+        for(size_t i = 0; i < nodes.size() - 1; ++i){
+            sumActiveNodes += pi[nodes[i]];
+        }
+
+        model.addConstr(pi[biasNode] <= sumActiveNodes);
+        model.addConstr(sumActiveNodes <= M * pi[biasNode]);
+        
+    }
+
     // Save model to file
     model.write("model.lp");
 }
 
 
 void Formulation::generate_node_output_constraints(const Graph& graph, int j, int k, Activation& activation, Aggregation& aggregation){
-    if(aggregation.name == "input" && activation.name == "identity"){
-        auto& agg = aggregation.func;
-        double agg_value = agg({}, k).item<double>();
-        model.addConstr(h[j][k] == agg_value, "input_identity_" + std::to_string(j) + "_" + std::to_string(k));
+    try {
+        if(aggregation.name == "input" && activation.name == "identity"){
+            auto& agg = aggregation.func;
+            double agg_value = agg({}, k).item<double>();
 
-        return;
-    }
+            model.addQConstr(h[j][k] == agg_value * pi[j], "input_identity_" + std::to_string(j) + "_" + std::to_string(k));
 
-    if(aggregation.name == "bias" && activation.name == "identity"){
-        model.addConstr(h[j][k] == 1.0, "bias_const_" + std::to_string(j) + "_" + std::to_string(k));
-
-        return;
-    }
-
-    if(aggregation.name == "sum" && activation.name == "identity"){
-        GRBLinExpr expr = 0.0;
-
-        for(const int& i: graph.get_in_neighbors(j)){
-            expr += (1.0) * theta[{i, j}][k];
-        }
-        
-        model.addConstr(h[j][k] == expr, "sum_identity_" + std::to_string(j) + "_" + std::to_string(k));
-
-        return;
-    }
-
-    // piecewise activation functions
-
-    if(aggregation.name == "sum"){
-
-        auto [x_vals, y_vals] = get_activation_values(activation.name);
-
-        int num_pieces = x_vals.size() - 1;
-
-        // replacing domain with [-M, M] (and codomain accordingly)
-        NodeProperties node = graph.get_node(j);
-        x_vals[0] = node.lb_in[k];
-        x_vals[num_pieces] = node.ub_in[k];
-        y_vals[0] = activation.func(torch::tensor(node.lb_in[k])).item<double>();
-        y_vals[num_pieces] = activation.func(torch::tensor(node.ub_in[k])).item<double>();
-
-        // convex comb. coefficients
-        std::vector<GRBVar> conv_coeff(num_pieces + 1);
-        for(int seg = 0; seg <= num_pieces; ++seg){
-            conv_coeff[seg] = model.addVar(0.0, GRB_INFINITY, 0.0, GRB_CONTINUOUS, "conv_coeff_" + std::to_string(j) + "_" + std::to_string(k) + "_" + std::to_string(seg));
+            return;
         }
 
-        // binary variables that represents a choice of a segment
-        std::vector<GRBVar> chosen_segment(num_pieces);
-        for(int seg = 0; seg < num_pieces; ++seg){
-            chosen_segment[seg] = model.addVar(0.0, 1.0, 0.0, GRB_BINARY, "cseg_" + std::to_string(j) + "_" + std::to_string(k) + "_" + std::to_string(seg));
+        if(aggregation.name == "bias" && activation.name == "identity"){
+            model.addConstr(h[j][k] == pi[j], "bias_const_" + std::to_string(j) + "_" + std::to_string(k));
+
+            return;
         }
 
-        // only one segment can be chosen
-        GRBLinExpr sum_segments = 0.0;
-        for(int seg = 0; seg < num_pieces; ++seg){
-            sum_segments += chosen_segment[seg];
-        }
-        model.addConstr(sum_segments == 1.0);
+        if(aggregation.name == "sum" && activation.name == "identity"){
+            GRBLinExpr expr = 0.0;
 
-        // conv coeff variables must behave as convex combination
-        GRBLinExpr conv_comb = 0.0;
-        for(int seg = 0; seg <= num_pieces; ++seg){
-            conv_comb += conv_coeff[seg];
-        }
-        model.addConstr(conv_comb == 1.0);
-
-        // input as a convex combination of points
-        GRBLinExpr input_combination = 0;
-        for(int seg = 0; seg <= num_pieces; seg++){
-            input_combination += (conv_coeff[seg] * x_vals[seg]);
-        }
-
-        GRBLinExpr input_sum = 0;
-        for(auto& edge : graph.get_edges()){
-            if(edge.to == j){
-                input_sum += theta[{edge.from, j}][k];
+            for(const int& i: graph.get_in_neighbors(j)){
+                expr += (1.0) * theta[{i, j}][k];
             }
+            
+            model.addQConstr(h[j][k] == expr * pi[j], "sum_identity_" + std::to_string(j) + "_" + std::to_string(k));
+
+            return;
         }
 
-        model.addConstr(input_sum == input_combination, "input_comb_" + std::to_string(j) + "_" + std::to_string(k));
+        // piecewise activation functions
 
-        // output as a convex combination of points
+        if(aggregation.name == "sum"){
 
-        GRBLinExpr output_combination = 0;
-        for(int seg = 0; seg <= num_pieces; ++seg){
-            output_combination += (conv_coeff[seg] * y_vals[seg]);
+            auto [x_vals, y_vals] = get_activation_values(activation.name);
+
+            int num_pieces = x_vals.size() - 1;
+
+            // replacing domain with [-M, M] (and codomain accordingly)
+            NodeProperties node = graph.get_node(j);
+            x_vals[0] = node.lb_in[k];
+            x_vals[num_pieces] = node.ub_in[k];
+            y_vals[0] = activation.func(torch::tensor(node.lb_in[k])).item<double>();
+            y_vals[num_pieces] = activation.func(torch::tensor(node.ub_in[k])).item<double>();
+
+            // convex comb. coefficients
+            std::vector<GRBVar> conv_coeff(num_pieces + 1);
+            for(int seg = 0; seg <= num_pieces; ++seg){
+                conv_coeff[seg] = model.addVar(0.0, GRB_INFINITY, 0.0, GRB_CONTINUOUS, "conv_coeff_" + std::to_string(j) + "_" + std::to_string(k) + "_" + std::to_string(seg));
+            }
+
+            // binary variables that represents a choice of a segment
+            std::vector<GRBVar> chosen_segment(num_pieces);
+            for(int seg = 0; seg < num_pieces; ++seg){
+                chosen_segment[seg] = model.addVar(0.0, 1.0, 0.0, GRB_BINARY, "cseg_" + std::to_string(j) + "_" + std::to_string(k) + "_" + std::to_string(seg));
+            }
+
+            // only one segment can be chosen
+            GRBLinExpr sum_segments = 0.0;
+            for(int seg = 0; seg < num_pieces; ++seg){
+                sum_segments += chosen_segment[seg];
+            }
+            model.addConstr(sum_segments == 1.0);
+
+            // conv coeff variables must behave as convex combination
+            GRBLinExpr conv_comb = 0.0;
+            for(int seg = 0; seg <= num_pieces; ++seg){
+                conv_comb += conv_coeff[seg];
+            }
+            model.addConstr(conv_comb == 1.0);
+
+            // input as a convex combination of points
+            GRBLinExpr input_combination = 0;
+            for(int seg = 0; seg <= num_pieces; seg++){
+                input_combination += (conv_coeff[seg] * x_vals[seg]);
+            }
+
+            GRBLinExpr input_sum = 0;
+            for(auto& edge : graph.get_edges()){
+                if(edge.to == j){
+                    input_sum += theta[{edge.from, j}][k];
+                }
+            }
+
+            model.addConstr(input_sum == input_combination, "input_comb_" + std::to_string(j) + "_" + std::to_string(k));
+
+            // output as a convex combination of points
+
+            GRBLinExpr output_combination = 0;
+            for(int seg = 0; seg <= num_pieces; ++seg){
+                output_combination += (conv_coeff[seg] * y_vals[seg]);
+            }
+            
+            model.addQConstr(h[j][k] == output_combination * pi[j], "output_comb_" + std::to_string(j) + "_" + std::to_string(k));
+
+            // limits for the coefficients of the convex combination
+            model.addConstr(conv_coeff[0] <= chosen_segment[0], "less_than_" + std::to_string(j) + "_" + std::to_string(k) + "_0");
+            for(int seg = 1; seg < num_pieces; ++seg){
+                model.addConstr(conv_coeff[seg] <= chosen_segment[seg - 1] + chosen_segment[seg], "less_than_" + std::to_string(j) + "_" + std::to_string(k) + "_" + std::to_string(seg));
+            }
+            model.addConstr(conv_coeff[num_pieces] <= chosen_segment[num_pieces - 1], "less_than_" + std::to_string(j) + "_" + std::to_string(k) + "_" + std::to_string(num_pieces));
         }
-        model.addConstr(h[j][k] == output_combination, "output_comb_" + std::to_string(j) + "_" + std::to_string(k));
-
-        // limits for the coefficients of the convex combination
-        model.addConstr(conv_coeff[0] <= chosen_segment[0], "less_than_" + std::to_string(j) + "_" + std::to_string(k) + "_0");
-        for(int seg = 1; seg < num_pieces; ++seg){
-            model.addConstr(conv_coeff[seg] <= chosen_segment[seg - 1] + chosen_segment[seg], "less_than_" + std::to_string(j) + "_" + std::to_string(k) + "_" + std::to_string(seg));
-        }
-        model.addConstr(conv_coeff[num_pieces] <= chosen_segment[num_pieces - 1], "less_than_" + std::to_string(j) + "_" + std::to_string(k) + "_" + std::to_string(num_pieces));
+    } catch(GRBException e){
+        std::cout << "Error code = " << e.getErrorCode() << std::endl;
+        std::cout << e.getMessage() << std::endl;
+        exit(0);
     }
 
     return;
@@ -260,4 +297,10 @@ Formulation::~Formulation(){
         delete[] z[d];
     }
     delete[] z;
+}
+
+void Formulation::printActiveNodes(){
+    for(const auto& [i, var] : pi){
+        std::cout << "Node: " << i << " - Active: " << var.get(GRB_DoubleAttr_X) << std::endl;
+    }
 }

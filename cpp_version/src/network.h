@@ -7,6 +7,8 @@ class LayeredNetwork {
     Graph network;
     int numNodes;
 
+    std::unordered_map<int, std::vector<int>> layersMap;
+
     public:
         LayeredNetwork(
             const std::vector<int>& layerSizes, 
@@ -22,6 +24,7 @@ class LayeredNetwork {
         Graph get_graph() const;
 
         int get_num_nodes() const;
+        const std::unordered_map<int, std::vector<int>>* get_layers_map();
     
 };
 

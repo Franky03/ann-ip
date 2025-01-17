@@ -12,8 +12,9 @@ class Formulation {
         std::unordered_map<int, std::vector<GRBVar>> h;
         std::unordered_map<std::pair<int, int>, GRBVar, pair_hash> w;
         std::unordered_map<std::pair<int, int>, std::vector<GRBVar>, pair_hash> theta;
-        std::unordered_map<std::pair<int, int>, std::vector<GRBVar>, pair_hash> phi;
-        std::unordered_map<int, std::vector<GRBVar>> pi;
+        
+        std::unordered_map<int, GRBVar> pi;
+        int M = 1e3;
 
         int n, p, q; // number of samples, number of inputs, number of outputs
 
@@ -28,6 +29,8 @@ class Formulation {
         ~Formulation();
         void generate_node_output_constraints(const Graph& graph, int j, int k, Activation& activation, Aggregation& aggregation);
         std::unordered_map<std::pair<int, int>, double, pair_hash> optimize_();
+        
+        void printActiveNodes();
 };
 
 

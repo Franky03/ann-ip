@@ -97,7 +97,7 @@ int main(int argc, char* argv[]) {
     std::vector<std::string> act_funcs = {"identity", "relu", "relu", "identity"};
     std::vector<std::string> aggg_funcs = {"sum", "sum", "sum", "sum"};
 
-    std::vector<int> layer_sizes = {input_dim, 4, 4, output_dim};
+    std::vector<int> layer_sizes = {input_dim, 16, 16, output_dim};
     auto [X, Y] = generate_mock_data(n_samples, input_dim, output_dim);
 
     // TORCH MODEL
@@ -142,6 +142,8 @@ int main(int argc, char* argv[]) {
 
     Formulation formulation(network, X, Y, node_order);
     weights = formulation.optimize_();
+
+    formulation.printActiveNodes();
 
     network.set_network_weights(weights);
     
