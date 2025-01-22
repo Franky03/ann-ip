@@ -1,26 +1,12 @@
 #include "std_nn.h"
 #include "formulation.h"
 #include "network.h"
+#include "globals.h"
 #include <chrono>
 #include <fstream>
 
 std::pair<torch::Tensor, torch::Tensor> generate_mock_data(int n_samples, int input_dim, int output_dim) {
     torch::manual_seed(4);
-    
-    // const std::string file_path = "../instances/mock";
-    // std::ifstream file(file_path);
-    // if (!file.is_open()) {
-    //     throw std::runtime_error("Erro ao abrir o arquivo: " + file_path);
-    // }
-    // std::vector<float> values;
-    // float value;
-    // while (file >> value) {
-    //     values.push_back(value);
-    // }
-    // file.close();
-
-    // auto options = torch::TensorOptions().dtype(torch::kFloat32);
-    // torch::Tensor X = torch::from_blob(values.data(), {static_cast<int>(values.size()), 1}, options).clone();
     
     torch::Tensor X = torch::randn({n_samples, input_dim});
 
@@ -88,11 +74,20 @@ torch::Tensor vector_to_tensor(const std::vector<std::vector<double>>& vec) {
     return torch::stack(rows);
 }
 
+int arch_mode;
+
 int main(int argc, char* argv[]) {
 
     int n_samples = atoi(argv[1]);
     int input_dim = 1;
     int output_dim = 1;
+
+    if(argc < 3){
+        std::cout << "Usage: ./main <n_samples> <arch_mode>" << std::endl;
+        return 1;
+    }
+    
+    arch_mode = atoi(argv[2]);
 
     std::vector<std::string> act_funcs = {"identity", "relu", "relu", "identity"};
     std::vector<std::string> aggg_funcs = {"sum", "sum", "sum", "sum"};
@@ -143,7 +138,7 @@ int main(int argc, char* argv[]) {
     Formulation formulation(network, X, Y, node_order);
     weights = formulation.optimize_();
 
-    formulation.printActiveNodes();
+    if(arch_mode) formulation.printActiveNodes();
 
     network.set_network_weights(weights);
     

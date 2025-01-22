@@ -3,6 +3,7 @@
 
 #include "gurobi_c++.h"
 #include "network.h"
+#include "globals.h"
 
 class Formulation {
     private:

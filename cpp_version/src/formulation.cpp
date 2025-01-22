@@ -34,7 +34,7 @@ Formulation::Formulation(
 
     for(const auto& [i, node]: graph.get_nodes()){
         h[i] = std::vector<GRBVar>(n);
-        pi[i] = model.addVar(0.0, 1.0, 1.0, GRB_BINARY, "pi_" + std::to_string(i));
+        if (arch_mode) pi[i] = model.addVar(0.0, 1.0, 1.0, GRB_BINARY, "pi_" + std::to_string(i));
         for(int k = 0; k < n; ++k){
             h[i][k] = model.addVar(node.lb_out[k], node.ub_out[k], 0.0, GRB_CONTINUOUS,"h_" + std::to_string(i) + "_" + std::to_string(k));
         }
@@ -127,29 +127,35 @@ Formulation::Formulation(
         }
     }
 
-    for(const auto& [layer, nodes] : *layersMap){
+    // pi constraints -> for nodes on/off modeling
 
-        if((nodes.size() < q + 1)) {// || (layer == 0)){
-            for(int i = 0; i < nodes.size(); ++i){
-                std::cout << "Layer " << layer << " - Node " << nodes[i] << " == 1" << std::endl;
-                model.addConstr(pi[nodes[i]] == 1.0);
+    if (arch_mode){
+
+        for(const auto& [layer, nodes] : *layersMap){
+
+            if((nodes.size() < q + 1)) {// || (layer == 0)){
+                for(int i = 0; i < nodes.size(); ++i){
+                    std::cout << "Layer " << layer << " - Node " << nodes[i] << " == 1" << std::endl;
+                    model.addConstr(pi[nodes[i]] == 1.0);
+                }
+
+                continue;
+
             }
 
-            continue;
+            int biasNode = nodes.back();
 
+            GRBLinExpr sumActiveNodes = 0.0;
+
+            for(size_t i = 0; i < nodes.size() - 1; ++i){
+                sumActiveNodes += pi[nodes[i]];
+            }
+
+            model.addConstr(pi[biasNode] <= sumActiveNodes);
+            model.addConstr(sumActiveNodes <= M * pi[biasNode]);
+            
         }
 
-        int biasNode = nodes.back();
-
-        GRBLinExpr sumActiveNodes = 0.0;
-
-        for(size_t i = 0; i < nodes.size() - 1; ++i){
-            sumActiveNodes += pi[nodes[i]];
-        }
-
-        model.addConstr(pi[biasNode] <= sumActiveNodes);
-        model.addConstr(sumActiveNodes <= M * pi[biasNode]);
-        
     }
 
     // Save model to file
@@ -162,14 +168,23 @@ void Formulation::generate_node_output_constraints(const Graph& graph, int j, in
         if(aggregation.name == "input" && activation.name == "identity"){
             auto& agg = aggregation.func;
             double agg_value = agg({}, k).item<double>();
-
-            model.addQConstr(h[j][k] == agg_value * pi[j], "input_identity_" + std::to_string(j) + "_" + std::to_string(k));
+            
+            if(arch_mode){
+                model.addConstr(h[j][k] == agg_value * pi[j], "input_identity_" + std::to_string(j) + "_" + std::to_string(k));
+            } else {
+                model.addConstr(h[j][k] == agg_value, "input_identity_" + std::to_string(j) + "_" + std::to_string(k));
+            }
 
             return;
         }
 
         if(aggregation.name == "bias" && activation.name == "identity"){
-            model.addConstr(h[j][k] == pi[j], "bias_const_" + std::to_string(j) + "_" + std::to_string(k));
+
+            if(arch_mode){
+                model.addConstr(h[j][k] == pi[j], "bias_const_" + std::to_string(j) + "_" + std::to_string(k));
+            } else {
+                model.addConstr(h[j][k] == 1.0, "bias_const_" + std::to_string(j) + "_" + std::to_string(k));
+            }
 
             return;
         }
@@ -181,7 +196,11 @@ void Formulation::generate_node_output_constraints(const Graph& graph, int j, in
                 expr += (1.0) * theta[{i, j}][k];
             }
             
-            model.addQConstr(h[j][k] == expr * pi[j], "sum_identity_" + std::to_string(j) + "_" + std::to_string(k));
+            if(arch_mode){
+                model.addQConstr(h[j][k] == expr * pi[j], "sum_identity_" + std::to_string(j) + "_" + std::to_string(k));
+            } else {
+                model.addConstr(h[j][k] == expr, "sum_identity_" + std::to_string(j) + "_" + std::to_string(k));
+            }
 
             return;
         }
@@ -249,7 +268,11 @@ void Formulation::generate_node_output_constraints(const Graph& graph, int j, in
                 output_combination += (conv_coeff[seg] * y_vals[seg]);
             }
             
-            model.addQConstr(h[j][k] == output_combination * pi[j], "output_comb_" + std::to_string(j) + "_" + std::to_string(k));
+            if(arch_mode){
+                model.addQConstr(h[j][k] == output_combination * pi[j], "output_comb_" + std::to_string(j) + "_" + std::to_string(k));
+            } else {
+                model.addConstr(h[j][k] == output_combination, "output_comb_" + std::to_string(j) + "_" + std::to_string(k));
+            }
 
             // limits for the coefficients of the convex combination
             model.addConstr(conv_coeff[0] <= chosen_segment[0], "less_than_" + std::to_string(j) + "_" + std::to_string(k) + "_0");
