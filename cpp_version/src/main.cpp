@@ -74,13 +74,58 @@ torch::Tensor vector_to_tensor(const std::vector<std::vector<double>>& vec) {
     return torch::stack(rows);
 }
 
+void trim(std::string& str) {
+    str.erase(str.begin(), std::find_if(str.begin(), str.end(), [](unsigned char ch) { return !std::isspace(ch); }));
+
+    str.erase(std::find_if(str.rbegin(), str.rend(), [](unsigned char ch) { return !std::isspace(ch); }).base(), str.end());
+}
+
+void read_config(const std::string& filename, std::vector<std::string>& act_funcs, std::vector<std::string>& aggg_funcs, std::vector<int>& layer_sizes) {
+    std::ifstream file(filename);
+    if (!file.is_open()) {
+        std::cerr << "Error opening file!" << std::endl;
+        return;
+    }
+
+    std::string line;
+
+    // read activations
+    std::getline(file, line);
+    std::stringstream ss_activations(line.substr(line.find(":") + 1)); // remove "activations:"
+    std::string activation;
+    while (std::getline(ss_activations, activation, ',')) {
+        trim(activation);  // strip spaces before adding
+        act_funcs.push_back(activation);
+    }
+
+    // read aggregations
+    std::getline(file, line);
+    std::stringstream ss_aggregations(line.substr(line.find(":") + 1)); // remove "aggregations:"
+    std::string aggregation;
+    while (std::getline(ss_aggregations, aggregation, ',')) {
+        trim(aggregation);  // strip spaces before adding
+        aggg_funcs.push_back(aggregation);
+    }
+
+    // read layer sizes
+    std::getline(file, line);
+    std::stringstream ss_layer_sizes(line.substr(line.find(":") + 1)); // remove "layer_sizes:"
+    int size;
+    while (ss_layer_sizes >> size) {
+        layer_sizes.push_back(size);
+        if (ss_layer_sizes.peek() == ',') ss_layer_sizes.ignore();
+    }
+
+    file.close();
+}
+
 int arch_mode;
 
 int main(int argc, char* argv[]) {
 
     int n_samples = atoi(argv[1]);
-    int input_dim = 1;
-    int output_dim = 1;
+    int input_dim;
+    int output_dim;
 
     if(argc < 3){
         std::cout << "Usage: ./main <n_samples> <arch_mode>" << std::endl;
@@ -89,10 +134,35 @@ int main(int argc, char* argv[]) {
     
     arch_mode = atoi(argv[2]);
 
-    std::vector<std::string> act_funcs = {"identity", "relu", "relu", "identity"};
-    std::vector<std::string> aggg_funcs = {"sum", "sum", "sum", "sum"};
+    std::vector<std::string> act_funcs;
+    std::vector<std::string> aggg_funcs;
+    std::vector<int> layer_sizes;
+      
+    read_config("../config.txt", act_funcs, aggg_funcs, layer_sizes);
 
-    std::vector<int> layer_sizes = {input_dim, 16, 16, output_dim};
+    input_dim = layer_sizes[0];
+    output_dim = layer_sizes[layer_sizes.size() - 1];
+    
+    std::cout << "Act funcs:";
+    for(const auto& act : act_funcs){
+        std::cout << act << " ";
+    }
+    std::cout << std::endl;
+    
+    std::cout << "Agg funcs:";
+    for(const auto& agg : aggg_funcs){
+        std::cout << agg << " ";
+    }
+    std::cout << std::endl;
+
+    std::cout << "Layer sizes:";
+    for(const auto& size : layer_sizes){
+        std::cout << size << " ";
+    }
+    std::cout << std::endl;
+
+    
+  
     auto [X, Y] = generate_mock_data(n_samples, input_dim, output_dim);
 
     // TORCH MODEL
