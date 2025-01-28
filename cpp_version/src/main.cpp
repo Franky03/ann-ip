@@ -5,9 +5,33 @@
 #include <chrono>
 #include <fstream>
 
+void save_tensor_to_csv(const torch::Tensor& tensor, const std::string& filename) {
+    std::ofstream file(filename);
+    if (file.is_open()) {
+        if (tensor.dim() == 2) { // Se o tensor for bidimensional
+            auto tensor_a = tensor.accessor<float, 2>();
+            for (int i = 0; i < tensor.size(0); ++i) {
+                for (int j = 0; j < tensor.size(1); ++j) {
+                    file << tensor_a[i][j];
+                    if (j < tensor.size(1) - 1) {
+                        file << ",";
+                    }
+                }
+                file << "\n";
+            }
+        } else if (tensor.dim() == 1) { // Caso seja unidimensional
+            auto tensor_a = tensor.accessor<float, 1>();
+            for (int i = 0; i < tensor.size(0); ++i) {
+                file << tensor_a[i] << "\n";
+            }
+        }
+    }
+    file.close();
+}
+
 std::pair<torch::Tensor, torch::Tensor> generate_mock_data(int n_samples, int input_dim, int output_dim) {
-    torch::manual_seed(4);
-    
+    torch::manual_seed(12);
+      
     torch::Tensor X = torch::randn({n_samples, input_dim});
 
     // normalize X
@@ -17,9 +41,12 @@ std::pair<torch::Tensor, torch::Tensor> generate_mock_data(int n_samples, int in
     //Y = X[:, 1] .* sin.(6 * X[:, 1]) .- 0.25 .+ 0.5 * rand(n,1)  
 
     std::cout << "X: " << X << std::endl;
-    auto Y = X.slice(1, 0, 1) * torch::sin(6 * X.slice(1, 0, 1)) - 0.25 + 0.5 * torch::rand({n, 1});
+    auto Y = X.slice(1, 0, 1) * torch::sin(X.slice(1, 0, 1));
     Y = 2 * (Y - Y.min()) / (Y.max() - Y.min()) - 1;
     std::cout << "Y: " << Y << std::endl;
+
+    save_tensor_to_csv(X, "X.csv");
+    save_tensor_to_csv(Y, "Y.csv");
 
     return {X, Y};
 }
