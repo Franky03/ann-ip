@@ -1,5 +1,8 @@
 #include "formulation.h"
 #include <fstream>
+#include "globals.h"
+
+std::vector<int> turned_off_nodes;
 
 Formulation::Formulation(
     LayeredNetwork& layeredNetwork, 
@@ -34,7 +37,11 @@ Formulation::Formulation(
 
     for(const auto& [i, node]: graph.get_nodes()){
         h[i] = std::vector<GRBVar>(n);
-        if (arch_mode) pi[i] = model.addVar(0.0, 1.0, 1.0, GRB_BINARY, "pi_" + std::to_string(i));
+        if (arch_mode){ 
+          pi[i] = model.addVar(0.0, 1.0, 1.0, GRB_BINARY, "pi_" + std::to_string(i));
+          pi[i].set(GRB_DoubleAttr_Start, 1.0);
+        }
+        
         for(int k = 0; k < n; ++k){
             h[i][k] = model.addVar(node.lb_out[k], node.ub_out[k], 0.0, GRB_CONTINUOUS,"h_" + std::to_string(i) + "_" + std::to_string(k));
         }
@@ -197,6 +204,12 @@ void Formulation::generate_node_output_constraints(const Graph& graph, int j, in
             }
             
             if(arch_mode){
+                double M = 1e3; 
+                
+                //model.addConstr(h[j][k] <= expr + M * (1 - pi[j]), "sum_identity_" + std::to_string(j) + "_" + std::to_string(k));
+                //model.addConstr(h[j][k] >= expr - M * (1 - pi[j]), "sum_identity_" + std::to_string(j) + "_" + std::to_string(k));
+                //model.addConstr(h[j][k] <= M * pi[j], "zero_upper_" + std::to_string(j) + "_" + std::to_string(k));
+                //model.addConstr(h[j][k] >= -M * pi[j], "zero_lower_" + std::to_string(j) + "_" + std::to_string(k));
                 model.addQConstr(h[j][k] == expr * pi[j], "sum_identity_" + std::to_string(j) + "_" + std::to_string(k));
             } else {
                 model.addConstr(h[j][k] == expr, "sum_identity_" + std::to_string(j) + "_" + std::to_string(k));
@@ -269,6 +282,12 @@ void Formulation::generate_node_output_constraints(const Graph& graph, int j, in
             }
             
             if(arch_mode){
+                double M = 1e3;
+
+                //model.addConstr(h[j][k] <= output_combination + M * (1 - pi[j]), "lin_upper_" + std::to_string(j) + "_" + std::to_string(k));
+                //model.addConstr(h[j][k] >= output_combination - M * (1 - pi[j]), "lin_lower_" + std::to_string(j) + "_" + std::to_string(k));
+                //model.addConstr(h[j][k] <= M * pi[j], "zero_upper_" + std::to_string(j) + "_" + std::to_string(k));
+                //model.addConstr(h[j][k] >= -M * pi[j], "zero_lower_" + std::to_string(j) + "_" + std::to_string(k));
                 model.addQConstr(h[j][k] == output_combination * pi[j], "output_comb_" + std::to_string(j) + "_" + std::to_string(k));
             } else {
                 model.addConstr(h[j][k] == output_combination, "output_comb_" + std::to_string(j) + "_" + std::to_string(k));
@@ -310,6 +329,12 @@ std::unordered_map<std::pair<int, int>, double, pair_hash> Formulation::optimize
     std::unordered_map<std::pair<int, int>, double, pair_hash> weights;
     for(const auto& [edge, var] : w){
         weights[edge] = var.get(GRB_DoubleAttr_X);
+    }
+
+    for(const auto& [i, var] : pi){
+        if(var.get(GRB_DoubleAttr_X) < 0.5){
+            turned_off_nodes.push_back(i);
+        }
     }
 
     return weights;

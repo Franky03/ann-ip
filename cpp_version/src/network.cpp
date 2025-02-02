@@ -1,4 +1,5 @@
 #include "network.h"
+#include "globals.h"
 
 LayeredNetwork::LayeredNetwork(
     const std::vector<int>& layerSizes, 
@@ -245,8 +246,20 @@ std::vector<double> compute_network_output(
         const auto& agg = nodeProps.aggregation.func;
 
         // calculate the output for the target node
+        if(arch_mode){
+            // if the node is turned off, skip the calculation (set output to 0)
+            // turned_off_nodes is a global variable that is updated in the Formulation class (a vecotr of ints)
+            if(std::find(turned_off_nodes.begin(), turned_off_nodes.end(), target) != turned_off_nodes.end()){
+                node_output[target] = 0.0;
+            }
+            
+            else {
+                node_output[target] = act(agg(torch::tensor(wx), k)).item<double>();
+            }
 
-        node_output[target] = act(agg(torch::tensor(wx), k)).item<double>();
+        } else {
+          node_output[target] = act(agg(torch::tensor(wx), k)).item<double>();
+        }
     }
 
     // return the output of the last layer
