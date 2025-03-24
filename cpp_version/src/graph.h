@@ -68,7 +68,7 @@ public:
     const std::unordered_map<int, NodeProperties>& get_nodes() const;
     std::vector<int> get_in_neighbors(int id) const;
     double get_edge_weight(int from, int to) const;
-
+    const SimpleEdge & get_edge(int from, int to) const;
     const NodeProperties& get_node(int id) const;
 };
 

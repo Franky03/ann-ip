@@ -297,6 +297,6 @@ int LayeredNetwork::get_num_nodes() const {
     return numNodes;
 }
 
-const std::unordered_map<int, std::vector<int>>* LayeredNetwork::get_layers_map(){
+const std::unordered_map<int, std::vector<int>>* LayeredNetwork::get_layers_map() const {
     return &layersMap;
 }

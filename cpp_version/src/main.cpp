@@ -41,7 +41,7 @@ std::pair<torch::Tensor, torch::Tensor> generate_mock_data(int n_samples, int in
     //Y = X[:, 1] .* sin.(6 * X[:, 1]) .- 0.25 .+ 0.5 * rand(n,1)  
 
     std::cout << "X: " << X << std::endl;
-    auto Y = X.slice(1, 0, 1) * torch::sin(X.slice(1, 0, 1));
+    auto Y = X.slice(1, 0, 1) * torch::sin(6 * X.slice(1, 0, 1)) - 0.25 + 0.5 * torch::rand({n, 1});
     Y = 2 * (Y - Y.min()) / (Y.max() - Y.min()) - 1;
     std::cout << "Y: " << Y << std::endl;
 
@@ -146,6 +146,43 @@ void read_config(const std::string& filename, std::vector<std::string>& act_func
     file.close();
 }
 
+std::pair<torch::Tensor, torch::Tensor> read_csv_data(const std::string& filename, int input_dim, int output_dim){
+    std::ifstream file(filename);
+    if (!file.is_open()) {
+        throw std::runtime_error("Não foi possível abrir o arquivo: " + filename);
+    }
+
+    std::vector<std::vector<double>> X_data;
+    std::vector<std::vector<double>> Y_data;
+    std::string line;
+
+    std::getline(file, line);
+
+    while (std::getline(file, line)) {
+        std::stringstream ss(line);
+        std::string cell;
+        std::vector<double> row;
+
+        while (std::getline(ss, cell, ',')) {
+            row.push_back(std::stod(cell));
+        }
+
+        std::vector<double> x_row(row.begin(), row.end() - output_dim);
+        std::vector<double> y_row(row.end() - output_dim, row.end());
+
+        X_data.push_back(x_row);
+        Y_data.push_back(y_row);
+    }
+
+    torch::Tensor X = vector_to_tensor(X_data).to(torch::kFloat32);
+    torch::Tensor Y = vector_to_tensor(Y_data).to(torch::kFloat32);
+
+    X = X.view({-1, input_dim});
+    Y = Y.view({-1, output_dim});
+
+    return {X, Y};
+}
+
 int arch_mode;
 
 int main(int argc, char* argv[]) {
@@ -188,19 +225,66 @@ int main(int argc, char* argv[]) {
     }
     std::cout << std::endl;
 
+    auto [X, Y] = read_csv_data("../../data/processed_data.csv", input_dim, output_dim);
+    std::cout << "X size: " << X.sizes() << std::endl;
+    std::cout << "Y size: " << Y.sizes() << std::endl;
     
-  
-    auto [X, Y] = generate_mock_data(n_samples, input_dim, output_dim);
+    std::cout << "X[:5]: " << X.slice(0, 0, 5) << std::endl;
+
+    double train_ratio = 0.8;
+    int n_train = static_cast<int>(X.size(0) * train_ratio);
+    int n_test = X.size(0) - n_train;
+    
+    auto X_train = X.slice(0, 0, n_train);
+    auto Y_train = Y.slice(0, 0, n_train);
+    auto X_test = X.slice(0, n_train, X.size(0));
+    auto Y_test = Y.slice(0, n_train, Y.size(0));
+
+    n_samples = X_train.size(0);
 
     // TORCH MODEL
     auto start_torch = std::chrono::high_resolution_clock::now();
     StdNeuralNetwork model(layer_sizes, {act_funcs.begin() + 1, act_funcs.end()});
     
-    model.train_model(X, Y, 10000, 0.001, false);
+    model.train_model(X_train, Y_train, 10000, 0.001, false);
     auto end_torch = std::chrono::high_resolution_clock::now();
     std::chrono::duration<double> elapsed_torch = end_torch - start_torch;
 
     std::cout << "Torch model trained in (s): " << elapsed_torch.count() << std::endl;
+
+    auto Y_pred_torch = model.forward(X_test);
+    
+    std::ofstream outCSV("../../data/results_torch.csv");
+    if (outCSV.is_open()){
+        int n_cols = Y_test.size(1);
+        outCSV << "y_test";
+        for(int j = 0; j < n_cols; j++){
+            outCSV << ",y_pred_" << j;
+        }
+        outCSV << "\n";
+        
+        int n_rows = Y_test.size(0);
+        for (int i = 0; i < n_rows; i++){
+            auto y_test_row = Y_test[i];
+            for (int j = 0; j < n_cols; j++){
+                // Se for o primeiro valor da linha, não coloca vírgula antes
+                if(j == 0)
+                    outCSV << y_test_row[j].item<double>();
+                else
+                    outCSV << "," << y_test_row[j].item<double>();
+            }
+            
+            // Agora escreve os valores previstos para a linha i
+            auto y_pred_row = Y_pred_torch[i];
+            for (int j = 0; j < n_cols; j++){
+                outCSV << "," << y_pred_row[j].item<double>();
+            }
+            outCSV << "\n";
+        }
+        outCSV.close();
+    } else {
+        std::cerr << "Não foi possível abrir o arquivo results.csv para escrita." << std::endl;
+    }
 
     std::unordered_map<std::pair<int, int>, double, pair_hash> weights = model.extract_weights(layer_sizes);
 
@@ -215,7 +299,7 @@ int main(int argc, char* argv[]) {
 
     std::cout << "Network created in " << elapsed.count() * 1000 << " ms" << std::endl;
 
-    network.setup_network_inputs(X);
+    network.setup_network_inputs(X_train);
     std::vector<int> node_order = get_node_order(layer_sizes);
     network.set_node_bounds(n_samples, node_order);
     //printGraph(network.get_graph());
@@ -226,18 +310,22 @@ int main(int argc, char* argv[]) {
     }
 
     auto outputs_tensor = vector_to_tensor(outputs);
-    auto mae = torch::mean(torch::abs(outputs_tensor - Y));
+    auto mae = torch::mean(torch::abs(outputs_tensor - Y_train));
 
     std::cout << "MAE BEFORE GUROBI: " << mae.item<double>() << std::endl;
 
     // GUROBI FORMULATION
 
-    Formulation formulation(network, X, Y, node_order);
+    Formulation formulation(network, X_train, Y_train, node_order);
     weights = formulation.optimize_();
 
     if(arch_mode) formulation.printActiveNodes();
 
     network.set_network_weights(weights);
+
+    network.setup_network_inputs(X_test);
+    n_samples = n_test;
+    network.set_node_bounds(n_test, node_order);
     
     outputs.clear();
     for(int k = 0; k < n_samples; ++k){
@@ -245,7 +333,44 @@ int main(int argc, char* argv[]) {
     }
 
     outputs_tensor = vector_to_tensor(outputs);
-    mae = torch::mean(torch::abs(outputs_tensor - Y));
+    mae = torch::mean(torch::abs(outputs_tensor - Y_test));
+
+    std::ofstream outGurobi("../../data/results_gurobi.csv");
+
+    if (outGurobi.is_open()){
+        // Opcional: Escrever um cabeçalho
+        int n_cols = Y_test.size(1);
+        outGurobi << "y_test";
+        for(int j = 0; j < n_cols; j++){
+            outGurobi << ",y_pred_" << j;
+        }
+        outGurobi << "\n";
+        
+        // Itera sobre cada linha
+        int n_rows = Y_test.size(0);
+        for (int i = 0; i < n_rows; i++){
+            // Obter os valores de y_test para a linha i
+            auto y_test_row = Y_test[i];
+            // Escreve o valor ou os valores reais (supondo que seja um único valor ou múltiplos)
+            for (int j = 0; j < n_cols; j++){
+                // Se for o primeiro valor da linha, não coloca vírgula antes
+                if(j == 0)
+                    outGurobi << y_test_row[j].item<double>();
+                else
+                    outGurobi << "," << y_test_row[j].item<double>();
+            }
+            
+            // Agora escreve os valores previstos para a linha i
+            auto y_pred_row = outputs_tensor[i];
+            for (int j = 0; j < n_cols; j++){
+                outGurobi << "," << y_pred_row[j].item<double>();
+            }
+            outGurobi << "\n";
+        }
+        outGurobi.close();
+    } else {
+        std::cerr << "Não foi possível abrir o arquivo results.csv para escrita." << std::endl;
+    }
 
     std::cout << "MAE AFTER GUROBI: " << mae.item<double>() << std::endl;
 

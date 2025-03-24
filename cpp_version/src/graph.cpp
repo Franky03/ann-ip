@@ -51,6 +51,14 @@ std::vector<SimpleEdge>& Graph::get_edges() {
     return edges;
 }
 
+const SimpleEdge& Graph::get_edge(int from, int to) const{
+    auto it = find_edge(from, to);
+    if (it == edges.end()) {
+        throw std::invalid_argument("Edge does not exist");
+    }
+    return *it;
+}
+
 const std::vector<SimpleEdge>& Graph::get_edges() const{
     return edges;
 }

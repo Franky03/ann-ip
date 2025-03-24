@@ -4990,7 +4990,6 @@ CMakeFiles/ann-ip.dir/src/formulation.cpp.o: ../src/formulation.cpp \
   /home/kaiky/libtorch/include/torch/csrc/api/include/torch/version.h \
   /home/kaiky/libtorch/include/torch/csrc/api/include/torch/xpu.h \
   ../src/globals.h \
-  ../src/std_nn.h \
   /usr/include/c++/11/fstream \
   /usr/include/x86_64-linux-gnu/c++/11/bits/basic_file.h \
   /usr/include/x86_64-linux-gnu/c++/11/bits/c++io.h \
@@ -14967,7 +14966,6 @@ CMakeFiles/ann-ip.dir/src/graph.cpp.o: ../src/graph.cpp \
 
 CMakeFiles/ann-ip.dir/src/main.cpp.o: ../src/main.cpp \
   /usr/include/stdc-predef.h \
-  ../src/globals.h \
   ../src/std_nn.h \
   ../src/graph.h \
   /usr/include/c++/11/unordered_map \
@@ -19955,6 +19953,7 @@ CMakeFiles/ann-ip.dir/src/main.cpp.o: ../src/main.cpp \
   /opt/gurobi1200/linux64/include/gurobi_c++.h \
   /opt/gurobi1200/linux64/include/gurobi_c.h \
   ../src/network.h \
+  ../src/globals.h \
   /usr/include/c++/11/fstream \
   /usr/include/x86_64-linux-gnu/c++/11/bits/basic_file.h \
   /usr/include/x86_64-linux-gnu/c++/11/bits/c++io.h \
@@ -24945,15 +24944,7 @@ CMakeFiles/ann-ip.dir/src/network.cpp.o: ../src/network.cpp \
   /home/kaiky/libtorch/include/torch/csrc/api/include/torch/special.h \
   /home/kaiky/libtorch/include/torch/csrc/api/include/torch/version.h \
   /home/kaiky/libtorch/include/torch/csrc/api/include/torch/xpu.h \
-  ../src/globals.h \
-  ../src/std_nn.h \
-  ../src/formulation.h \
-  /opt/gurobi1200/linux64/include/gurobi_c++.h \
-  /opt/gurobi1200/linux64/include/gurobi_c.h \
-  /usr/include/c++/11/fstream \
-  /usr/include/x86_64-linux-gnu/c++/11/bits/basic_file.h \
-  /usr/include/x86_64-linux-gnu/c++/11/bits/c++io.h \
-  /usr/include/c++/11/bits/fstream.tcc
+  ../src/globals.h
 
 CMakeFiles/ann-ip.dir/src/std_nn.cpp.o: ../src/std_nn.cpp \
   /usr/include/stdc-predef.h \

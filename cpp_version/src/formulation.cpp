@@ -102,7 +102,41 @@ Formulation::Formulation(
 
             model.addGenConstrNL(theta[{from, to}][k], 3, opcode, data, parent, "theta_" + std::to_string(from) + "_" + std::to_string(to) + "_" + std::to_string(k));
         }
-    }  
+    } 
+
+    for(int j: node_order){
+        NodeProperties node = graph.get_node(j);
+        if(node.aggregation.name != "input" && node.aggregation.name != "bias"){
+            for(int k = 0; k < n; ++k){
+                double I_min = 0.0;
+                double I_max = 0.0;
+                
+                for(const int& i: graph.get_in_neighbors(j)){
+                    double wl = graph.get_edge(i, j).properties.wl;
+                    double wu = graph.get_edge(i, j).properties.wu;
+                    double hL = graph.get_node(i).lb_out[k];
+                    double hU = graph.get_node(i).ub_out[k];
+
+                    // Calcular min e max para theta_{ij,k}
+                    double theta_min = std::min({wl * hL, wl * hU, wu * hL, wu * hU});
+                    double theta_max = std::max({wl * hL, wl * hU, wu * hL, wu * hU});
+
+                    I_min += theta_min;
+                    I_max += theta_max;
+
+                }
+
+                GRBLinExpr I_jk = 0.0;
+                for (const int& i : graph.get_in_neighbors(j)) {
+                    I_jk += theta[{i, j}][k];
+                }
+
+                model.addConstr(I_jk >= I_min, "I_min_" + std::to_string(j) + "_" + std::to_string(k));
+                model.addConstr(I_jk <= I_max, "I_max_" + std::to_string(j) + "_" + std::to_string(k));
+
+            }
+        }
+    }
 
     // objective function
     GRBLinExpr obj = 0.0;
@@ -204,12 +238,6 @@ void Formulation::generate_node_output_constraints(const Graph& graph, int j, in
             }
             
             if(arch_mode){
-                double M = 1e3; 
-                
-                //model.addConstr(h[j][k] <= expr + M * (1 - pi[j]), "sum_identity_" + std::to_string(j) + "_" + std::to_string(k));
-                //model.addConstr(h[j][k] >= expr - M * (1 - pi[j]), "sum_identity_" + std::to_string(j) + "_" + std::to_string(k));
-                //model.addConstr(h[j][k] <= M * pi[j], "zero_upper_" + std::to_string(j) + "_" + std::to_string(k));
-                //model.addConstr(h[j][k] >= -M * pi[j], "zero_lower_" + std::to_string(j) + "_" + std::to_string(k));
                 model.addQConstr(h[j][k] == expr * pi[j], "sum_identity_" + std::to_string(j) + "_" + std::to_string(k));
             } else {
                 model.addConstr(h[j][k] == expr, "sum_identity_" + std::to_string(j) + "_" + std::to_string(k));
@@ -291,6 +319,17 @@ void Formulation::generate_node_output_constraints(const Graph& graph, int j, in
                 model.addQConstr(h[j][k] == output_combination * pi[j], "output_comb_" + std::to_string(j) + "_" + std::to_string(k));
             } else {
                 model.addConstr(h[j][k] == output_combination, "output_comb_" + std::to_string(j) + "_" + std::to_string(k));
+            }
+
+            double y_lower = y_vals[0];
+            double y_upper = y_vals[num_pieces];
+            
+            if(arch_mode){
+                model.addConstr(h[j][k] >= y_lower * pi[j], "piecewise_lb_" + std::to_string(j) + "_" + std::to_string(k));
+                model.addConstr(h[j][k] <= y_upper * pi[j], "piecewise_ub_" + std::to_string(j) + "_" + std::to_string(k));
+            } else {
+                model.addConstr(h[j][k] >= y_lower, "piecewise_lb_" + std::to_string(j) + "_" + std::to_string(k));
+                model.addConstr(h[j][k] <= y_upper, "piecewise_ub_" + std::to_string(j) + "_" + std::to_string(k));
             }
 
             // limits for the coefficients of the convex combination

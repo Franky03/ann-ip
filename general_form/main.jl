@@ -44,7 +44,7 @@ n, q = size(Y)
 
 function read_data_vendas()
 	file_path = "data.csv"
-    data_ = CSV.read(file_path, DataFrame)
+    data_ = CSV.read(file_path, 	DataFrame)
 	
     X_df = data_[:, [
       :venda_t1, :venda_t2, :venda_t3

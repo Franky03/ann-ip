@@ -3,4 +3,4 @@
 cd build/ || exit
 make
 
-./ann-ip "$@"
+./ann-ip "$@" "$@"
