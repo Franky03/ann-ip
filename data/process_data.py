@@ -1,6 +1,21 @@
 import pandas as pd 
 import numpy as np
 
+df = pd.read_csv("Student_Performance.csv")
+
+df['Extracurricular Activities'] = df['Extracurricular Activities'].map({'Yes': 1, 'No': 0})
+
+print(df.head())
+
+df.dropna(inplace=True)
+
+df = df.reset_index(drop=True)
+df.to_csv("processed_data.csv", index=False)
+
+print(df)
+
+exit(0)
+
 df = pd.read_csv('possum.csv')
 df = df.drop(columns=['case', 'site'])
 df['Pop'] = df['Pop'].map({'Vic': 1, 'other': 0})

@@ -11,7 +11,7 @@ Formulation::Formulation(
     std::vector<int> node_order
 ){
     
-    model.getEnv().set(GRB_DoubleParam_TimeLimit, 150);
+    //model.getEnv().set(GRB_DoubleParam_TimeLimit, 150);
 
     const Graph& graph = layeredNetwork.get_graph();
 

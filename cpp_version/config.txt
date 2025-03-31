@@ -1,3 +1,3 @@
 activations: identity, relu, relu, identity
 aggregations: sum, sum, sum, sum
-layer_sizes: 11, 4, 4, 1
+layer_sizes: 5, 4, 4, 1
