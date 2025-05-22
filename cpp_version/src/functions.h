@@ -32,7 +32,7 @@ torch::Tensor relu(torch::Tensor x);
 double eval_within_piece(double x, int pos, std::vector<double> x_vals, std::vector<double> y_vals);
 torch::Tensor piecewise_activation(double x, const std::string& name);
 
-std::pair<std::vector<double>, std::vector<double>> get_activation_values(const std::string& name);
+std::pair<std::vector<double>, std::vector<double>> get_activation_values(const std::string& name, int n);
 std::function<torch::Tensor(torch::Tensor)> get_activation_function(const std::string& name);
 std::string get_activation_name(int id);
 int get_activation_id(const std::string& name);

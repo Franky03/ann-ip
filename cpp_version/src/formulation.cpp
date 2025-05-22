@@ -13,6 +13,12 @@ Formulation::Formulation(
     
     //model.getEnv().set(GRB_DoubleParam_TimeLimit, 150);
 
+    model.set(GRB_IntParam_MIPFocus, 1);      // Foco em soluções viáveis
+    model.set(GRB_IntParam_Cuts, 2);          // Cortes agressivos
+    model.set(GRB_DoubleParam_Heuristics, 0.5); // Mais tempo em heurísticas
+    model.set(GRB_IntParam_Presolve, 1);      // Ativar presolve
+    model.set(GRB_IntParam_NonConvex, 2);
+
     const Graph& graph = layeredNetwork.get_graph();
 
     const auto* layersMap = layeredNetwork.get_layers_map();
@@ -250,7 +256,7 @@ void Formulation::generate_node_output_constraints(const Graph& graph, int j, in
 
         if(aggregation.name == "sum"){
 
-            auto [x_vals, y_vals] = get_activation_values(activation.name);
+            auto [x_vals, y_vals] = get_activation_values(activation.name, 20);
 
             int num_pieces = x_vals.size() - 1;
 
@@ -264,7 +270,7 @@ void Formulation::generate_node_output_constraints(const Graph& graph, int j, in
             // convex comb. coefficients
             std::vector<GRBVar> conv_coeff(num_pieces + 1);
             for(int seg = 0; seg <= num_pieces; ++seg){
-                conv_coeff[seg] = model.addVar(0.0, GRB_INFINITY, 0.0, GRB_CONTINUOUS, "conv_coeff_" + std::to_string(j) + "_" + std::to_string(k) + "_" + std::to_string(seg));
+                conv_coeff[seg] = model.addVar(0.0, 1.0, 0.0, GRB_CONTINUOUS, "conv_coeff_" + std::to_string(j) + "_" + std::to_string(k) + "_" + std::to_string(seg));
             }
 
             // binary variables that represents a choice of a segment

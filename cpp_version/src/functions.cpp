@@ -17,7 +17,7 @@ double eval_within_piece(double x, int pos, std::vector<double> x_vals, std::vec
 }
 
 torch::Tensor piecewise_activation(double x, const std::string& name) {
-    auto [x_vals, y_vals] = get_activation_values(name);
+    auto [x_vals, y_vals] = get_activation_values(name, 20);
     
     auto it = std::lower_bound(x_vals.begin(), x_vals.end(), x);
     int pos = std::distance(x_vals.begin(), it);
@@ -49,19 +49,45 @@ torch::Tensor relu(torch::Tensor x) {
 }
 
 // activation functions
-std::pair<std::vector<double>, std::vector<double>> get_activation_values(const std::string& name) {
-    static const std::unordered_map<std::string, std::pair<std::vector<double>, std::vector<double>>> activation_map = {
-        {"hard_tanh", {{-2.0, -1.0, 1.0, 2.0}, {-1.0, -1.0, 1.0, 1.0}}},
-        {"hard_sigmoid", {{-1.0, -0.5, 0.5, 1.0}, {0.0, 0.0, 1.0, 1.0}}},
-        {"relu", {{-1.0, 0.0, 1.0}, {0.0, 0.0, 1.0}}}
-    };
+std::pair<std::vector<double>, std::vector<double>> get_activation_values(const std::string& name, int n) {
+    std::vector<double> x_vals, y_vals;
+    double x_min, x_max;
 
-    if (activation_map.count(name)) {
-        auto [x_vals, y_vals] = activation_map.at(name);
-        return {x_vals, y_vals};
+    // Define os intervalos para cada função
+    if (name == "hard_tanh") {
+        x_min = -3.0;
+        x_max = 3.0;
+    } else if (name == "hard_sigmoid") {
+        x_min = -5.0;
+        x_max = 5.0;
+    } else if (name == "relu") {
+        x_min = -1.0;
+        x_max = 1.0;
+    } else {
+        throw std::invalid_argument("Unknown activation function: " + name);
     }
 
-    throw std::invalid_argument("Unknown activation function: " + name);
+    // Calcula os pontos x e y para a função correspondente
+    double step = (x_max - x_min) / n;
+    for (int i = 0; i <= n; ++i) {
+        double x = x_min + i * step;
+        double y;
+
+        if (name == "hard_tanh") {
+            y = std::tanh(x); // Usa a função tanh real
+        } else if (name == "hard_sigmoid") {
+            y = 1.0 / (1.0 + std::exp(-x)); // Usa a função sigmoid real
+        } else if (name == "relu") {
+            y = std::max(0.0, x); // Função ReLU
+        } else {
+            throw std::invalid_argument("Unknown activation function: " + name);
+        }
+
+        x_vals.push_back(x);
+        y_vals.push_back(y);
+    }
+
+    return {x_vals, y_vals};
 }
 
 std::function<torch::Tensor(torch::Tensor)> get_activation_function(const std::string& name) {
