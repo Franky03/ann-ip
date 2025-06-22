@@ -68,7 +68,12 @@
         "concepts": "cpp",
         "numbers": "cpp",
         "semaphore": "cpp",
-        "stop_token": "cpp"
+        "stop_token": "cpp",
+        "charconv": "cpp",
+        "codecvt": "cpp",
+        "regex": "cpp",
+        "format": "cpp",
+        "span": "cpp"
     },
     "cmake.sourceDirectory": "/home/kai/ann-ip/cpp_version"
 }

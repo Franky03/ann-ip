@@ -10,7 +10,7 @@
                 "/opt/gurobi1202/linux64/include"
             ],
             "defines": [],
-            "compilerPath": "/usr/local/bin/gcc",
+            "compilerPath": "/usr/bin/gcc",
             "cStandard": "c17",
             "cppStandard": "gnu++17",
             "intelliSenseMode": "linux-gcc-x64"
