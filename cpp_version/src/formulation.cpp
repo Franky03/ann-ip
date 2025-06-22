@@ -12,13 +12,7 @@ Formulation::Formulation(
 ){
     
     model.getEnv().set(GRB_DoubleParam_TimeLimit, 150);
-
-    model.set(GRB_IntParam_MIPFocus, 1);      // Foco em soluções viáveis
-    model.set(GRB_IntParam_Cuts, 2);          // Cortes agressivos
-    model.set(GRB_DoubleParam_Heuristics, 0.5); // Mais tempo em heurísticas
-    model.set(GRB_IntParam_Presolve, 1);      // Ativar presolve
-    model.set(GRB_IntParam_NonConvex, 2);
-
+    
     const Graph& graph = layeredNetwork.get_graph();
 
     const auto* layersMap = layeredNetwork.get_layers_map();
@@ -53,62 +47,81 @@ Formulation::Formulation(
         }
     }
 
+    std::vector<double> quantized_values = {-1.0, 0.0, 1.0};
+    int num_quant_values = quantized_values.size();
+
+
     for(const auto& edge : graph.get_edges()){
         int from = edge.from;
         int to = edge.to;
 
-        double wl = edge.properties.wl;
-        double wu = edge.properties.wu;
-        //std::cout << "Edge: " << from << " -> " << to << " - Weight: " << edge.properties.weight << std::endl;
-        w[{from, to}] = model.addVar(wl, wu, 0.0, GRB_CONTINUOUS, "w_" + std::to_string(from) + "_" + std::to_string(to));
-        w[{from, to}].set(GRB_DoubleAttr_Start, edge.properties.weight);
+        double original_weight = edge.properties.weight;
+        int closest_idx = 0;
+        double min_dist = std::abs(quantized_values[0] - original_weight);
+        for(int v_idx = 1; v_idx < num_quant_values; v_idx++) {
+            double dist = std::abs(quantized_values[v_idx] - original_weight);
+            if(dist < min_dist) {
+                min_dist = dist;
+                closest_idx = v_idx;
+            }
+        }
+
+        // 2. Crie variáveis binárias ESPECÍFICAS para esta aresta
+        std::vector<GRBVar> w_bins(num_quant_values);
+        GRBLinExpr w_expr = 0.0;
+        
+        for(int v_idx = 0; v_idx < num_quant_values; v_idx++) {
+            w_bins[v_idx] = model.addVar(0.0, 1.0, 0.0, GRB_BINARY, 
+                "w_bin_" + std::to_string(from) + "_" + std::to_string(to) + "_" + std::to_string(v_idx));
+            w_expr += quantized_values[v_idx] * w_bins[v_idx];
+        }
+
+         w_bins[closest_idx].set(GRB_DoubleAttr_Start, 1.0);
+
+        // 3. Restrição de seleção única POR ARESTA
+        GRBLinExpr sum_bins = 0;
+        for(int v_idx = 0; v_idx < num_quant_values; v_idx++) {
+            sum_bins += w_bins[v_idx];
+        }
+        model.addConstr(sum_bins == 1, "one_hot_" + std::to_string(from) + "_" + std::to_string(to));
+        
+        // 4. Vincule o peso à escolha binária
+        w[{from, to}] = model.addVar(-GRB_INFINITY, GRB_INFINITY, 0.0, GRB_CONTINUOUS, 
+                                "w_" + std::to_string(from) + "_" + std::to_string(to));
+        model.addConstr(w[{from, to}] == w_expr, "w_quant_" + std::to_string(from) + "_" + std::to_string(to));
         
         theta[{from, to}] = std::vector<GRBVar>(n);
         for(int k = 0; k < n; ++k){
-            theta[{from, to}][k] = model.addVar(-GRB_INFINITY, GRB_INFINITY, 0.0, GRB_CONTINUOUS, "theta_" + std::to_string(from) + "_" + std::to_string(to) + "_" + std::to_string(k));
-        }
-    }  
 
-    model.update();
-
-    // add constraints
-    for(const auto& edge : graph.get_edges()){
-        int from = edge.from;
-        int to = edge.to;
-
-        double wl = edge.properties.wl;
-        double wu = edge.properties.wu;
-
-        for(int k = 0; k < n; ++k){
             NodeProperties fromNode = graph.get_node(from);
             double hL = fromNode.lb_out[k];
             double hU = fromNode.ub_out[k];
 
-            //std::cout << "(hL, hU) : " << "(" << hL << "," << hU << ")" << std::endl;
+            theta[{from, to}][k] = model.addVar(-GRB_INFINITY, GRB_INFINITY, 0.0, GRB_CONTINUOUS, "theta_" + std::to_string(from) + "_" + std::to_string(to) + "_" + std::to_string(k));
 
-            model.addConstr(theta[{from, to}][k] >= wl * h[from][k] + w[{from, to}] * hL - wl * hL,
-                        "McCormick_LB1_" + std::to_string(from) + "_" + std::to_string(to) + "_" + std::to_string(k));
-            model.addConstr(theta[{from, to}][k] >= wu * h[from][k] + w[{from, to}] * hU - wu * hU,
-                        "McCormick_LB2_" + std::to_string(from) + "_" + std::to_string(to) + "_" + std::to_string(k));
-            model.addConstr(theta[{from, to}][k] <= wu * h[from][k] + w[{from, to}] * hL - wu * hL,
-                        "McCormick_UB1_" + std::to_string(from) + "_" + std::to_string(to) + "_" + std::to_string(k));
-            model.addConstr(theta[{from, to}][k] <= wl * h[from][k] + w[{from, to}] * hU - wl * hU,
-                        "McCormick_UB2_" + std::to_string(from) + "_" + std::to_string(to) + "_" + std::to_string(k));
-
-            int opcode[3] = {GRB_OPCODE_MULTIPLY, GRB_OPCODE_VARIABLE, GRB_OPCODE_VARIABLE};
-            int parent[3] = {-1, 0, 0};
+            GRBLinExpr theta_expr = 0;
+            std::vector<GRBVar> y_aux(num_quant_values);
             
-            GRBVar wVars[1] = {w[{from, to}]};
-            GRBVar hVars[1] = {h[from][k]};
+            for(int v_idx = 0; v_idx < num_quant_values; v_idx++) {
+                // Variável auxiliar = bin * h[from][k]
+                y_aux[v_idx] = model.addVar(-GRB_INFINITY, GRB_INFINITY, 0.0, GRB_CONTINUOUS, "Y_aux_" + std::to_string(from) + "_" + std::to_string(to) + "_" + std::to_string(k) + "_" + std::to_string(v_idx));
+                
+                // Restrições de linearização do produto binário * contínuo
+                model.addConstr(y_aux[v_idx] <= hU * w_bins[v_idx]);  // Upper bound
+                model.addConstr(y_aux[v_idx] >= hL * w_bins[v_idx]);  // Lower bound
+                model.addConstr(y_aux[v_idx] <= h[from][k] - hL * (1 - w_bins[v_idx])); 
+                model.addConstr(y_aux[v_idx] >= h[from][k] - hU * (1 - w_bins[v_idx]));
+                
+                // Contribuição para theta: valor_quantizado * auxiliar
+                theta_expr += quantized_values[v_idx] * y_aux[v_idx];
+            }
             
-            double data[3];
-            data[0] = 0.0;
-            data[1] = static_cast<double>(wVars->index());
-            data[2] = static_cast<double>(hVars->index());
-
-            model.addGenConstrNL(theta[{from, to}][k], 3, opcode, data, parent, "theta_" + std::to_string(from) + "_" + std::to_string(to) + "_" + std::to_string(k));
+            model.addConstr(theta[{from, to}][k] == theta_expr);
         }
-    } 
+        
+    }  
+
+    model.update();
 
     for(int j: node_order){
         NodeProperties node = graph.get_node(j);
@@ -256,94 +269,47 @@ void Formulation::generate_node_output_constraints(const Graph& graph, int j, in
 
         if(aggregation.name == "sum"){
 
-            auto [x_vals, y_vals] = get_activation_values(activation.name, 20);
+            if(activation.name == "relu"){
+                GRBLinExpr input_sum = 0.0;
+                for(const auto& edge : graph.get_edges()){
+                    if(edge.to == j){
+                        input_sum += theta[{edge.from, j}][k];
+                    }
+                }
 
-            int num_pieces = x_vals.size() - 1;
+                NodeProperties node = graph.get_node(j);
+                double L = node.lb_in[k];  // Limite inferior
+                double U = node.ub_in[k];  // Limite superior
 
-            // replacing domain with [-M, M] (and codomain accordingly)
-            NodeProperties node = graph.get_node(j);
-            x_vals[0] = node.lb_in[k];
-            x_vals[num_pieces] = node.ub_in[k];
-            y_vals[0] = activation.func(torch::tensor(node.lb_in[k])).item<double>();
-            y_vals[num_pieces] = activation.func(torch::tensor(node.ub_in[k])).item<double>();
+                // Variável binária auxiliar para estado da ReLU
+                GRBVar z = model.addVar(0.0, 1.0, 0.0, GRB_BINARY, 
+                                       "z_relu_" + std::to_string(j) + "_" + std::to_string(k));
+                
+                // Constantes Big-M (ajustadas para os limites do nó)
+                double M1 = (U - L) + 1e-5;
+                double M2 = std::max(std::abs(L), std::abs(U)) * 2;
 
-            // convex comb. coefficients
-            std::vector<GRBVar> conv_coeff(num_pieces + 1);
-            for(int seg = 0; seg <= num_pieces; ++seg){
-                conv_coeff[seg] = model.addVar(0.0, 1.0, 0.0, GRB_CONTINUOUS, "conv_coeff_" + std::to_string(j) + "_" + std::to_string(k) + "_" + std::to_string(seg));
-            }
+                if(arch_mode) {
+                    // Modo arquitetura: integração com pi[j]
+                    model.addConstr(h[j][k] <= M2 * pi[j], "relu_arch_upper");
+                    model.addConstr(h[j][k] >= 0, "relu_nonneg");
 
-            // binary variables that represents a choice of a segment
-            std::vector<GRBVar> chosen_segment(num_pieces);
-            for(int seg = 0; seg < num_pieces; ++seg){
-                chosen_segment[seg] = model.addVar(0.0, 1.0, 0.0, GRB_BINARY, "cseg_" + std::to_string(j) + "_" + std::to_string(k) + "_" + std::to_string(seg));
-            }
-
-            // only one segment can be chosen
-            GRBLinExpr sum_segments = 0.0;
-            for(int seg = 0; seg < num_pieces; ++seg){
-                sum_segments += chosen_segment[seg];
-            }
-            model.addConstr(sum_segments == 1.0);
-
-            // conv coeff variables must behave as convex combination
-            GRBLinExpr conv_comb = 0.0;
-            for(int seg = 0; seg <= num_pieces; ++seg){
-                conv_comb += conv_coeff[seg];
-            }
-            model.addConstr(conv_comb == 1.0);
-
-            // input as a convex combination of points
-            GRBLinExpr input_combination = 0;
-            for(int seg = 0; seg <= num_pieces; seg++){
-                input_combination += (conv_coeff[seg] * x_vals[seg]);
-            }
-
-            GRBLinExpr input_sum = 0;
-            for(auto& edge : graph.get_edges()){
-                if(edge.to == j){
-                    input_sum += theta[{edge.from, j}][k];
+                    // Restrições ReLU com relaxamento quando neurônio inativo
+                    model.addConstr(h[j][k] >= input_sum - M1*(1 - pi[j]), "relu_act1");
+                    model.addConstr(h[j][k] <= U*z + M2*(1 - pi[j]), "relu_act2");
+                    model.addConstr(input_sum <= U*z + M1*(1 - pi[j]), "relu_act3");
+                    model.addConstr(input_sum >= L*(1 - z) - M1*(1 - pi[j]), "relu_act4");
+                    model.addConstr(h[j][k] <= input_sum - L*(1 - z) + M2*(1 - pi[j]), "relu_act5");
+                } else {
+                    // Formulação padrão Big-M para ReLU
+                    model.addConstr(h[j][k] >= 0, "relu_nonneg");
+                    model.addConstr(h[j][k] >= input_sum, "relu_act1");
+                    model.addConstr(h[j][k] <= U*z, "relu_act2");
+                    model.addConstr(input_sum <= U*z, "relu_act3");
+                    model.addConstr(input_sum >= L*(1 - z), "relu_act4");
+                    model.addConstr(h[j][k] <= input_sum - L*(1 - z), "relu_act5");
                 }
             }
-
-            model.addConstr(input_sum == input_combination, "input_comb_" + std::to_string(j) + "_" + std::to_string(k));
-
-            // output as a convex combination of points
-
-            GRBLinExpr output_combination = 0;
-            for(int seg = 0; seg <= num_pieces; ++seg){
-                output_combination += (conv_coeff[seg] * y_vals[seg]);
-            }
-            
-            if(arch_mode){
-                double M = 1e3;
-
-                //model.addConstr(h[j][k] <= output_combination + M * (1 - pi[j]), "lin_upper_" + std::to_string(j) + "_" + std::to_string(k));
-                //model.addConstr(h[j][k] >= output_combination - M * (1 - pi[j]), "lin_lower_" + std::to_string(j) + "_" + std::to_string(k));
-                //model.addConstr(h[j][k] <= M * pi[j], "zero_upper_" + std::to_string(j) + "_" + std::to_string(k));
-                //model.addConstr(h[j][k] >= -M * pi[j], "zero_lower_" + std::to_string(j) + "_" + std::to_string(k));
-                model.addQConstr(h[j][k] == output_combination * pi[j], "output_comb_" + std::to_string(j) + "_" + std::to_string(k));
-            } else {
-                model.addConstr(h[j][k] == output_combination, "output_comb_" + std::to_string(j) + "_" + std::to_string(k));
-            }
-
-            double y_lower = y_vals[0];
-            double y_upper = y_vals[num_pieces];
-            
-            if(arch_mode){
-                model.addConstr(h[j][k] >= y_lower * pi[j], "piecewise_lb_" + std::to_string(j) + "_" + std::to_string(k));
-                model.addConstr(h[j][k] <= y_upper * pi[j], "piecewise_ub_" + std::to_string(j) + "_" + std::to_string(k));
-            } else {
-                model.addConstr(h[j][k] >= y_lower, "piecewise_lb_" + std::to_string(j) + "_" + std::to_string(k));
-                model.addConstr(h[j][k] <= y_upper, "piecewise_ub_" + std::to_string(j) + "_" + std::to_string(k));
-            }
-
-            // limits for the coefficients of the convex combination
-            model.addConstr(conv_coeff[0] <= chosen_segment[0], "less_than_" + std::to_string(j) + "_" + std::to_string(k) + "_0");
-            for(int seg = 1; seg < num_pieces; ++seg){
-                model.addConstr(conv_coeff[seg] <= chosen_segment[seg - 1] + chosen_segment[seg], "less_than_" + std::to_string(j) + "_" + std::to_string(k) + "_" + std::to_string(seg));
-            }
-            model.addConstr(conv_coeff[num_pieces] <= chosen_segment[num_pieces - 1], "less_than_" + std::to_string(j) + "_" + std::to_string(k) + "_" + std::to_string(num_pieces));
         }
     } catch(GRBException e){
         std::cout << "Error code = " << e.getErrorCode() << std::endl;
