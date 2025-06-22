@@ -9,7 +9,7 @@ find_path(GUROBI_HOME
           PATHS
           $ENV{GUROBI_HOME}
           ${GUROBI_BASE}
-          "/opt/gurobi1200/linux64/"
+          "/opt/gurobi1202/linux64/"
           NO_DEFAULT_PATH # avoid finding /usr
           )
 

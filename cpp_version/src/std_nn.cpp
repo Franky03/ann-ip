@@ -9,6 +9,9 @@ std::function<torch::Tensor(const torch::Tensor&)> get_activation_function_torch
         {"hard_tanh", [](torch::Tensor x) { return torch::clamp(x, -1.0, 1.0); }},
         {"hard_sigmoid", [](torch::Tensor x) { 
             return torch::clamp((x + 1.0) / 2.0, 0.0, 1.0); 
+        }},
+        {"leaky_relu", [](torch::Tensor x) {
+            return torch::max(x * 0.01, x);
         }}
     };
 

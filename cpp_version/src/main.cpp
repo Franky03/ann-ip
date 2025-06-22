@@ -180,6 +180,14 @@ std::pair<torch::Tensor, torch::Tensor> read_csv_data(const std::string& filenam
     X = X.view({-1, input_dim});
     Y = Y.view({-1, output_dim});
 
+    //torch::Tensor mean = X.mean(/*dim=*/0);
+    //torch::Tensor std = X.std(/*dim=*/0, /*unbiased=*/false);
+
+    //double eps = 1e-6;
+    //torch::Tensor std_adj = std + eps;
+
+    //torch::Tensor X_norm = (X - mean) / std_adj;
+
     return {X, Y};
 }
 

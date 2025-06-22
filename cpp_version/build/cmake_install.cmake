@@ -1,4 +1,4 @@
-# Install script for directory: /home/kaiky/ann-ip/cpp_version
+# Install script for directory: /home/kai/ann-ip/cpp_version
 
 # Set the install prefix
 if(NOT DEFINED CMAKE_INSTALL_PREFIX)
@@ -50,5 +50,5 @@ endif()
 
 string(REPLACE ";" "\n" CMAKE_INSTALL_MANIFEST_CONTENT
        "${CMAKE_INSTALL_MANIFEST_FILES}")
-file(WRITE "/home/kaiky/ann-ip/cpp_version/build/${CMAKE_INSTALL_MANIFEST}"
+file(WRITE "/home/kai/ann-ip/cpp_version/build/${CMAKE_INSTALL_MANIFEST}"
      "${CMAKE_INSTALL_MANIFEST_CONTENT}")

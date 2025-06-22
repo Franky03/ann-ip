@@ -1,6 +1,6 @@
 #include "functions.h"
 
-enum ActivationType { Sigmoid, Identity, Tanh, HardTanh, HardSigmoid, Relu };
+enum ActivationType { Sigmoid, Identity, Tanh, HardTanh, HardSigmoid, Relu, Leaky_Relu };
 
 std::unordered_map<std::string, ActivationType> activation_map = {
     {"sigmoid", Sigmoid},
@@ -8,7 +8,8 @@ std::unordered_map<std::string, ActivationType> activation_map = {
     {"tanh", Tanh},
     {"hard_tanh", HardTanh},
     {"hard_sigmoid", HardSigmoid},
-    {"relu", Relu}
+    {"relu", Relu},
+    {"leaky_relu", Leaky_Relu}
 };
 
 double eval_within_piece(double x, int pos, std::vector<double> x_vals, std::vector<double> y_vals) {
@@ -48,6 +49,12 @@ torch::Tensor relu(torch::Tensor x) {
     return piecewise_activation(x_val, "relu");
 }
 
+torch::Tensor leaky_relu(torch::Tensor x) {
+    double x_val = x.numel() == 1 ? x.item<double>() : throw std::invalid_argument("Input tensor must be scalar.");
+    // Leaky ReLU is not piecewise, so we can directly apply the function
+    return piecewise_activation(x_val, "leaky_relu");
+}
+
 // activation functions
 std::pair<std::vector<double>, std::vector<double>> get_activation_values(const std::string& name, int n) {
     std::vector<double> x_vals, y_vals;
@@ -61,8 +68,11 @@ std::pair<std::vector<double>, std::vector<double>> get_activation_values(const 
         x_min = -5.0;
         x_max = 5.0;
     } else if (name == "relu") {
-        x_min = -1.0;
-        x_max = 1.0;
+        x_min = -5.0;
+        x_max = 5.0;
+    } else if (name == "leaky_relu") {
+        x_min = -5.0;
+        x_max = 5.0;
     } else {
         throw std::invalid_argument("Unknown activation function: " + name);
     }
@@ -79,6 +89,8 @@ std::pair<std::vector<double>, std::vector<double>> get_activation_values(const 
             y = 1.0 / (1.0 + std::exp(-x)); // Usa a função sigmoid real
         } else if (name == "relu") {
             y = std::max(0.0, x); // Função ReLU
+        } else if (name == "leaky_relu") {
+            y = std::max(0.01 * x, x); // Função Leaky ReLU
         } else {
             throw std::invalid_argument("Unknown activation function: " + name);
         }
@@ -98,6 +110,7 @@ std::function<torch::Tensor(torch::Tensor)> get_activation_function(const std::s
         case HardTanh: return hard_tanh;
         case HardSigmoid: return hard_sigmoid;
         case Relu: return relu;
+        case Leaky_Relu: return leaky_relu;
     }
     throw std::invalid_argument("Unknown activation function: " + name);
 }

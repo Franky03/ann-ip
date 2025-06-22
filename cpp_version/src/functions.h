@@ -28,6 +28,7 @@ torch::Tensor identity(torch::Tensor x);
 torch::Tensor hard_tanh(torch::Tensor x);
 torch::Tensor hard_sigmoid(torch::Tensor x);
 torch::Tensor relu(torch::Tensor x);
+torch::Tensor leaky_relu(torch::Tensor x);
 
 double eval_within_piece(double x, int pos, std::vector<double> x_vals, std::vector<double> y_vals);
 torch::Tensor piecewise_activation(double x, const std::string& name);

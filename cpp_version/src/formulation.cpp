@@ -11,7 +11,7 @@ Formulation::Formulation(
     std::vector<int> node_order
 ){
     
-    //model.getEnv().set(GRB_DoubleParam_TimeLimit, 150);
+    model.getEnv().set(GRB_DoubleParam_TimeLimit, 150);
 
     model.set(GRB_IntParam_MIPFocus, 1);      // Foco em soluções viáveis
     model.set(GRB_IntParam_Cuts, 2);          // Cortes agressivos
