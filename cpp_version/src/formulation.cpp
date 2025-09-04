@@ -12,12 +12,9 @@ Formulation::Formulation(
 ){
     
     model.getEnv().set(GRB_DoubleParam_TimeLimit, 150);
+    model.getEnv().set(GRB_IntParam_Method, GRB_METHOD_PDHG);
+    model.getEnv().set("GURO_PAR_PDHGGPU", "1");
 
-    model.set(GRB_IntParam_MIPFocus, 1);      // Foco em soluções viáveis
-    model.set(GRB_IntParam_Cuts, 2);          // Cortes agressivos
-    model.set(GRB_DoubleParam_Heuristics, 0.5); // Mais tempo em heurísticas
-    model.set(GRB_IntParam_Presolve, 1);      // Ativar presolve
-    model.set(GRB_IntParam_NonConvex, 2);
 
     const Graph& graph = layeredNetwork.get_graph();
 
