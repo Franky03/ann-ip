@@ -12,12 +12,8 @@ Formulation::Formulation(
 ){
     
     model.getEnv().set(GRB_DoubleParam_TimeLimit, 150);
-
-    model.set(GRB_IntParam_MIPFocus, 1);      // Foco em soluções viáveis
-    model.set(GRB_IntParam_Cuts, 2);          // Cortes agressivos
-    model.set(GRB_DoubleParam_Heuristics, 0.5); // Mais tempo em heurísticas
-    model.set(GRB_IntParam_Presolve, 1);      // Ativar presolve
-    model.set(GRB_IntParam_NonConvex, 2);
+    model.set(GRB_IntParam_LazyConstraints, 1);
+    model.set(GRB_IntParam_Threads, std::thread::hardware_concurrency());
 
     const Graph& graph = layeredNetwork.get_graph();
 
@@ -174,37 +170,6 @@ Formulation::Formulation(
         }
     }
 
-    // pi constraints -> for nodes on/off modeling
-
-    if (arch_mode){
-
-        for(const auto& [layer, nodes] : *layersMap){
-
-            if((nodes.size() < q + 1)) {// || (layer == 0)){
-                for(int i = 0; i < nodes.size(); ++i){
-                    std::cout << "Layer " << layer << " - Node " << nodes[i] << " == 1" << std::endl;
-                    model.addConstr(pi[nodes[i]] == 1.0);
-                }
-
-                continue;
-
-            }
-
-            int biasNode = nodes.back();
-
-            GRBLinExpr sumActiveNodes = 0.0;
-
-            for(size_t i = 0; i < nodes.size() - 1; ++i){
-                sumActiveNodes += pi[nodes[i]];
-            }
-
-            model.addConstr(pi[biasNode] <= sumActiveNodes);
-            model.addConstr(sumActiveNodes <= M * pi[biasNode]);
-            
-        }
-
-    }
-
     // Save model to file
     model.write("model.lp");
 }
@@ -359,6 +324,9 @@ std::unordered_map<std::pair<int, int>, double, pair_hash> Formulation::optimize
     //for(const auto& [edge, var] : w){
     //    std::cout << "w_" << edge.first << "_" << edge.second << " = " << var.get(GRB_DoubleAttr_Start) << std::endl;
     //}
+
+    std::cout << "Number of constraints: " << model.get(GRB_IntAttr_NumConstrs) << std::endl;
+    std::cout << "Number of variables: " << model.get(GRB_IntAttr_NumVars) << std::endl;
 
     model.optimize();
 
