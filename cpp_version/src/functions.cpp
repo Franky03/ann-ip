@@ -19,7 +19,11 @@ double eval_within_piece(double x, int pos, std::vector<double> x_vals, std::vec
 
 torch::Tensor piecewise_activation(double x, const std::string& name) {
     auto [x_vals, y_vals] = get_activation_values(name, 20);
-    
+
+    // Clamp to domain instead of extrapolating linearly outside [x_min, x_max]
+    if (x <= x_vals.front()) return torch::tensor(y_vals.front());
+    if (x >= x_vals.back())  return torch::tensor(y_vals.back());
+
     auto it = std::lower_bound(x_vals.begin(), x_vals.end(), x);
     int pos = std::distance(x_vals.begin(), it);
 
@@ -36,23 +40,22 @@ torch::Tensor identity(torch::Tensor x) {
 
 torch::Tensor hard_tanh(torch::Tensor x) {
     double x_val = x.numel() == 1 ? x.item<double>() : throw std::invalid_argument("Input tensor must be scalar.");
-    return piecewise_activation(x_val, "hard_tanh");
+    return torch::tensor(std::clamp(x_val, -1.0, 1.0));
 }
 
 torch::Tensor hard_sigmoid(torch::Tensor x) {
     double x_val = x.numel() == 1 ? x.item<double>() : throw std::invalid_argument("Input tensor must be scalar.");
-    return piecewise_activation(x_val, "hard_sigmoid");
+    return torch::tensor(std::clamp((x_val + 1.0) / 2.0, 0.0, 1.0));
 }
 
 torch::Tensor relu(torch::Tensor x) {
     double x_val = x.numel() == 1 ? x.item<double>() : throw std::invalid_argument("Input tensor must be scalar.");
-    return piecewise_activation(x_val, "relu");
+    return torch::tensor(std::max(0.0, x_val));
 }
 
 torch::Tensor leaky_relu(torch::Tensor x) {
     double x_val = x.numel() == 1 ? x.item<double>() : throw std::invalid_argument("Input tensor must be scalar.");
-    // Leaky ReLU is not piecewise, so we can directly apply the function
-    return piecewise_activation(x_val, "leaky_relu");
+    return torch::tensor(std::max(0.01 * x_val, x_val));
 }
 
 // activation functions
@@ -84,9 +87,9 @@ std::pair<std::vector<double>, std::vector<double>> get_activation_values(const 
         double y;
 
         if (name == "hard_tanh") {
-            y = std::tanh(x); // Usa a função tanh real
+            y = std::clamp(x, -1.0, 1.0); // Consistent with std_nn.cpp
         } else if (name == "hard_sigmoid") {
-            y = 1.0 / (1.0 + std::exp(-x)); // Usa a função sigmoid real
+            y = std::clamp((x + 1.0) / 2.0, 0.0, 1.0); // Consistent with std_nn.cpp
         } else if (name == "relu") {
             y = std::max(0.0, x); // Função ReLU
         } else if (name == "leaky_relu") {

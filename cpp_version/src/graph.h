@@ -47,6 +47,7 @@ class Graph {
 private:
     std::unordered_map<int, NodeProperties> nodes;
     std::vector<SimpleEdge> edges;
+    std::unordered_map<int, std::vector<size_t>> in_edge_indices;
 
     std::vector<SimpleEdge>::iterator find_edge(int from, int to);
     std::vector<SimpleEdge>::const_iterator find_edge(int from, int to) const;
@@ -67,6 +68,7 @@ public:
     const std::vector<SimpleEdge>& get_edges() const;
     const std::unordered_map<int, NodeProperties>& get_nodes() const;
     std::vector<int> get_in_neighbors(int id) const;
+    const std::vector<size_t>& get_in_edge_indices(int id) const;
     double get_edge_weight(int from, int to) const;
     const SimpleEdge & get_edge(int from, int to) const;
     const NodeProperties& get_node(int id) const;

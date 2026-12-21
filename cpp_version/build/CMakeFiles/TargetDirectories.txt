@@ -1,4 +1,0 @@
-/home/kai/ann-ip/cpp_version/build/CMakeFiles/GurobiCXX.dir
-/home/kai/ann-ip/cpp_version/build/CMakeFiles/ann-ip.dir
-/home/kai/ann-ip/cpp_version/build/CMakeFiles/edit_cache.dir
-/home/kai/ann-ip/cpp_version/build/CMakeFiles/rebuild_cache.dir

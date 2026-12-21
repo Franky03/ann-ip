@@ -4,10 +4,10 @@
             "name": "Linux",
             "includePath": [
                 "${workspaceFolder}/**",
-                "/home/kai/libtorch/include/torch/csrc/api/include",
-                "/home/kai/libtorch/include",
-                "/home/kai/libtorch/",
-                "/opt/gurobi1202/linux64/include"
+                "/home/kaiky/libtorch/include/torch/csrc/api/include",
+                "/home/kaiky/libtorch/include",
+                "/home/kaiky/libtorch/",
+                "/home/kaiky/gurobi1204/linux64gpu/include"
             ],
             "defines": [],
             "compilerPath": "/usr/local/bin/gcc",

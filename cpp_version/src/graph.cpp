@@ -19,10 +19,12 @@ void Graph::add_node(int id, const NodeProperties& props) {
 }
 
 void Graph::add_edge(int from, int to, double weight) {
+    in_edge_indices[to].push_back(edges.size());
     edges.emplace_back(from, to, weight);
 }
 
 void Graph::add_edge(int from, int to, double weight, double wu, double wl) {
+    in_edge_indices[to].push_back(edges.size());
     edges.emplace_back(from, to, weight, wu, wl);
 }
 
@@ -77,12 +79,20 @@ const NodeProperties& Graph::get_node(int id) const {
 
 std::vector<int> Graph::get_in_neighbors(int id) const {
     std::vector<int> in_neighbors;
-    for (const auto& edge : edges) {
-        if (edge.to == id) {
-            in_neighbors.push_back(edge.from);
+    auto it = in_edge_indices.find(id);
+    if (it != in_edge_indices.end()) {
+        in_neighbors.reserve(it->second.size());
+        for (size_t idx : it->second) {
+            in_neighbors.push_back(edges[idx].from);
         }
     }
     return in_neighbors;
+}
+
+const std::vector<size_t>& Graph::get_in_edge_indices(int id) const {
+    static const std::vector<size_t> empty;
+    auto it = in_edge_indices.find(id);
+    return it != in_edge_indices.end() ? it->second : empty;
 }
 
 double Graph::get_edge_weight(int from, int to) const {

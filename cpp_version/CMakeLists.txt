@@ -5,6 +5,7 @@ list(APPEND CMAKE_MODULE_PATH ${CMAKE_CURRENT_SOURCE_DIR}/cmake)
 message(STATUS "CMAKE_MODULE_PATH: ${CMAKE_MODULE_PATH}")
 
 find_package(GUROBI REQUIRED)
+find_package(Threads REQUIRED)
 
 file(TO_CMAKE_PATH "${PROJECT_BINARY_DIR}/CMakeLists.txt" LOC_PATH)
 if(EXISTS "${LOC_PATH}")
@@ -30,5 +31,5 @@ set(CMAKE_CXX_FLAGS_RELEASE "-O3") # Garantia de -O3 em modo Release
 file(GLOB SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp")
 # Define o executável
 add_executable(ann-ip ${SOURCES})
-target_link_libraries(ann-ip optimized "${TORCH_LIBRARIES}" "${GUROBI_LIBRARIES}")
+target_link_libraries(ann-ip optimized "${TORCH_LIBRARIES}" "${GUROBI_LIBRARIES}" Threads::Threads)
 set_property(TARGET ann-ip PROPERTY CXX_STANDARD 17)
