@@ -72,12 +72,12 @@ Mixed-integer programming (MIP) encodes neural network sparsity, ultra-low-bit q
 
 Deploying neural networks under strict latency, memory, and fairness budgets requires discrete combinatorial decisions: enforcing $2{:}4$ hardware sparsity, rounding parameters onto $1.58$-bit ternary or $2$-bit grids, physically removing Transformer blocks or layers, and guaranteeing hard demographic parity. Continuous gradient optimizers handle smooth unconstrained training well \citep{loshchilov2019adamw}, but when the objective is discrete they fall back on greedy column-by-column rounding \citep{frantar2023gptq,frantar2023sparsegpt,li2025gptaq}, straight-through estimators \citep{bengio2013ste}, or soft penalty terms.
 
-MIP and mixed-integer quadratic programming (MIQP) model cardinality ($L_0$), integer weight lattices, and hard linear constraints exactly \citep{icarte2019training,anderson2020strong}. Monolithic MIP formulations that optimize continuous weights and ReLU activations jointly still fail in practice: bilinear products $\theta_{ij}^k = w_{ij} h_i^k$ introduce $O(n|E|)$ non-convex quadratic constraints whose loose McCormick relaxations collapse the root dual bound to zero, so solvers remain at a $100\%$ optimality gap even on tiny networks.
+MIP and mixed-integer quadratic programming (MIQP) model cardinality ($L_0$), integer weight lattices, and hard linear constraints exactly \citep{icarte2019training,anderson2020strong}. Monolithic mixed-integer quadratically constrained programs (MIQCPs) that optimize continuous weights and ReLU activations jointly still fail in practice: bilinear products $\theta_{ij}^k = w_{ij} h_i^k$ introduce $O(n|E|)$ non-convex quadratic constraints whose loose McCormick relaxations collapse the root dual bound to zero, so solvers remain at a $100\%$ optimality gap even on tiny networks.
 
 \begin{figure*}[t]
   \centering
   \includegraphics[width=0.86\textwidth]{figures/fig_method_overview.pdf}
-  \caption{Unified decomposed optimization framework. A monolithic non-convex mixed-integer quadratically constrained program (MIQCP) with $O(n|E|)$ bilinear constraints stalls at $100\%$ gap (left). We instead decouple optimization across two regimes: (top) sensitivity-weighted parallel neuron-wise MIPs paired with a zero-binary convex log-loss LP for non-linear MLPs, and (bottom) Hessian-space quadratic optimization ($H=\frac{2}{T}X^\top X$, zero activation binaries) for $3.09$B LLMs across ultra-low-bit PTQ, sparse refitting, and physically sliced structured pruning.}
+  \caption{Decomposed MIP/MIQP framework for non-linear MLPs (top) and $3.09$B LLMs (bottom), contrasted with a monolithic MIQCP that stalls at $100\%$ gap (left).}
   \label{fig:overview}
 \end{figure*}
 
@@ -149,7 +149,7 @@ Fixing hidden activations $H \in \mathbb{R}^{n\times d}$, optimizing $(w,b)$ wit
 \begin{figure}[t]
   \centering
   \includegraphics[width=0.84\columnwidth]{figures/fig_mlp_pruned.pdf}
-  \caption{Single-seed illustration of a pruned $5\text{-}64\text{-}64\text{-}1$ \texttt{Student\_Performance} MLP at $79.4\%$ global sparsity (neurons ordered top-to-bottom by $|\partial\mathcal{L}/\partial h|$; the $10$-seed mean sparsity in \cref{tab:tabular_extreme} is $81.8\%$). Magnitude pruning severs a large share of bottleneck Layer~0 (MAE $16.07$); sensitivity-weighted MIP keeps Layer~0 denser and routes through a small set of high-sensitivity Layer~2 neurons (MAE $1.65$).}
+  \caption{Pruned $5\text{-}64\text{-}64\text{-}1$ \texttt{Student\_Performance} MLP with neurons ordered by $|\partial\mathcal{L}/\partial h|$ (top: magnitude pruning; bottom: sensitivity-weighted MIP).}
   \label{fig:mlp_pruned}
 \end{figure}
 
@@ -159,12 +159,12 @@ For each hidden layer $\ell$, we form a calibration mini-batch $B$ ($50\%$ harde
   \min_{w_j, b_j, h, s, u} \;\frac{1}{|B|}\sum_{k \in B} \omega_{k,j} \big|T_{k,j} - h_{j,k}\big| + \lambda_1 \sum_{i=1}^{d_{\text{in}}} u_{i,j}
   \label{eq:neuron_mip}
 \end{equation}
-subject to ReLU constraints $h_{j,k}=\mathrm{ReLU}(w_j^\top x_k + b_j)$ and $|w_{i,j}|\le u_{i,j}$. Weighting by $|\partial\mathcal{L}/\partial h|$ preserves bottleneck connections that magnitude pruning cuts (\cref{fig:mlp_pruned}). In \textbf{Mode~4 (Hybrid Extreme Compression)}, the MIP discovers sparse mask $M$, then masked AdamW fine-tuning freezes $M_{ij}=0$ and a final full-dataset LP \eqref{eq:convex_bce} refits the head. In \textbf{Mode~5 (Bottom-Up Ternary PTQ)}, we constrain $w_{i,j}=\alpha_j q_{i,j}$ ($q_{i,j}\in\{-1,0,+1\}$) sequentially from $\ell=0$ to $L-2$ so each layer compensates for quantized upstream activations.
+subject to ReLU constraints $h_{j,k}=\mathrm{ReLU}(w_j^\top x_k + b_j)$ and $|w_{i,j}|\le u_{i,j}$. Weighting by $|\partial\mathcal{L}/\partial h|$ preserves bottleneck connections that magnitude pruning cuts. \cref{fig:mlp_pruned} shows a single-seed network at $79.4\%$ sparsity (the $10$-seed mean in \cref{tab:tabular_extreme} is $81.8\%$): magnitude pruning collapses Layer~0 (MAE $16.07$), while the sensitivity-weighted MIP keeps Layer~0 denser and routes through high-sensitivity Layer~2 neurons (MAE $1.65$). In \textbf{Mode~4 (Hybrid Extreme Compression)}, the MIP discovers sparse mask $M$, then masked AdamW fine-tuning freezes $M_{ij}=0$ and a final full-dataset LP \eqref{eq:convex_bce} refits the head. In \textbf{Mode~5 (Bottom-Up Ternary PTQ)}, we constrain $w_{i,j}=\alpha_j q_{i,j}$ ($q_{i,j}\in\{-1,0,+1\}$) sequentially from $\ell=0$ to $L-2$ so each layer compensates for quantized upstream activations.
 
 \begin{figure*}[t]
   \centering
   \includegraphics[width=0.86\textwidth]{figures/fig_method_geometry.pdf}
-  \caption{Optimization geometry of the decomposed methods. (a) Zero-binary $11$-tangent convex outer approximation of BCE \eqref{eq:convex_bce} (error $<0.004$) with linear demographic-parity slab \eqref{eq:fairness} (inset). (b) Correlated $2\times 2$ Hessian level sets for $1.58$-bit PTQ: greedy Babai rounding (GPTQ) lands on a suboptimal lattice point; Selective Block-MIQP \eqref{eq:block_miqp} finds the integer optimum and closed-form scale projection $\alpha^*$ \eqref{eq:opt_scale} moves it onto a tighter contour. (c) Active-subspace Hessian level sets ($w_2=0$) for sparsity: unidirectional SparseGPT freezes left-hand coordinate $w_1$; Bidirectional Masked PCG \eqref{eq:pcg_refit} reaches the constrained minimum.}
+  \caption{Geometry of the decomposed objectives: (a) convex BCE outer approximation with fairness slab; (b) $1.58$-bit Block-MIQP vs.\ Babai rounding; (c) bidirectional Masked PCG vs.\ unidirectional SparseGPT.}
   \label{fig:geometry}
 \end{figure*}
 
@@ -179,7 +179,7 @@ In modern Transformers, $99.9\%$ of parameters lie inside linear projections $Y=
 \end{aligned}
   \label{eq:hessian_obj}
 \end{equation}
-Here $w_j^{\text{tgt}} = w_j^0$ for standard symmetric calibration \citep{frantar2023gptq,yan2026pt2llm}, or the damped asymmetric calibration target $w_j^{\text{tgt}} = w_j^0 + \alpha_{\text{a}} w_j^0 (G^\top - H) H_{\text{d}}^{-1}$ ($G=\frac{2}{T}X_q^\top X_{\text{fp}}$, $\alpha_{\text{a}}=0.25$) under GPTAQ \citep{li2025gptaq}. Sequential Cholesky rounding is Babai's greedy nearest-plane heuristic \citep{chen2025geometry} and accumulates large error below $3$ bits.
+Here $w_j^{\text{tgt}} = w_j^0$ for standard symmetric calibration \citep{frantar2023gptq,yan2026pt2llm}, or the damped asymmetric calibration target $w_j^{\text{tgt}} = w_j^0 + \alpha_{\text{a}} w_j^0 (G^\top - H) H_{\text{d}}^{-1}$ ($G=\frac{2}{T}X_q^\top X_{\text{fp}}$, $\alpha_{\text{a}}=0.25$) under GPTAQ \citep{li2025gptaq}. Sequential Cholesky rounding is Babai's greedy nearest-plane heuristic \citep{chen2025geometry} and accumulates large error below $3$ bits; on correlated Hessian level sets it can land on a suboptimal lattice point, while Selective Block-MIQP recovers the integer optimum and the closed-form scale $\alpha^*$ tightens the contour further (\cref{fig:geometry}(b)).
 
 \paragraph{Module Design.}
 Given any initialized quantized matrix $Q^{\text{init}}$ (from GPTQ, GPTAQ, or $\text{PT}^2$-LLM) with group size $g$ ($w_B = z_B\mathbf{1} + \alpha_B q_B$, $q_B \in \{-1,0,1\}^g$ for $1.58$-bit or $\{0,1,2,3\}^g$ for $2$-bit) and residual $\delta = w^{\text{cur}} - w^{\text{tgt}}$, holding columns outside group $B$ fixed yields a strictly convex $g\times g$ MIQP:
@@ -195,7 +195,7 @@ where $h_{\text{rest}} = (H\delta)_B - H_{BB}\delta_B^{\text{cur}}$. Given $q_B^
   \alpha_B^* = \frac{q_B^{*\top} b_B}{q_B^{*\top} H_{BB} q_B^*} \;\;(\text{symmetric 1.58-bit}),
   \label{eq:opt_scale}
 \end{equation}
-with \textbf{zero extra storage bits}. Because quantization errors are heavy-tailed, we vectorize \eqref{eq:opt_scale} across all groups on GPU, rank $(j,B)$ blocks by $\delta_{j,B}^\top H_{BB}\delta_{j,B}$, and solve \eqref{eq:block_miqp} in parallel via Gurobi on the top-$K$ blocks (\cref{alg:selective_miqp}, \cref{fig:geometry}(b)).
+with \textbf{zero extra storage bits}. Because quantization errors are heavy-tailed, we vectorize \eqref{eq:opt_scale} across all groups on GPU, rank $(j,B)$ blocks by $\delta_{j,B}^\top H_{BB}\delta_{j,B}$, and solve \eqref{eq:block_miqp} in parallel via Gurobi on the top-$K$ blocks (\cref{alg:selective_miqp}).
 
 Selective Block-MIQP is \emph{orthogonal} to the underlying PTQ initializer (GPTQ, GPTAQ, or $\text{PT}^2$-LLM) and is non-degrading (\cref{app:proofs}):
 \begin{proposition}[Guaranteed Monotonicity]
@@ -248,7 +248,7 @@ After folding scalar $\beta_g^*$ into \texttt{down\_proj}, given the selected ac
   W_{\text{down}, S}^* = W_{\text{down}} H_{:, S} H_{SS}^{-1}, \quad H = \tfrac{1}{T} Z^\top Z + \lambda_{\text{d}} I,
   \label{eq:gram_obs}
 \end{equation}
-and then physically slice \texttt{gate/up/down\_proj} (\cref{fig:llm_struct_method}(b)). Global MIQP subset selection plus one-shot \eqref{eq:gram_obs} matches SlimGPT's iterative $22$-step OBS accuracy while running $23\%$ faster and yielding $+50\%$ measured GPU speedup.
+and then physically slice \texttt{gate/up/down\_proj} without custom kernels (\cref{fig:llm_struct_method}(b)). Global MIQP subset selection plus one-shot \eqref{eq:gram_obs} matches SlimGPT's iterative $22$-step OBS accuracy while running $23\%$ faster and yielding $+50\%$ measured GPU speedup.
 
 \paragraph{Global Transformer Layer Pruning.}
 ShortGPT \citep{men2025shortgpt} scores layers independently by cosine Block Influence $\mathrm{BI}_\ell = 1 - \mathbb{E}[\cos(h_\ell, h_{\ell+1})]$. With the $L\times L$ inter-layer residual Gram matrix $M^{\text{lyr}}_{ab}=\langle\Delta_a,\Delta_b\rangle_F$ ($\Delta_\ell=h_{\ell+1}-h_\ell$), we solve
@@ -259,12 +259,12 @@ ShortGPT \citep{men2025shortgpt} scores layers independently by cosine Block Inf
 \end{aligned}
   \label{eq:layer_miqp}
 \end{equation}
-to proven global optimality ($0.0000\%$ gap) in $<0.1$s (\cref{fig:llm_struct_method}(a)).
+to proven global optimality ($0.0000\%$ gap) in $<0.1$s (\cref{fig:llm_struct_method}(a)). On \texttt{Qwen2.5-3B}, ShortGPT drops early Layer~2 together with $\{19\text{--}24\}$, while Layer-MIQP keeps Layer~2 and selects $\{17\text{--}23\}$.
 
 \begin{figure*}[t]
   \centering
   \includegraphics[width=0.84\textwidth]{figures/fig_llm_struct_method.pdf}
-  \caption{Exact Gram-MIQP structured pruning on \texttt{Qwen2.5-3B}. (a) Real $36\times 36$ normalized inter-layer residual Gram matrix $M^{\text{lyr}}$: ShortGPT independently drops early Layer~2 (top red triangles, $13.04$ PPL); Layer-MIQP models off-diagonal residual correlations and selects $\{17\text{--}23\}$ to $0.00\%$ proven gap (left green triangles, $12.47$ PPL). (b) Physical MLP block slicing of \texttt{gate/up/down\_proj} ($\pi_g\in\{0,1\}$) with compensation folded into $W_{\text{down}}$, which yields measured RTX~5090 speedup without custom kernels.}
+  \caption{Structured pruning on \texttt{Qwen2.5-3B}: (a) $36\times 36$ inter-layer residual Gram and layer selection; (b) physical MLP block slicing of \texttt{gate/up/down\_proj}.}
   \label{fig:llm_struct_method}
 \end{figure*}
 
@@ -330,7 +330,7 @@ All runs use an AMD Ryzen~9 9950X3D ($16$ physical cores), an NVIDIA RTX~5090 GP
 \begin{figure}[t]
   \centering
   \includegraphics[width=\columnwidth]{figures/fig3_tabular_ablations.pdf}
-  \caption{Tabular benchmarks ($10$ paired seeds). (a) At $81.8\%$ sparsity on \texttt{Student}, magnitude pruning suffers layer collapse even after $80$ epochs of masked fine-tuning, while sensitivity-weighted MIP preserves dense accuracy ($p_{\text{Holm}}=0.0078$). (b) On \texttt{Churn}, the hard-fair BCE LP cuts gender disparity by $60\%$ vs.\ the unconstrained baseline ($p_{\text{Holm}}=0.0039$) and keeps F1 higher than the soft-penalty model ($57.19\%$ vs.\ $54.21\%$).}
+  \caption{Tabular results over $10$ paired seeds: (a) extreme sparsity on \texttt{Student}; (b) hard demographic parity on \texttt{Churn}.}
   \label{fig:tabular}
 \end{figure}
 
@@ -341,7 +341,7 @@ At $81.8\%$ sparsity (\cref{tab:tabular_extreme}, \cref{fig:tabular}(a)), magnit
 \begin{figure*}[t]
   \centering
   \includegraphics[width=0.85\textwidth]{figures/fig1_llm_quant.pdf}
-  \caption{EXP~1: Ultra-low-bit PTQ on \texttt{Qwen/Qwen2.5-3B} ($128$ WikiText-2 test chunks, group size $32$, zero extra bits). Selective Block-MIQP improves every $2023$--$2026$ baseline: at $2.0$-bit it improves GPTQ ($57.15 \to 22.26$) and GPTAQ ($22.62 \to \mathbf{20.23}$, $p=8.7\times 10^{-20}$); at $1.58$-bit ternary it improves GPTQ ($1323 \to 161.7$), GPTAQ ($281 \to 147.4$), and $\text{PT}^2$-LLM ($46.9 \to \mathbf{32.3}$, $-31\%$, $p=2.6\times 10^{-15}$).}
+  \caption{Ultra-low-bit PTQ on \texttt{Qwen2.5-3B}: (a) $2.0$-bit and (b) $1.58$-bit WikiText-2 PPL ($128$ chunks, group size $32$).}
   \label{fig:llm_quant}
 \end{figure*}
 
@@ -411,7 +411,7 @@ Adding about $20$s of Batched Masked PCG removes $20.0\%$ ($2{:}4$) and $16.5\%$
 \begin{figure*}[t]
   \centering
   \includegraphics[width=0.85\textwidth]{figures/fig2_llm_sparsity_struct.pdf}
-  \caption{EXP~2 and EXP~3 on \texttt{Qwen/Qwen2.5-3B}. (a) Bidirectional Masked PCG beats Wanda, SparseGPT, and ALPS (NeurIPS'24) at $2{:}4$ sparsity ($13.61$ vs.\ $13.91$, $2.9\times$ faster), and cuts SparseGPT $70\%$ PPL from $27.14 \to 22.82$ in $70$s. (b) Measured RTX~5090 latency vs.\ PPL: Gram-MIQP+Refit ($35\%$ MLP) reaches $19.30$ PPL at $29.8$ms ($+50\%$ faster than dense; $23\%$ faster compression than SlimGPT'24), and Layer-MIQP ($7/36$ layers, $0.00\%$ gap) beats ShortGPT (ACL'25, $12.47$ vs.\ $13.04$, $p=4.3\times 10^{-14}$).}
+  \caption{LLM sparsity and structured pruning on \texttt{Qwen2.5-3B}: (a) $2{:}4$ and $70\%$ WikiText-2 PPL; (b) RTX~5090 latency vs.\ PPL.}
   \label{fig:llm_sparse_struct}
 \end{figure*}
 
