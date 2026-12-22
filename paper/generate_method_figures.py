@@ -114,7 +114,7 @@ def make_fig_overview():
         facecolor="#f4fbf7", edgecolor="#a9dfbf", linewidth=0.85, linestyle="--", zorder=1
     )
     ax.add_patch(lane2)
-    ax.text(0.276, 0.486, r"Regime 2: 3.09B Transformer LLM ($99.9\%$ linear projections $Y = XW^\top$)",
+    ax.text(0.276, 0.486, r"Regime 2: 3B–7B Transformer LLMs ($99.9\%$ linear projections $Y = XW^\top$)",
             fontsize=7.2, fontweight="bold", color=C_GREEN, ha="left", va="center", zorder=2)
 
     # Left: Monolithic MIQCP Barrier (taller box with dedicated bottom margin for red pill)
@@ -153,7 +153,7 @@ def make_fig_overview():
 
     draw_box(
         ax, 0.750, 0.59, 0.232, 0.315,
-        "3. Convex Output LP\n11-tangent BCE (0 bin.)\nHard fairness slab (Eq. 2)\n81.8% sparse, 0.00% gap",
+        "3. Convex Output LP\n35-tangent BCE (err<0.0025)\nMean-logit parity (Eq. 2)\n78.7% sparse, 0.00% gap",
         fc=C_GREEN_BG, ec=C_GREEN, lw=1.05, fontsize=7.1, body_delta=0.65
     )
 
@@ -170,18 +170,18 @@ def make_fig_overview():
 
     draw_box(
         ax, 0.514, 0.338, 0.264, 0.114,
-        "Selective Block-MIQP + $\\alpha^*$ Refit\nTop-$K$ $32{\\times}32$ convex MIQPs (Eqs. 5–6)",
-        fc=C_GREEN_BG, ec=C_GREEN, lw=0.95, fontsize=6.75, body_delta=0.65
+        "GlobalScaleQP + Joint Block-MIQP\nExact $u{=}\\alpha b$ coupled $(q,\\alpha,z)$ (Eq. 5)",
+        fc=C_GREEN_BG, ec=C_GREEN, lw=0.95, fontsize=6.65, body_delta=0.65
     )
     draw_box(
         ax, 0.514, 0.199, 0.264, 0.114,
-        "Bidirectional Masked PCG (GPU)\nGlobal active-support refit (Eq. 7)",
-        fc=C_BLUE_BG, ec=C_NAVY, lw=0.95, fontsize=6.75, body_delta=0.65
+        "Masked PCG + Schur Swaps (GPU)\nBidirectional active-support refit (Eq. 7)",
+        fc=C_BLUE_BG, ec=C_NAVY, lw=0.95, fontsize=6.65, body_delta=0.65
     )
     draw_box(
         ax, 0.514, 0.060, 0.264, 0.114,
-        "Exact Gram-MIQP ($M_{ab}=\\langle O_a,O_b\\rangle$)\nMLP blocks + 36-layer drop (Eqs. 9–10)",
-        fc=C_GREEN_BG, ec=C_GREEN, lw=0.95, fontsize=6.75, body_delta=0.65
+        "Post-Refit Schur & Layer-MIQP\n35% MLP slice + 36-layer drop (Eq. 9)",
+        fc=C_GREEN_BG, ec=C_GREEN, lw=0.95, fontsize=6.65, body_delta=0.65
     )
 
     draw_arrow(ax, 0.780, 0.395, 0.802, 0.395, color=C_GREEN, lw=1.0)
@@ -190,18 +190,18 @@ def make_fig_overview():
 
     draw_box(
         ax, 0.804, 0.341, 0.178, 0.108,
-        "1.58b / 2.0b PTQ\nBeats GPTAQ'25 & PT²'26",
-        fc="white", ec=C_GREEN, lw=0.85, fontsize=6.45, body_delta=0.60
+        "1.58b / 2.0b PTQ\nBeats GPTAQ, PT² & JARQ",
+        fc="white", ec=C_GREEN, lw=0.85, fontsize=6.35, body_delta=0.60
     )
     draw_box(
         ax, 0.804, 0.202, 0.178, 0.108,
-        "2:4 & 70% Sparsity\nBeats ALPS'24 (2:4)",
-        fc="white", ec=C_NAVY, lw=0.85, fontsize=6.45, body_delta=0.60
+        "2:4 & 70% Sparsity\nStrong SparseGPT→ALPS",
+        fc="white", ec=C_NAVY, lw=0.85, fontsize=6.35, body_delta=0.60
     )
     draw_box(
         ax, 0.804, 0.063, 0.178, 0.108,
-        "Physical Slicing\n+31–50% RTX 5090",
-        fc="white", ec=C_GREEN, lw=0.85, fontsize=6.45, body_delta=0.60
+        "Physical Slicing\n+19–21% RTX 5090",
+        fc="white", ec=C_GREEN, lw=0.85, fontsize=6.35, body_delta=0.60
     )
 
     plt.subplots_adjust(left=0.005, right=0.995, top=0.99, bottom=0.01)
@@ -216,34 +216,39 @@ def make_fig_overview():
 def make_fig_geometry():
     fig, axes = plt.subplots(1, 3, figsize=(7.35, 2.55))
 
-    # --- PANEL (a): 11-Knot Convex BCE Cutting Planes + Fairness Inset ---
+    # --- PANEL (a): 35-Knot Adaptive Convex BCE Cutting Planes + Mean-Logit Parity Inset ---
     ax = axes[0]
-    m_grid = np.linspace(-5.6, 5.6, 400)
+    m_grid = np.linspace(-8.0, 8.0, 500)
     ell = np.log1p(np.exp(-m_grid))
-    knots = np.array([-5.0, -3.5, -2.2, -1.3, -0.6, 0.0, 0.6, 1.3, 2.2, 3.5, 5.0])
+    knots = np.array([
+        -8.0, -7.2, -6.4, -5.6, -4.9, -4.3, -3.7, -3.2, -2.7, -2.3, -1.95,
+        -1.6, -1.3, -1.0, -0.75, -0.5, -0.25, 0.0, 0.25, 0.5, 0.75, 1.0,
+        1.3, 1.6, 1.95, 2.3, 2.7, 3.2, 3.7, 4.3, 4.9, 5.6, 6.4, 7.2, 8.0,
+    ])
     ell_k = np.log1p(np.exp(-knots))
     ell_prime_k = -1.0 / (1.0 + np.exp(knots))
 
     tangents = ell_k[:, None] + ell_prime_k[:, None] * (m_grid[None, :] - knots[:, None])
     pwl = np.max(tangents, axis=0)
 
-    ax.fill_between(m_grid, pwl, 6.2, color=C_GREEN_BG, alpha=0.85, zorder=1)
-    for r in range(len(knots)):
+    ax.fill_between(m_grid, pwl, 8.5, color=C_GREEN_BG, alpha=0.85, zorder=1)
+    # Plot every 3rd tangent line cleanly for visual clarity
+    for r in range(0, len(knots), 3):
         y_tan = tangents[r]
-        mask = (y_tan >= -0.35) & (y_tan <= 5.9)
-        ax.plot(m_grid[mask], y_tan[mask], color=C_BLUE, alpha=0.35, lw=0.7, linestyle="--", zorder=2)
+        mask = (y_tan >= -0.35) & (y_tan <= 8.2)
+        ax.plot(m_grid[mask], y_tan[mask], color=C_BLUE, alpha=0.35, lw=0.65, linestyle="--", zorder=2)
 
     ax.plot(m_grid, ell, color=C_NAVY, lw=1.7, zorder=4)
     ax.plot(m_grid, pwl, color=C_GREEN, lw=1.1, linestyle=":", zorder=5)
-    ax.scatter(knots, ell_k, color=C_GREEN, s=16, edgecolor="black", lw=0.45, zorder=6)
+    ax.scatter(knots[::2], ell_k[::2], color=C_GREEN, s=13, edgecolor="black", lw=0.4, zorder=6)
 
     # Place Epigraph badge cleanly in lower-right open space (zero overlap with inset!)
-    ax.text(2.25, 1.48, "11 tangent cuts\n(0 bin., err < 0.004)", fontsize=6.4, fontweight="bold",
+    ax.text(3.2, 1.85, "35 adaptive cuts\n(0 bin., err=0.0021)", fontsize=6.3, fontweight="bold",
             color=C_GREEN, ha="center", va="center",
             bbox=dict(boxstyle="round,pad=0.22", fc="white", ec=C_GREEN, lw=0.65, alpha=0.95), zorder=6)
 
-    ax.set_xlim(-5.6, 5.6)
-    ax.set_ylim(-0.35, 6.0)
+    ax.set_xlim(-8.0, 8.0)
+    ax.set_ylim(-0.35, 8.2)
     ax.set_xlabel(r"(a) Margin $m = \tilde{y}(w^\top h + b)$")
     ax.set_ylabel(r"Log-Loss $\ell(m)$")
     ax.grid(True, alpha=0.22, linestyle="--")
@@ -570,13 +575,13 @@ def make_fig_llm_struct_method():
     for l_mi in drop_mip:
         ax_a.scatter([-1.5], [l_mi], marker=">", color=C_GREEN, s=18, clip_on=False, zorder=5)
 
-    ax_a.annotate("ShortGPT drops L2\n(13.04 PPL)", xy=(2, 2), xytext=(9.5, 5.5),
+    ax_a.annotate("ShortGPT drops L2\n(13.39 WT2 / 19.78 C4)", xy=(2, 2), xytext=(9.5, 5.5),
                   arrowprops=dict(arrowstyle="->", color=C_RED, lw=0.95),
-                  fontsize=6.5, fontweight="bold", color=C_RED,
+                  fontsize=6.3, fontweight="bold", color=C_RED,
                   bbox=dict(boxstyle="round,pad=0.16", fc="white", ec=C_RED, lw=0.55, alpha=0.94))
     rect_mip = patches.Rectangle((16.5, 16.5), 7, 7, linewidth=1.45, edgecolor=C_GREEN, facecolor="none", zorder=6)
     ax_a.add_patch(rect_mip)
-    ax_a.text(20.0, 29.8, "Layer-MIQP [17–23]\nGap 0.00% (12.47 PPL)", fontsize=6.5, fontweight="bold",
+    ax_a.text(20.0, 29.8, "Layer-MIQP [17–23] (Gap 0.00%)\n12.62 WT2 / 18.48 C4 ($p_{\\mathrm{MBB}}{=}2\\mathrm{e-}4$)", fontsize=6.1, fontweight="bold",
               color=C_GREEN, ha="center",
               bbox=dict(boxstyle="round,pad=0.16", fc="white", ec=C_GREEN, lw=0.55, alpha=0.94))
 
@@ -632,8 +637,8 @@ def make_fig_llm_struct_method():
 
     draw_box(
         ax_b, 0.03, 0.025, 0.95, 0.195,
-        "Measured RTX 5090 Wall-Clock Speedup (Qwen2.5-3B)\n44.7 → 34.2 ms (+31%)  |  VRAM: 6.01 → 4.45 GB (−26%)",
-        fc=C_GREEN_BG, ec=C_GREEN, lw=0.95, fontsize=6.4, body_delta=0.45
+        "Isolated RTX 5090 Bench (Qwen2.5-3B, 35% MLP, w=7224)\n27.9 → 23.4 ms (+19%) | Peak VRAM: 6.01 → 4.35 GB (−28%)",
+        fc=C_GREEN_BG, ec=C_GREEN, lw=0.95, fontsize=5.95, body_delta=0.30
     )
     ax_b.text(0.51, -0.055, "(b) Physically sliced MLP projections (zero kernel overhead)",
               ha="center", va="top", fontsize=8.2, color=C_DARK)

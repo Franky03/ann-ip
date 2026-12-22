@@ -580,24 +580,71 @@ void StdNeuralNetwork::apply_magnitude_pruning(double sparsity_frac) {
     if (sparsity_frac <= 0.0) return;
     if (sparsity_frac >= 1.0) sparsity_frac = 0.999;
 
-    std::vector<float> mags;
-    for (const auto& layer : layers) {
-        auto flat = layer->weight.detach().abs().flatten().to(torch::kCPU);
+    // Exact deterministic k-smallest selection (fixes strict '>' tie/off-by-one bug)
+    std::vector<std::tuple<float, int, int64_t>> entries;
+    int n_layers = static_cast<int>(layers.size());
+    for (int l = 0; l < n_layers; ++l) {
+        auto flat = layers[l]->weight.detach().abs().flatten().to(torch::kCPU);
         auto acc = flat.accessor<float, 1>();
-        for (int64_t i = 0; i < flat.size(0); ++i) mags.push_back(acc[i]);
+        for (int64_t i = 0; i < flat.size(0); ++i) {
+            entries.emplace_back(acc[i], l, i);
+        }
     }
-    if (mags.empty()) return;
+    if (entries.empty()) return;
 
-    size_t k = static_cast<size_t>(sparsity_frac * mags.size());
-    if (k >= mags.size()) k = mags.size() - 1;
-    std::nth_element(mags.begin(), mags.begin() + k, mags.end());
-    float threshold = mags[k];
+    size_t k = static_cast<size_t>(std::llround(sparsity_frac * static_cast<double>(entries.size())));
+    if (k >= entries.size()) k = entries.size() - 1;
+    std::nth_element(entries.begin(), entries.begin() + k, entries.end(),
+                     [](const auto& a, const auto& b) { return std::get<0>(a) < std::get<0>(b); });
 
     torch::NoGradGuard ng;
-    for (auto& layer : layers) {
-        auto mask = (layer->weight.abs() > threshold).to(layer->weight.dtype());
-        layer->weight.mul_(mask);
+    std::vector<torch::Tensor> flat_masks;
+    for (int l = 0; l < n_layers; ++l) {
+        flat_masks.push_back(torch::ones({layers[l]->weight.numel()}, torch::kFloat32));
     }
+    for (size_t idx = 0; idx < k; ++idx) {
+        int l = std::get<1>(entries[idx]);
+        int64_t pos = std::get<2>(entries[idx]);
+        flat_masks[l][pos] = 0.0f;
+    }
+    for (int l = 0; l < n_layers; ++l) {
+        auto mask = flat_masks[l].view_as(layers[l]->weight).to(layers[l]->weight.device(), layers[l]->weight.dtype());
+        layers[l]->weight.mul_(mask);
+    }
+}
+
+void StdNeuralNetwork::apply_layerwise_magnitude_pruning(const std::vector<double>& layer_sparsity_fracs) {
+    torch::NoGradGuard ng;
+    int n_layers = static_cast<int>(layers.size());
+    for (int l = 0; l < n_layers && l < static_cast<int>(layer_sparsity_fracs.size()); ++l) {
+        double frac = layer_sparsity_fracs[l];
+        if (frac <= 0.0) continue;
+        if (frac >= 1.0) frac = 0.999;
+        auto flat = layers[l]->weight.detach().abs().flatten().to(torch::kCPU);
+        auto acc = flat.accessor<float, 1>();
+        std::vector<std::pair<float, int64_t>> entries;
+        entries.reserve(flat.size(0));
+        for (int64_t i = 0; i < flat.size(0); ++i) entries.emplace_back(acc[i], i);
+        size_t k = static_cast<size_t>(std::llround(frac * static_cast<double>(entries.size())));
+        if (k >= entries.size()) k = entries.size() - 1;
+        std::nth_element(entries.begin(), entries.begin() + k, entries.end(),
+                         [](const auto& a, const auto& b) { return a.first < b.first; });
+        auto mask_flat = torch::ones({flat.size(0)}, torch::kFloat32);
+        for (size_t idx = 0; idx < k; ++idx) mask_flat[entries[idx].second] = 0.0f;
+        auto mask = mask_flat.view_as(layers[l]->weight).to(layers[l]->weight.device(), layers[l]->weight.dtype());
+        layers[l]->weight.mul_(mask);
+    }
+}
+
+std::vector<double> StdNeuralNetwork::per_layer_sparsities() const {
+    std::vector<double> out;
+    for (const auto& layer : layers) {
+        auto w = layer->weight.detach().to(torch::kCPU);
+        int64_t tot = w.numel();
+        int64_t nz = (w.abs() < 1e-4).sum().item<int64_t>();
+        out.push_back(tot > 0 ? (static_cast<double>(nz) / static_cast<double>(tot)) : 0.0);
+    }
+    return out;
 }
 
 std::pair<double, double> StdNeuralNetwork::weight_stats() const {

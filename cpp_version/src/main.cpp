@@ -422,6 +422,37 @@ int main(int argc, char* argv[]) {
                 auto [mpft_l1, mpft_sp] = mp_model.weight_stats();
                 json_entries.push_back(metrics_to_json("torch_mp_ft", mpft_tr, mpft_te, mpft_l1, mpft_sp, time_mpft));
 
+                // Baseline 3B (Astra Ablation #6): Global MagPrune + 80ep FT + SAME Convex Output LP!
+                {
+                    auto t0_lp = std::chrono::high_resolution_clock::now();
+                    ScalableBCDConfig lp_cfg = cfg;
+                    lp_cfg.verbose = false;
+                    solve_output_layer_lp(mp_model, X_train, Y_train, lp_cfg);
+                    double t_lp = time_mpft + std::chrono::duration<double>(std::chrono::high_resolution_clock::now() - t0_lp).count();
+                    auto tr_m = evaluate_torch_model(mp_model, X_train, Y_train_raw, is_classification, y_mean_val, y_std_val, fair_col, mono_col);
+                    auto te_m = evaluate_torch_model(mp_model, X_test, Y_test_raw, is_classification, y_mean_val, y_std_val, fair_col, mono_col);
+                    auto [l1_m, sp_m] = mp_model.weight_stats();
+                    json_entries.push_back(metrics_to_json("torch_mp_ft_lp", tr_m, te_m, l1_m, sp_m, t_lp));
+                }
+
+                // Baseline 3C (Astra Ablation #6): Layer-Matched MagPrune (exact per-layer sparsity of MIP!) + 80ep FT + LP
+                {
+                    auto layer_sp = model.per_layer_sparsities();
+                    StdNeuralNetwork mpl_model(layer_sizes, {act_funcs.begin() + 1, act_funcs.end()});
+                    mpl_model.load_weights_from_map(torch_init_weights, layer_sizes);
+                    mpl_model.apply_layerwise_magnitude_pruning(layer_sp);
+                    auto t0_mpl = std::chrono::high_resolution_clock::now();
+                    mpl_model.train_model_masked_finetune(X_train, Y_train, is_classification, ft_epochs, 0.002, 1e-4, 256, pos_weight);
+                    ScalableBCDConfig lp_cfg = cfg;
+                    lp_cfg.verbose = false;
+                    solve_output_layer_lp(mpl_model, X_train, Y_train, lp_cfg);
+                    double t_mpl = std::chrono::duration<double>(std::chrono::high_resolution_clock::now() - t0_mpl).count();
+                    auto tr_m = evaluate_torch_model(mpl_model, X_train, Y_train_raw, is_classification, y_mean_val, y_std_val, fair_col, mono_col);
+                    auto te_m = evaluate_torch_model(mpl_model, X_test, Y_test_raw, is_classification, y_mean_val, y_std_val, fair_col, mono_col);
+                    auto [l1_m, sp_m] = mpl_model.weight_stats();
+                    json_entries.push_back(metrics_to_json("torch_mp_layer_ft_lp", tr_m, te_m, l1_m, sp_m, t_mpl));
+                }
+
                 // Baseline 4 (when fairness enabled): PyTorch + Soft Fairness Penalty
                 if (fair_col >= 0 && fair_eps >= 0.0) {
                     torch::manual_seed(seed);
@@ -444,6 +475,19 @@ int main(int argc, char* argv[]) {
                 auto ptq_te = evaluate_torch_model(ptq_model, X_test, Y_test_raw, is_classification, y_mean_val, y_std_val, fair_col, mono_col);
                 auto [ptq_l1, ptq_sp] = ptq_model.weight_stats();
                 json_entries.push_back(metrics_to_json("torch_ptq", ptq_tr, ptq_te, ptq_l1, ptq_sp, 0.0));
+
+                // Baseline 2B (Astra Ablation #6): PyTorch Ternary RTN + SAME 8,000-sample Output Convex LP!
+                {
+                    auto t0_plp = std::chrono::high_resolution_clock::now();
+                    ScalableBCDConfig lp_cfg = cfg;
+                    lp_cfg.verbose = false;
+                    solve_output_layer_lp(ptq_model, X_train, Y_train, lp_cfg);
+                    double t_plp = std::chrono::duration<double>(std::chrono::high_resolution_clock::now() - t0_plp).count();
+                    auto tr_m = evaluate_torch_model(ptq_model, X_train, Y_train_raw, is_classification, y_mean_val, y_std_val, fair_col, mono_col);
+                    auto te_m = evaluate_torch_model(ptq_model, X_test, Y_test_raw, is_classification, y_mean_val, y_std_val, fair_col, mono_col);
+                    auto [l1_m, sp_m] = ptq_model.weight_stats();
+                    json_entries.push_back(metrics_to_json("torch_ptq_lp", tr_m, te_m, l1_m, sp_m, t_plp));
+                }
 
                 // Baseline 3: PyTorch Ternary QAT with Straight-Through Estimator (BitNet / TWN strong baseline!)
                 torch::manual_seed(seed);

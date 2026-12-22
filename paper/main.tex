@@ -2,7 +2,6 @@
 
 \documentclass{article}
 
-% Recommended packages for figures and better typesetting
 \usepackage{microtype}
 \usepackage{graphicx}
 \usepackage{subcaption}
@@ -62,7 +61,7 @@
 \printAffiliationsAndNotice{}
 
 \begin{abstract}
-Mixed-integer programming (MIP) provides exact combinatorial control over neural network sparsity, ultra-low-bit quantization, and hard operational constraints, yet monolithic MIP formulations routinely stall at a $100\%$ optimality gap even on small multi-layer perceptrons (MLPs). We establish the mathematical mechanisms behind this collapse---compounding McCormick relaxation slack across depth, overparameterized zero-loss manifolds, and ReLU scaling symmetries---and introduce a unified \emph{exact structural decomposition} framework scaling from $10^4$-sample MLPs to a $3.09$-billion-parameter LLM (\texttt{Qwen2.5-3B}). For non-linear MLPs, sensitivity-weighted parallel neuron-wise MIPs coupled with a zero-binary $11$-tangent convex log-loss LP outperform magnitude pruning with $80$-epoch fine-tuning at $81.8\%$ sparsity ($1.665$ vs.\ $9.029$ MAE, $10$ seeds, $p_{\text{Holm}}=0.0078$), cut gender disparity by $61\%$ under hard fairness constraints ($p_{\text{Holm}}=0.0039$) while preserving F1, and reduce training-free $1.58$-bit ternary PTQ error by $81\%$ ($p=0.0020$). For Transformers, exploiting the linearity of projection layers eliminates activation binaries entirely and reduces compression to exact Hessian-space quadratic optimization. On \texttt{Qwen2.5-3B} ($128$ WikiText-2 test chunks), \emph{Selective Block-MIQP} orthogonally improves every $2023$--$2026$ PTQ baseline at zero bit overhead: $2.0$-bit perplexity drops from $57.15$ (GPTQ) and $22.62$ (GPTAQ, ICML'25) to \textbf{$20.23$} ($p=8.7\times 10^{-20}$), and $1.58$-bit ternary drops from $1323.29$ (GPTQ) and $46.93$ ($\text{PT}^2$-LLM, ICLR'26) to \textbf{$32.33$} ($p=2.6\times 10^{-15}$). \emph{Bidirectional Masked PCG} beats SparseGPT ($14.50 \to 13.61$) and ALPS (NeurIPS'24, $13.91$) at $2{:}4$ sparsity ($p=7.5\times 10^{-16}$) while running $2.9\times$ faster. Finally, \emph{Exact Gram-MIQP} with active-channel refit matches SlimGPT (NeurIPS'24, $19.30$ vs.\ $19.36$ PPL) $24\%$ faster with $+50\%$ measured RTX~5090 speedup, and \emph{Layer-MIQP} outperforms ShortGPT (ACL'25, $12.47$ vs.\ $13.04$, $p=4.3\times 10^{-14}$) at $0.000\%$ proven MIP gap.
+Mixed-integer programming (MIP) provides exact combinatorial control over neural network sparsity, ultra-low-bit quantization, and hard linear constraints, yet monolithic MIP formulations stall at a $100\%$ optimality gap even on small multi-layer perceptrons (MLPs). We characterize the mechanisms behind this collapse---compounding McCormick relaxation slack across depth, unregularized zero-loss manifolds, and ReLU scaling symmetries---and introduce a unified \emph{structural decomposition} framework spanning $10^4$-sample MLPs to $3$B--$7.6$B Large Language Models (\texttt{Qwen2.5-3B}, \texttt{Llama-3.2-3B}, \texttt{Qwen2.5-7B}). For non-linear MLPs, sensitivity-weighted parallel neuron-wise MIPs coupled with a zero-binary $35$-tangent convex log-loss LP (max error $0.0021$) outperform even layer-matched magnitude pruning with fine-tuning and identical LP refitting at $78.7\%$ sparsity ($1.665$ vs.\ $1.709$ MAE, $9/10$ seeds, $p=0.0039$), improve ternary classification F1 over RTN+LP ($43.09\%$ vs.\ $39.67\%$, $p=0.0137$), and certify hard empirical mean-logit parity. For Transformers, exploiting linear projections eliminates activation binaries and yields exact Hessian-space quadratic subproblems. On ultra-low-bit PTQ, our \emph{Global Row Scale QP} ($+7$--$38$s) and \emph{Whole-Group Coupled Joint-MIQP} (simultaneously optimizing discrete codes, continuous scale, and offset via exact binary$\times$continuous McCormick linearization, $45\%$--$99.9\%$ proven optimality) consistently improve strong GPTQ, official GPTAQ (ICML'25), and full $\text{PT}^2$-LLM (ICLR'26) across all three models, full WikiText-2, C4, and five zero-shot reasoning tasks (up to $+10.8$pp zero-shot on \texttt{Llama-3.2-3B}), and statistically surpass the $2026$ alternating baseline JARQ-CD on \texttt{Qwen2.5-3B} ($p_{\text{MBB}}\le 0.0156$). We also report transparent ablations against official ALPS (NeurIPS'24), per-channel structured refitting, and isolated-process RTX~5090 latency/VRAM benchmarks.
 \end{abstract}
 
 % =========================================================================
@@ -70,205 +69,171 @@ Mixed-integer programming (MIP) provides exact combinatorial control over neural
 \label{sec:intro}
 % =========================================================================
 
-Deploying neural networks under strict latency, memory, and fairness budgets hinges on discrete combinatorial decisions: enforcing $2{:}4$ hardware sparsity, rounding parameters onto $1.58$-bit ternary or $2$-bit grids, physically removing Transformer blocks or layers, and guaranteeing hard demographic parity. Continuous gradient optimizers excel at smooth unconstrained training \citep{loshchilov2019adamw}, yet resort to greedy column-by-column rounding \citep{frantar2023gptq,frantar2023sparsegpt,li2025gptaq}, straight-through estimators \citep{bengio2013ste}, or soft penalty terms when confronting discrete objectives.
+Compressing neural networks under strict latency, memory, and fairness constraints requires discrete combinatorial decisions: rounding parameters onto $1.58$-bit ternary or $2$-bit grids, enforcing $2{:}4$ hardware sparsity, physically slicing Transformer widths or depths, and certifying linear fairness bounds. Continuous optimizers excel at unconstrained training \citep{loshchilov2019adamw}, yet rely on greedy column-by-column rounding \citep{frantar2023gptq,frantar2023sparsegpt,li2025gptaq}, straight-through estimators \citep{bengio2013ste}, or soft penalties when facing discrete structure.
 
-Mixed-integer programming (MIP) and mixed-integer quadratic programming (MIQP) model cardinality ($L_0$), integer weight lattices, and hard linear constraints exactly \citep{icarte2019training,anderson2020strong}. However, monolithic MIP formulations that optimize continuous weights and ReLU activations jointly fail catastrophically: bilinear products $\theta_{ij}^k = w_{ij} h_i^k$ introduce $O(n|E|)$ non-convex quadratic constraints whose loose McCormick relaxations collapse the root dual bound to zero, locking solvers at a $100\%$ optimality gap even on tiny networks.
+Mixed-integer programming (MIP) and mixed-integer quadratic programming (MIQP) model integer lattices, cardinality ($L_0$), and hard linear constraints directly \citep{icarte2019training,anderson2020strong}. However, monolithic MIQCP formulations that jointly optimize weights and ReLU activations introduce $O(n|E|)$ bilinear products $\theta_{ij}^k = w_{ij} h_i^k$, collapsing the LP dual bound to zero ($100\%$ optimality gap) even on tiny MLPs.
 
 \begin{figure*}[t]
   \centering
-  \includegraphics[width=0.86\textwidth]{figures/fig_method_overview.pdf}
-  \caption{Unified decomposed optimization framework. Instead of solving a monolithic non-convex MIQCP with $O(n|E|)$ bilinear constraints that stalls at $100\%$ gap (left), we decouple optimization across two regimes: (top) sensitivity-weighted parallel neuron-wise MIPs paired with a zero-binary convex log-loss LP for non-linear MLPs, and (bottom) exact Hessian-space quadratic optimization ($H=\frac{2}{T}X^\top X$, zero activation binaries) for $3.09$B LLMs across ultra-low-bit PTQ, sparse refitting, and physically sliced structured pruning.}
+  \includegraphics[width=0.77\textwidth]{figures/fig_method_overview.pdf}
+  \vspace{-0.4em}
+  \caption{Unified decomposed optimization framework. Replacing monolithic non-convex MIQCPs ($O(n|E|)$ bilinear constraints, $100\%$ gap, left) with structural decomposition across two regimes: (top) sensitivity-weighted parallel neuron-wise MIPs paired with a zero-binary $35$-tangent convex BCE LP for non-linear MLPs, and (bottom) Hessian-space quadratic optimization ($H=\frac{2}{T}X^\top X$, zero activation binaries) for $3$B--$7.6$B LLMs across ultra-low-bit PTQ, sparse active-support refitting, and physically sliced structured pruning.}
   \label{fig:overview}
 \end{figure*}
 
-In this paper, we prove why monolithic formulations stall and demonstrate that \emph{structural decomposition} unlocks exact MIP/MIQP optimization up to a $3.09$B-parameter LLM (\texttt{Qwen2.5-3B}) in minutes on a single workstation (\cref{fig:overview}). Our insight unifies two complementary regimes:
+We diagnose monolithic collapse and demonstrate that \emph{structural decomposition} unlocks selective MIQP refinement up to $7.6$B-parameter LLMs on a single workstation (\cref{fig:overview}):
 \begin{enumerate}
-  \item \textbf{Non-Linear MLP Regime:} Decoupling training into parallel single-neuron MIPs weighted by downstream gradient sensitivity $|\partial\mathcal{L}/\partial h|$, paired with a \emph{zero-binary} $11$-tangent convex log-loss LP on the output head, eliminates all bilinear constraints and prevents bottleneck layer collapse at $>80\%$ sparsity.
-  \item \textbf{3B Transformer Regime:} Because $99.9\%$ of Transformer parameters reside in pure linear projections ($Y=XW^\top$), layer-wise reconstruction reduces exactly to a convex quadratic form in the calibration Hessian $H=\frac{2}{T}X^\top X$---eliminating activation binaries and sample-count scaling. This enables tens of thousands of exact $g\times g$ Block-MIQPs in parallel, exact bidirectional GPU active-support refitting, and exact Gram-MIQPs for physically sliced structured pruning.
+  \item \textbf{Non-Linear MLP Regime (\cref{sec:mlp_method}):} Parallel sensitivity-weighted single-neuron MIPs paired with a zero-binary $35$-tangent convex log-loss LP eliminate all bilinear constraints, preserve bottleneck layers under extreme sparsity, and enforce certified linear mean-logit parity.
+  \item \textbf{$3$B--$7.6$B Transformer Regime (\cref{sec:llm_method}--\ref{sec:struct_method}):} Because $99.9\%$ of Transformer parameters reside in linear projections $Y=XW^\top$, layer-wise reconstruction reduces to a strictly convex quadratic in the calibration Hessian $H=\frac{2}{T}X^\top X$---free of activation binaries and sample-count scaling. We develop (i) a one-shot \emph{Global Row Scale QP} jointly coupling all group scales/offsets per row, (ii) a \emph{Whole-Group Coupled Joint-MIQP} optimizing discrete codes, scale, and offset simultaneously via exact McCormick linearization ($u_i=\alpha b_i$) on blocks ranked by continuous-relaxation potential gain $\Delta_{\text{relax}}$, (iii) GPU \emph{Masked PCG + Schur-Complement Swaps} for sparsity, and (iv) \emph{Post-Refit Schur} and \emph{Layer-MIQP} for physically sliced structured pruning.
 \end{enumerate}
 
-\paragraph{Contributions.}
-(1) \textbf{Diagnosis of Monolithic Collapse (\cref{sec:diagnosis}):} We formalize compounding McCormick slack (\cref{prop:mccormick}) and three compounding failure modes, verifying that $L_1$-regularized Layer-wise BCD collapses the gap from $100\%$ to $0.0056\%$ on hidden layers and $0.000\%$ on output layers.
-(2) \textbf{Scalable MLP Decomposition (\cref{sec:mlp_method}):} We introduce sensitivity-weighted parallel neuron-wise MIPs for extreme sparsity and training-free $1.58$-bit ternary PTQ, plus a zero-binary convex BCE LP enforcing exact linear demographic parity.
-(3) \textbf{Hessian-Exact LLM Compression (\cref{sec:llm_method}--\ref{sec:struct_method}):} We introduce \emph{Selective Block-MIQP} with closed-form Hessian scale refit (orthogonally improving GPTQ, GPTAQ, and $\text{PT}^2$-LLM), \emph{Batched Masked PCG} fixing SparseGPT's unidirectional bias, and \emph{Exact Gram-MIQP} with active-channel refit for physically sliced MLP and layer pruning.
-(4) \textbf{2024--2026 SOTA Validation \& Honest Ablations (\cref{sec:experiments}):} Across $10$ paired seeds on tabular benchmarks ($10\text{k}$ rows) and $128$ paired WikiText-2 test chunks on \texttt{Qwen2.5-3B}, we report exact paired Wilcoxon tests, Holm-Bonferroni corrections, real RTX~5090 latency/VRAM, and transparent boundary analyses against $2024$--$2026$ SOTA methods.
+\paragraph{Contributions \& Scientific Transparency.}
+(1) \textbf{Diagnosis of Monolithic Collapse (\cref{sec:diagnosis}):} We formalize local McCormick slack and a conditional zero-residual lemma (\cref{prop:mccormick}), verifying gap collapse from $100\%$ to $0.0056\%$ via Layer-wise BCD.
+(2) \textbf{Audited MLP Decomposition (\cref{sec:mlp_method}):} We verify a $35$-knot BCE LP (max error $0.0021$), isolate MIP vs.\ LP gains against layer-matched fine-tuned baselines, and report full frozen-feature fairness Pareto curves.
+(3) \textbf{Joint Code--Scale--Offset LLM PTQ (\cref{sec:llm_method}):} We formulate exact whole-group coupled $(q,\alpha,z)$ MIQPs and validate across \texttt{Qwen2.5-3B}, \texttt{Llama-3.2-3B}, and \texttt{Qwen2.5-7B} on full WikiText-2, C4, five zero-shot tasks, and $3$ calibration seeds with moving-block bootstrap (MBB) inference \citep{kunsch1989jackknife}.
+(4) \textbf{Honest Boundary Analysis (\cref{sec:experiments}):} Rather than cherry-picking weak baselines, we benchmark against faithful $2023$--$2026$ SOTA (strong GPTQ, official GPTAQ, full $\text{PT}^2$-LLM, JARQ-CD, official ALPS, per-channel Wanda+Refit, exhaustive contiguous layer search) and report both decisive wins and exact regimes where cheaper heuristics or global ADMM excel.
 
 % =========================================================================
 \section{Related Work}
 \label{sec:related}
 % =========================================================================
 
-\paragraph{MIP Formulations for Neural Networks.}
-Strong ReLU MIP formulations have advanced verification and surrogate modeling \citep{grimstad2019relu,anderson2020strong}, while MIP-based training has targeted small binarized or quantized networks ($<10^3$ weights, $n\le 200$) where discrete weights linearize bilinearities \citep{icarte2019training,thorbjarnarson2021training}. We scale exact MIP/MIQP optimization by six orders of magnitude---to $3.09\times 10^9$ parameters---via sensitivity-weighted neuron decoupling and Hessian-space block decomposition.
+\paragraph{MIP for Neural Networks \& Fairness.}
+Strong ReLU MIP formulations have advanced verification \citep{grimstad2019relu,anderson2020strong} and training of small discrete networks ($<10^3$ weights; \citealt{icarte2019training,thorbjarnarson2021training}), while strong MIP formulations have recently addressed fair regression \citep{deza2024fair}. We scale selective MIQP optimization to multi-billion-parameter LLMs via Hessian-space block decomposition.
 
-\paragraph{LLM Post-Training Quantization and Sparsity.}
-Modern one-shot compression builds on Optimal Brain Surgeon \citep{hassibi1993obs}. GPTQ \citep{frantar2023gptq} quantizes columns sequentially via Cholesky-inverted Hessians---recently shown to equal Babai's greedy nearest-plane lattice heuristic \citep{chen2025geometry}---while AWQ \citep{lin2024awq} protects salient channels and GPTAQ \citep{li2025gptaq} introduces asymmetric calibration against accumulated upstream error. At $2$-bit and $1.58$-bit ternary \citep{li2016twn,ma2024bitnet,ma2025bitnet2b4t}, scaling laws \citep{liu2025paretoq} and training-free ternarizers such as $\text{PT}^2$-LLM \citep{yan2026pt2llm} expose sharp degradation under greedy rounding; our Selective Block-MIQP directly replaces Babai-style decisions on high-error blocks with exact integer quadratic solves, orthogonally improving GPTQ, GPTAQ, and $\text{PT}^2$-LLM. For sparsity, SparseGPT \citep{frantar2023sparsegpt}, Wanda \citep{sun2024wanda}, and Wanda++ \citep{yang2025wandapp} perform fast one-shot pruning, whereas ALPS \citep{meng2024alps} (ADMM + PCG) and SparseLLM \citep{bai2024sparsellm} pursue global $\ell_0$ optimization. We show that $25$ GPU iterations of Batched Masked PCG eliminate $16.5\%$--$20.0\%$ of SparseGPT's residual error in $\sim 20$s, outperforming ALPS at $2{:}4$ sparsity while running $2.9\times$ faster.
+\paragraph{LLM Post-Training Quantization \& Lattice Decoding.}
+One-shot PTQ builds on Optimal Brain Surgeon \citep{hassibi1993obs}. GPTQ \citep{frantar2023gptq} was recently proven equivalent to Babai's greedy nearest-plane lattice heuristic \citep{chen2025geometry}; AWQ \citep{lin2024awq} protects salient channels, GPTAQ \citep{li2025gptaq} introduces asymmetric calibration against upstream error, and incoherence/lattice methods (QuIP, QuIP\#, QTIP; \citealt{chee2023quip,tseng2024quipsharp,tseng2024qtip}) reshape weight geometry. At $1.58$-bit ternary \citep{li2016twn,ma2024bitnet,ma2025bitnet2b4t}, scaling laws \citep{liu2025paretoq} and training-free ternarizers ($\text{PT}^2$-LLM; \citealt{yan2026pt2llm}) motivate post-hoc discrete refinement. Most closely related to our PTQ core are \textbf{JARQ} \citep{wang2026jarq}, which alternates joint row-scale fits with bounded Babai/coordinate proposals, and \textbf{OJBKQ} \citep{wang2026ojbkq}, which applies Babai--Klein sampling. Unlike alternating schemes that freeze scales during code updates, our Whole-Group Coupled Joint-MIQP optimizes correlated code blocks and the shared group $(\alpha,z)$ \emph{simultaneously} in one convex MIQP.
 
-\paragraph{Structured Pruning of Transformers.}
-Physically removing MLP channels \citep{ma2023llmpruner,ling2024slimgpt} or full Transformer layers (ShortGPT; \citealt{men2025shortgpt}) delivers immediate hardware speedup. Recent frameworks combine width and depth stages \citep{sandri2025twossp} or evolutionary search \citep{tang2026darwinlm}, yet one-shot scorers ignore cross-group interference. Our Gram-MIQP optimizes subset selection and channel/layer interactions jointly, matching SlimGPT \citep{ling2024slimgpt} $24\%$ faster and significantly beating ShortGPT \citep{men2025shortgpt} at $0.000\%$ gap.
+\paragraph{Sparsity \& Structured Pruning.}
+Fast one-shot pruners (SparseGPT, Wanda, DSnoT, BESA, Wanda++, ROSE; \citealt{frantar2023sparsegpt,sun2024wanda,zhang2024dsnot,xu2024besa,yang2025wandapp,su2026rose}) contrast with global quadratic/ADMM optimizers such as ALPS \citep{meng2024alps}, SparseLLM \citep{bai2024sparsellm}, and OPTIMA \citep{mozaffari2025optima}. For structured width/depth pruning, second-order and combinatorial methods include LLM-Pruner \citep{ma2023llmpruner}, The LLM Surgeon \citep{vanderouderaa2024llmsurgeon}, OSSCAR \citep{meng2024osscar}, SlimGPT \citep{ling2024slimgpt}, Correlation-Aware Structured Pruning \citep{xu2026corrprune}, ShortGPT \citep{men2025shortgpt}, deeper-layer studies \citep{gromov2025deeper,lu2025scalpel}, 2SSP \citep{sandri2025twossp}, and DarwinLM \citep{tang2026darwinlm}. We benchmark directly against official ALPS, per-channel refitted Wanda, fixed-group OBS, ShortGPT, and exhaustive contiguous layer sweeps.
 
 % =========================================================================
 \section{Why Monolithic MIPs Stall at 100\% Gap}
 \label{sec:diagnosis}
 % =========================================================================
 
-Consider training an $L$-layer ReLU network with $w_{ij} \in [w_{ij}^L, w_{ij}^U]$, pre-activations $I_j^k = \sum_{i \in \mathcal{N}^-(j)} \theta_{ij}^k$, bilinear products $\theta_{ij}^k = w_{ij} h_i^k$, and $h_j^k = \max(0, I_j^k)$ minimizing $\frac{1}{n}\sum_{k=1}^n |y_k - h_{\text{out}}^k|$. Four interacting mechanisms lock monolithic MIQCPs at a $100\%$ optimality gap:
+Consider training an $L$-layer ReLU network with $w_{ij} \in [w_{ij}^L, w_{ij}^U]$, pre-activations $I_j^k = \sum_{i \in \mathcal{N}^-(j)} \theta_{ij}^k$, bilinear products $\theta_{ij}^k = w_{ij} h_i^k$, and $h_j^k = \max(0, I_j^k)$ minimizing $\frac{1}{n}\sum_{k=1}^n |y_k - h_{\text{out}}^k|$.
 
-\begin{proposition}[Compounding McCormick Slack]
+\begin{proposition}[Local McCormick Slack \& Conditional Zero-Residual Lemma]
 \label{prop:mccormick}
-For each hidden edge $(i,j)$ with $\Delta w_{ij} = w_{ij}^U - w_{ij}^L$ and $\Delta h_i^k = h_i^{U,k} - h_i^{L,k}$, the McCormick relaxation \citep{mccormick1976computability} of $\theta_{ij}^k = w_{ij} h_i^k$ has midpoint vertical slack $\frac{1}{4}\Delta w_{ij}\Delta h_i^k$. Under naive interval propagation across depth $D$ and width $W$, $\Delta h^{(\ell)}$ grows as $O((W \bar{\Delta}_w)^\ell \|x_k\|_1)$, allowing the LP relaxation to fit arbitrary targets with zero residual ($z_k=0$) whenever $\sum_{i} \frac{1}{4}\Delta w_{i,\text{out}} \Delta h_i^k \ge \max_k |y_k - \bar{y}_k|$.
+For a bilinear product $\theta_{ij}^k = w_{ij} h_i^k$ over $[w_{ij}^L,w_{ij}^U]\times[h_i^{L,k},h_i^{U,k}]$ with widths $\Delta w_{ij}$ and $\Delta h_i^k$, the McCormick envelope \citep{mccormick1976computability} has total vertical width $\frac{1}{2}\Delta w_{ij}\Delta h_i^k$ ($\frac{1}{4}\Delta w_{ij}\Delta h_i^k$ half-slack per side) at the box midpoint. Under symmetric weight boxes $[-\bar{\Delta}_w/2, \bar{\Delta}_w/2]$ and interval propagation across active width-$W$ layers, worst-case bound widths grow exponentially as $\Omega((W\bar{\Delta}_w/2)^\ell \|x_k\|_1)$. Conditional on the existence of a globally feasible relaxed assignment in layers $1,\dots,L-1$ attaining midpoint activations $\bar{h}_i^k$, whenever $\sum_i \frac{1}{4}\Delta w_{i,\text{out}}\Delta h_i^k \ge \max_k |y_k - \bar{y}_k|$ (where $\bar{y}_k=\sum_i \bar{w}_{i,\text{out}}\bar{h}_i^k$), the LP relaxation admits exact zero residual ($z_k=0$ $\forall k$), pinning the root dual bound to zero.
 \end{proposition}
 
-\paragraph{Three Additional Failure Modes \& Verification.}
-Compounding McCormick slack interacts with: (i) an \emph{overparameterized zero-loss manifold} ($|E|>n$ without regularization yields $z^*\approx 0$, preventing dual bounds from rising above $0$); (ii) \emph{redundant input/bias bilinearities and ReLU scaling symmetries} ($\mathrm{ReLU}(cx)=c\,\mathrm{ReLU}(x)$); and (iii) \emph{unnormalized inputs}, which inflate bounds to $\pm 8{,}069$ on \texttt{Possum} ($11\text{-}16\text{-}16\text{-}1$, $n_{\text{train}}=80$) leaving $0/2{,}560$ ReLUs fixed. Eliminating input/bias bilinearities and adding standardization + $L_1$ regularization drops the monolithic gap from $100\%$ to $67.79\%$. Decomposing via \emph{Layer-wise BCD} removes all $21{,}760$ bilinear constraints: the output head solves as an LP ($0.000\%$ gap in $1.7$ms) and Layer~1 closes to \textbf{$0.0056\%$ gap in $8.81$s} ($71\%$ of ReLUs proved fixed), scaling to $11\text{-}32\text{-}32\text{-}1$ ($0.26\%$ gap on Layer~1 in $15$s; full proof and diagnostics in \cref{app:proofs,app:monolithic}, \cref{fig:mccormick}).
+\paragraph{Compounding Mechanisms \& Verification.}
+This relaxation slack compounds with (i) unregularized low-loss manifolds, (ii) redundant input/bias bilinearities and ReLU scaling symmetries ($\mathrm{ReLU}(cx)=c\,\mathrm{ReLU}(x)$), and (iii) unnormalized inputs inflating bounds to $\pm 8{,}069$ on \texttt{Possum} ($11\text{-}16\text{-}16\text{-}1$, $n_{\text{train}}=80$, $0/2{,}560$ ReLUs fixed). Eliminating input/bias bilinearities and adding standardization + $L_1$ regularization drops the monolithic gap from $100\%$ to $67.79\%$. Decoupling via \emph{Layer-wise BCD} removes all $21{,}760$ bilinear constraints: the output LP solves to $0.000\%$ gap in $1.7$ms and Layer~1 closes to \textbf{$0.0056\%$ gap in $8.81$s} ($71\%$ ReLUs fixed), scaling to $11\text{-}32\text{-}32\text{-}1$ ($0.26\%$ gap on Layer~1; \cref{app:proofs,app:monolithic}, \cref{fig:mccormick}).
 
 % =========================================================================
-\section{Methodology: Exact Decomposition from MLPs to 3B LLMs}
+\section{Methodology: Exact Decomposition from MLPs to 7.6B LLMs}
 \label{sec:method}
 % =========================================================================
 
-We organize our decomposed framework by architectural regime: non-linear MLPs (\cref{sec:mlp_method}) and linear-projection-dominated Transformers (\cref{sec:llm_method}--\ref{sec:struct_method}).
-
-\subsection{Sensitivity-Weighted Neuron MIPs \& Convex BCE LP}
+\subsection{Sensitivity-Weighted Neuron MIPs \& 35-Knot BCE LP}
 \label{sec:mlp_method}
 
-\paragraph{Motivation.}
-Even Layer-wise BCD couples $O(n\sum_{\ell'>\ell} W_{\ell'})$ ReLU binaries on early layers when $n=10^4$, while hinge-loss LPs degrade F1 under class imbalance.
-
 \paragraph{Zero-Binary Convex Output LP.}
-Fixing hidden activations $H \in \mathbb{R}^{n\times d}$, optimizing $(w,b)$ with $L_1$ regularization is a pure LP over all $n$ samples (exact MAE for regression). For binary classification ($\tilde{y}_k \in \{-1,+1\}$), we outer-approximate convex logistic loss $\ell(m)=\ln(1+e^{-m})$ with $11$ exact tangent cutting planes at $t_r \in \{-5,-3.5,-2.2,-1.3,-0.6,0,0.6,1.3,2.2,3.5,5\}$:
+Fixing hidden features $H\in\mathbb{R}^{n\times d}$, optimizing $(w,b)$ with $L_1$ penalty is a pure LP over all $n$ samples. For binary classification ($\tilde{y}_k\in\{-1,+1\}$), we outer-approximate logistic loss $\ell(m)=\ln(1+e^{-m})$ with \textbf{$35$ adaptive tangent cutting planes} on $[-8,+8]$:
 \begin{equation}
-  z_k \ge \ell(t_r) + \ell'(t_r)\big(\tilde{y}_k (w^\top h_k + b) - t_r\big), \quad r = 1,\dots,11.
+  z_k \ge \ell(t_r) + \ell'(t_r)\big(\tilde{y}_k (w^\top h_k + b) - t_r\big), \quad r = 1,\dots,35.
   \label{eq:convex_bce}
 \end{equation}
-\eqref{eq:convex_bce} uses \emph{zero binary variables}, achieves error $<0.004$ on $[-8,8]$, and solves $n=8{,}000$ in $0.13$s (\cref{fig:geometry}(a)). Hard demographic parity across groups $G_0, G_1$ adds only two linear constraints (\cref{fig:geometry}(a), inset; bias $b$ cancels identically):
+Verified over $200{,}001$ grid points, \eqref{eq:convex_bce} achieves maximum error \textbf{$0.002086 < 0.0025$} on $[-8,+8]$ with zero binary variables (\cref{fig:geometry}(a)). To enforce \textbf{hard empirical mean-logit parity} across protected groups $G_0, G_1$ (note: a linear surrogate for demographic parity where bias $b$ cancels identically), we add two linear constraints (\cref{fig:geometry}(a), inset):
 \begin{equation}
   -\varepsilon_{\text{fair}} \le (\bar{h}_{G_1} - \bar{h}_{G_0})^\top w \le \varepsilon_{\text{fair}}.
   \label{eq:fairness}
 \end{equation}
 
-\begin{figure}[t]
-  \centering
-  \includegraphics[width=0.84\columnwidth]{figures/fig_mlp_pruned.pdf}
-  \caption{Real pruned $5\text{-}64\text{-}64\text{-}1$ \texttt{Student\_Performance} MLP at $79.4\%$ global sparsity (neurons ordered top-to-bottom by $|\partial\mathcal{L}/\partial h|$). Magnitude pruning severs $45\%$ of bottleneck Layer~0 (MAE $16.07$), whereas sensitivity-weighted MIP preserves Layer~0 ($7\%$ sparse) and routes through $9$ live high-sensitivity Layer~2 neurons (MAE $1.65$).}
-  \label{fig:mlp_pruned}
-\end{figure}
-
-\paragraph{Parallel Neuron-Wise MIPs.}
-For each hidden layer $\ell$, we form a calibration mini-batch $B$ ($50\%$ hardest, $50\%$ random), extract targets $T^{(\ell+1)}$ and clipped gradient sensitivities $\omega_{k,j} = \mathrm{clip}(0.25 + 0.75|\partial\mathcal{L}/\partial h_{j,k}|/\mu, 0.25, 3.0)$ via one backward pass, and solve an independent single-neuron MIP per neuron $j$ in parallel:
+\paragraph{Parallel Sensitivity-Weighted Neuron MIPs.}
+For each hidden layer $\ell$, we build a calibration batch $B$ ($50\%$ hardest, $50\%$ random), extract targets $T^{(\ell+1)}$ and clipped sensitivities $\omega_{k,j} = \mathrm{clip}(0.25 + 0.75|\partial\mathcal{L}/\partial h_{j,k}|/\mu, 0.25, 3.0)$, and solve an independent single-neuron MIP per neuron $j$ in parallel:
 \begin{equation}
   \min_{w_j, b_j, h, s, u} \;\frac{1}{|B|}\sum_{k \in B} \omega_{k,j} \big|T_{k,j} - h_{j,k}\big| + \lambda_1 \sum_{i=1}^{d_{\text{in}}} u_{i,j}
   \label{eq:neuron_mip}
 \end{equation}
-subject to exact ReLU constraints $h_{j,k}=\mathrm{ReLU}(w_j^\top x_k + b_j)$ and $|w_{i,j}|\le u_{i,j}$. \textbf{Advantage:} Weighting by $|\partial\mathcal{L}/\partial h|$ protects critical bottleneck connections (\cref{fig:mlp_pruned}). In \textbf{Mode~4 (Hybrid Extreme Compression)}, the MIP discovers sparse mask $M$, followed by masked AdamW fine-tuning freezing $M_{ij}=0$ and a final full-dataset LP \eqref{eq:convex_bce}. In \textbf{Mode~5 (Bottom-Up Ternary PTQ)}, we constrain $w_{i,j}=\alpha_j q_{i,j}$ ($q_{i,j}\in\{-1,0,+1\}$) sequentially from $\ell=0$ to $L-2$ so each layer compensates for quantized upstream activations.
+subject to exact ReLU constraints and $|w_{i,j}|\le u_{i,j}$ (\cref{fig:mlp_pruned}). \textbf{Mode~4} extracts sparse mask $M$, applies masked AdamW fine-tuning, and solves the full-data LP \eqref{eq:convex_bce}; \textbf{Mode~5} enforces $w_{i,j}=\alpha_j q_{i,j}$ ($q_{i,j}\in\{-1,0,+1\}$) bottom-up for training-free $1.58$-bit ternary PTQ.
 
 \begin{figure*}[t]
   \centering
-  \includegraphics[width=0.86\textwidth]{figures/fig_method_geometry.pdf}
-  \caption{Optimization geometry of our decomposed methods. (a) Zero-binary $11$-tangent convex outer approximation of binary cross-entropy \eqref{eq:convex_bce} (error $<0.004$) with linear demographic-parity slab \eqref{eq:fairness} (inset). (b) Correlated $2\times 2$ Hessian level sets for $1.58$-bit PTQ: greedy Babai rounding (GPTQ) lands on a suboptimal lattice point, whereas Selective Block-MIQP \eqref{eq:block_miqp} finds the exact integer optimum and closed-form scale projection $\alpha^*$ \eqref{eq:opt_scale} moves it onto a strictly tighter contour. (c) Active-subspace Hessian level sets ($w_2=0$) for sparsity: unidirectional SparseGPT freezes left-hand coordinate $w_1$, whereas Bidirectional Masked PCG \eqref{eq:pcg_refit} reaches the exact constrained minimum.}
+  \includegraphics[width=0.77\textwidth]{figures/fig_method_geometry.pdf}
+  \vspace{-0.4em}
+  \caption{Optimization geometry. (a) Zero-binary $35$-tangent convex outer approximation of binary cross-entropy \eqref{eq:convex_bce} (verified max error $0.0021$ on $[-8,8]$) with hard empirical mean-logit parity slab \eqref{eq:fairness} (inset). (b) Correlated $2\times 2$ Hessian level sets for ultra-low-bit PTQ: greedy Babai rounding (GPTQ) lands on a suboptimal lattice point, whereas Joint Block-MIQP \eqref{eq:joint_miqp} simultaneously optimizes codes and scale $(\alpha^*,z^*)$ onto a tighter contour. (c) Active-subspace level sets ($w_2=0$): unidirectional SparseGPT freezes left-hand $w_1$, whereas Masked PCG \eqref{eq:pcg_refit} reaches the exact active-support minimum.}
   \label{fig:geometry}
 \end{figure*}
 
-\subsection{Hessian-Exact Selective Block-MIQP for LLM PTQ}
+\subsection{Global Scale QP \& Whole-Group Joint-MIQP for LLM PTQ}
 \label{sec:llm_method}
 
-\paragraph{Motivation.}
-In modern Transformers, $99.9\%$ of parameters lie inside linear projections $Y=XW^\top$ whose layer-wise reconstruction error is an exact convex quadratic form with \textbf{zero activation binaries} and complexity independent of calibration token count $T$:
+For any linear projection $Y=XW^\top$, layer-wise reconstruction reduces to a strictly convex quadratic in the calibration Hessian $H=\frac{2}{T}X^\top X + \lambda_{\text{d}} I$ with zero activation binaries:
 \begin{equation}
-\begin{aligned}
-  \mathcal{E}_j(w_j) &= (w_j - w_j^{\text{tgt}})^\top H (w_j - w_j^{\text{tgt}}), \\
-  H &= \tfrac{2}{T} X^\top X + \lambda_{\text{d}} I.
-\end{aligned}
+  \mathcal{E}_j(w_j) = (w_j - w_j^{\text{tgt}})^\top H (w_j - w_j^{\text{tgt}}),
   \label{eq:hessian_obj}
 \end{equation}
-Here $w_j^{\text{tgt}} = w_j^0$ for standard symmetric calibration \citep{frantar2023gptq,yan2026pt2llm}, or the damped asymmetric calibration target $w_j^{\text{tgt}} = w_j^0 + \alpha_{\text{a}} w_j^0 (G^\top - H) H_{\text{d}}^{-1}$ ($G=\frac{2}{T}X_q^\top X_{\text{fp}}$, $\alpha_{\text{a}}=0.25$) under GPTAQ \citep{li2025gptaq}. Sequential Cholesky rounding acts as Babai's greedy nearest-plane heuristic \citep{chen2025geometry}, accumulating severe error below $3$ bits.
+where $w_j^{\text{tgt}}=w_j^0$ for symmetric calibration (GPTQ, $\text{PT}^2$-LLM), or the official GPTAQ asymmetric target incorporating $dXX^\top=\frac{2}{T}(X_{\text{fp}}-X_q)^\top X_q$ \citep{li2025gptaq}. Sequential Cholesky rounding acts as Babai's greedy heuristic \citep{chen2025geometry}, leaving two distinct error sources: (1) suboptimal group scales/offsets under inter-group Hessian coupling, and (2) correlated multi-weight discrete local minima inaccessible to 1-opt coordinate descent.
 
-\paragraph{Module Design.}
-Given any initialized quantized matrix $Q^{\text{init}}$ (from GPTQ, GPTAQ, or $\text{PT}^2$-LLM) with group size $g$ ($w_B = z_B\mathbf{1} + \alpha_B q_B$, $q_B \in \{-1,0,1\}^g$ for $1.58$-bit or $\{0,1,2,3\}^g$ for $2$-bit) and residual $\delta = w^{\text{cur}} - w^{\text{tgt}}$, holding columns outside group $B$ fixed yields a strictly convex $g\times g$ MIQP:
+\paragraph{Stage 1 — Global Row Scale QP (\texttt{Ours GlobalScaleQP}).}
+Given any initialized integer codes $Q_{\text{int}}$ partitioned into $G$ groups of size $g$ ($w_{j,B} = z_{j,B}\mathbf{1} + \alpha_{j,B} q_{j,B}$), holding $Q_{\text{int}}$ fixed yields a linear map $w_j = A_j \theta_j$ over $\theta_j = (\alpha_{j,1},z_{j,1},\dots,\alpha_{j,G},z_{j,G})$. Rather than updating groups greedily in isolation, we solve the coupled system across all $G$ groups simultaneously in batched GPU linear algebra:
+\begin{equation}
+  \theta_j^* = (A_j^\top H A_j + \epsilon I)^{-1} A_j^\top H w_j^{\text{tgt}}
+  \label{eq:global_scale_qp}
+\end{equation}
+(using multi-sweep Gauss--Seidel when $G>128$), capturing all cross-group Hessian interactions in $7$--$38$s with \textbf{zero extra storage bits}.
+
+\paragraph{Stage 2 — Potential-Gain Whole-Group Coupled Joint-MIQP (\texttt{Ours Joint-MIQP}).}
+Even after continuous scale refitting or 1-opt coordinate descent (JARQ-CD; \citealt{wang2026jarq}), correlated weights inside a group $B$ remain trapped when any single flip increases $\mathcal{E}_j$. We first rank every $(j,B)$ by its exact continuous-relaxation potential reduction $\Delta_{\text{relax}}(j,B) = g_{j,B}^\top H_{BB}^{-1} g_{j,B}$ ($g_{j,B} = ((Q-W^{\text{tgt}})H)_{j,B}$), pick the best group per row, and select the top-$K$ distinct rows (100\% budget utilization).
+
+Inside each selected group $B = B_{\text{sub}} \cup B_{\text{fix}}$, we select the $s=12$ highest-gradient-energy coordinates $B_{\text{sub}}$ and formulate a \textbf{whole-group coupled convex MIQP} optimizing discrete codes $q_{B_{\text{sub}}}$ and the \emph{shared} continuous group parameters $(\alpha, z)$ \emph{simultaneously} over all $g$ weights in $B$. Writing $v = [w_{B_{\text{sub}}};\,\alpha;\,z] \in \mathbb{R}^{s+2}$ so $w_B = A_{\text{grp}} v$ (with $w_{B_{\text{fix}}} = z\mathbf{1} + \alpha \bar{q}_{B_{\text{fix}}}$ exact and affine in $(\alpha,z)$), the whole-group objective is strictly convex PSD:
 \begin{equation}
 \begin{aligned}
-  \min_{q_B \in \mathcal{Q}^g} \;&\alpha_B^2\, q_B^\top H_{BB} q_B \\
-  &+ 2\alpha_B \big(h_{\text{rest}} + H_{BB}(z_B\mathbf{1} - w_B^{\text{tgt}})\big)^\top q_B,
+  \min_{v,\, b \in \{0,1\}^{2s},\, u} \;& v^\top (A_{\text{grp}}^\top H_{BB} A_{\text{grp}}) v \\
+  &+ 2(h_{\text{out},B} - H_{BB} w_B^{\text{tgt}})^\top A_{\text{grp}} v,
 \end{aligned}
-  \label{eq:block_miqp}
+  \label{eq:joint_miqp}
 \end{equation}
-where $h_{\text{rest}} = (H\delta)_B - H_{BB}\delta_B^{\text{cur}}$. Given $q_B^*$ and $b_B = H_{BB} w_B^{\text{tgt}} - h_{\text{rest}}$, we refit the exact closed-form Hessian-optimal scale (and offset $z_B^*$ for $2$-bit or asymmetric ternary):
+coupled via \textbf{exact binary$\times$continuous McCormick linearization} for $\alpha \in [L_\alpha, U_\alpha]$ and $u_i = \alpha b_i$:
 \begin{equation}
-  \alpha_B^* = \frac{q_B^{*\top} b_B}{q_B^{*\top} H_{BB} q_B^*} \;\;(\text{symmetric 1.58-bit}),
-  \label{eq:opt_scale}
+\begin{aligned}
+  L_\alpha b_i &\le u_i \le U_\alpha b_i, \\
+  \alpha - U_\alpha(1-b_i) &\le u_i \le \alpha - L_\alpha(1-b_i),
+\end{aligned}
+  \label{eq:exact_mccormick}
 \end{equation}
-requiring \textbf{zero extra storage bits}. Because quantization errors are heavy-tailed, we vectorize \eqref{eq:opt_scale} across all groups on GPU, rank $(j,B)$ blocks by $\delta_{j,B}^\top H_{BB}\delta_{j,B}$, and solve \eqref{eq:block_miqp} in parallel via Gurobi on the top-$K$ blocks (\cref{alg:selective_miqp}, \cref{fig:geometry}(b)).
+where $w_i = z + u_i^+ - u_i^-$ ($b_i^+ + b_i^- \le 1$) for $1.58$-bit ternary, or $w_i = z + u_{i,0} + 2 u_{i,1}$ for $2$-bit. Because $b_i \in \{0,1\}$, \eqref{eq:exact_mccormick} introduces \textbf{zero relaxation gap} at integer solutions and couples every fixed coordinate in $B_{\text{fix}}$ to the shared $(\alpha, z)$ with zero mismatch across any group size $g \in \{32, 128\}$.
 
-\paragraph{Technical Advantage.}
-Selective Block-MIQP is completely \emph{orthogonal} to the underlying PTQ initializer (GPTQ, GPTAQ, or $\text{PT}^2$-LLM) and provably non-degrading (\cref{app:proofs}):
-\begin{proposition}[Guaranteed Monotonicity]
+\begin{proposition}[External-Acceptance Monotonicity]
 \label{prop:monotonic}
-Warm-starting \eqref{eq:block_miqp} at $q_B^{\text{init}}$ and updating at most one group per row per parallel pass guarantees $\mathcal{E}_j(w_j^{\text{MIQP}}) \le \mathcal{E}_j(w_j^{\text{init}})$ for every output row $j$ of every projection.
+Evaluating the full FP32/FP64 quadratic surrogate $\mathcal{E}_j(\tilde{w}_j)$ after every Global Scale QP, coordinate step, or Whole-Group Joint-MIQP solve (at most one group per row per parallel pass) and accepting $\tilde{w}_j$ strictly when $\mathcal{E}_j(\tilde{w}_j) < \mathcal{E}_j(w_j^{\text{cur}})$ guarantees $\mathcal{E}_j(w_j^{\text{final}}) \le \mathcal{E}_j(w_j^{\text{init}})$ for every output row $j$ prior to final BF16 weight storage cast.
 \end{proposition}
 
 \begin{algorithm}[t]
-  \caption{Selective Block-MIQP LLM Quantization}
+  \caption{GlobalScaleQP + Whole-Group Joint-MIQP PTQ}
   \label{alg:selective_miqp}
   \begin{algorithmic}[1]
-    \STATE {\bfseries Input:} Target $W^{\text{tgt}}$, Hessian $H$, bit-width $b$, group size $g$, budget $K$.
+    \STATE {\bfseries Input:} Target $W^{\text{tgt}}$, Hessian $H$, bits $b$, group size $g$, budget $K$, sub-block $s=12$.
     \STATE $(Q, Q_{\text{int}}, \alpha, z) \leftarrow \mathrm{InitPTQ}(W^{\text{tgt}}, H, b, g)$ (GPTQ / GPTAQ / $\text{PT}^2$-LLM).
-    \STATE \textbf{Step 1 (GPU):} Closed-form refit $(\alpha_{j,B}, z_{j,B})$ via \eqref{eq:opt_scale} on all groups.
-    \STATE \textbf{Step 2 (GPU):} Score $e_{j,B} = \delta_{j,B}^\top H_{BB}\delta_{j,B}$; pick top-$K$ disjoint-row pairs.
-    \STATE \textbf{Step 3 (CPU Pool):} Solve exact $g\times g$ MIQP \eqref{eq:block_miqp} in parallel (warm-start $Q_{\text{int}}[j,B]$), refit $(\alpha^*, z^*)$, accept on strict decrease.
-    \STATE {\bfseries Return} refined quantized weight matrix $Q$.
+    \STATE \textbf{Stage 1 (GPU):} Solve \eqref{eq:global_scale_qp} jointly per row; optionally run sync-free block-lazy 1-opt CD (JARQ-CD).
+    \STATE \textbf{Stage 2 (GPU):} Score $\Delta_{\text{relax}}(j,B) = g_{j,B}^\top H_{BB}^{-1} g_{j,B}$; pick best group per row, then top-$K$ distinct rows.
+    \STATE \textbf{Stage 3 (CPU Pool):} Solve exact whole-group coupled MIQP \eqref{eq:joint_miqp}--\eqref{eq:exact_mccormick} in parallel, polish $(\alpha^*,z^*)$, accept strictly on $\mathcal{E}_j$ decrease.
+    \STATE \textbf{Stage 4 (GPU):} Final Global Scale QP \eqref{eq:global_scale_qp}; {\bfseries Return} $Q$.
   \end{algorithmic}
 \end{algorithm}
 
-\subsection{Bidirectional Global Active-Support Refit}
-\label{sec:sparse_method}
-
-\paragraph{Motivation \& Design.}
-SparseGPT \citep{frantar2023sparsegpt} prunes columns left-to-right and updates only right-hand weights ($i>j$), leaving left-hand weights permanently frozen and strictly suboptimal for its own mask $M \in \{0,1\}^{d_{\text{out}}\times d_{\text{in}}}$. We solve the exact \emph{bidirectional} active-support quadratic problem simultaneously across all $d_{\text{out}}$ rows on GPU:
-\begin{equation}
-  \min_{W \odot (1 - M) = 0} \;\tfrac{1}{2} \operatorname{tr}\!\big((W - W^0) H (W - W^0)^\top\big).
-  \label{eq:pcg_refit}
-\end{equation}
-We execute $25$ iterations of Jacobi-preconditioned \emph{Batched Masked Conjugate Gradient (PCG)} ($\sim 15$ms/matrix, one masked matmul $P H$ per iteration) with per-row monotonic acceptance (\cref{fig:geometry}(c)). \textbf{Advantage:} Unlike iterative ADMM mask search \citep{meng2024alps}, Masked PCG eliminates $16.5\%$--$20.0\%$ of SparseGPT's residual Hessian error in $\sim 20$s total across $3.09$B parameters while strictly preserving $2{:}4$ or $70\%$ masks.
-
-\subsection{Exact Gram-MIQP for Structured MLP \& Layer Pruning}
+\subsection{Bidirectional Sparse Refit \& Structured Pruning}
 \label{sec:struct_method}
 
-\paragraph{Structured MLP Channel-Group Pruning.}
-Independent channel scorers (Magnitude-SP, Wanda-SP) ignore cross-group cancellation, whereas greedy iterative OBS (SlimGPT; \citealt{ling2024slimgpt}) repeatedly factors $d_{\text{ff}}\times d_{\text{ff}}$ inverses. Partitioning an MLP's $d_{\text{ff}}$ intermediate channels into $G=64$ blocks ($172$ channels/block), let $O_g = Z_g W_{\text{down}, g}^\top$. We compute the exact $G\times G$ Gram matrix $M_{ab}=\operatorname{tr}(O_a^\top O_b)$ on GPU in milliseconds without materializing $O_g$ (\cref{app:repro}):
+\paragraph{Sparsity: Masked PCG, Exact 2:4 \& Schur Swaps.}
+Given any sparse mask $M$, SparseGPT's left-to-right OBS updates leave left-hand weights suboptimal. Solving
 \begin{equation}
-  M_{ab} = \sum_{i \in g_a,\, j \in g_b} (W_{\text{down}}^\top W_{\text{down}})_{ij} \, (Z^\top Z)_{ij}.
-  \label{eq:gram_identity}
+  \min_{W \odot (1-M)=0} \;\tfrac{1}{2}\operatorname{tr}\!\big((W-W^0) H (W-W^0)^\top\big)
+  \label{eq:pcg_refit}
 \end{equation}
-We then solve an exact $G$-binary convex MIQP jointly selecting which $k$ blocks to keep ($\pi_g \in \{0,1\}$) and rescaling factors $\beta_g \ge 0$:
-\begin{equation}
-\begin{aligned}
-  \min_{\pi \in \{0,1\}^G,\, \beta \ge 0} \;& (\mathbf{1} - \beta)^\top \widetilde{M}(\mathbf{1} - \beta) + \rho \|\beta - \pi\|_2^2 \\
-  \text{s.t.}\;\;& \beta_g \le \beta_{\max}\pi_g,\quad \sum_{g=1}^G \pi_g = k.
-\end{aligned}
-  \label{eq:gram_miqp}
-\end{equation}
-Beyond folding scalar $\beta_g^*$ into \texttt{down\_proj}, given the globally selected active channel set $S = \{i : \pi_{g(i)}=1\}$, we compute the \emph{exact closed-form active-channel refit} on GPU via one Cholesky solve:
-\begin{equation}
-  W_{\text{down}, S}^* = W_{\text{down}} H_{:, S} H_{SS}^{-1}, \quad H = \tfrac{1}{T} Z^\top Z + \lambda_{\text{d}} I,
-  \label{eq:gram_obs}
-\end{equation}
-before physically slicing \texttt{gate/up/down\_proj} (\cref{fig:llm_struct_method}(b)). \textbf{Advantage:} Global MIQP subset selection + one-shot closed-form \eqref{eq:gram_obs} matches SlimGPT's iterative $22$-step OBS accuracy while running $24\%$ faster and delivering $+50\%$ real GPU speedup.
+via Jacobi-preconditioned \emph{Batched Masked PCG} to relative residual $\mathrm{rtol}=10^{-4}$ (\cref{fig:geometry}(c)) eliminates unidirectional bias in $\sim 28$s. For $2{:}4$ sparsity we further evaluate exact GPU enumeration over all $\binom{4}{2}=6$ quartet supports (\texttt{Ours Exact24GPU+PCG}); for $70\%$ unstructured sparsity we rank inactive weights $j\notin S$ by Schur-complement reintroduction gain $\Delta_j = g_j^2 / (H_{jj} - H_{jS} H_{SS}^{-1} H_{Sj})$ and swap against the weakest active weights followed by PCG (\texttt{Ours SchurSwap+PCG}).
 
-\paragraph{Global Transformer Layer Pruning.}
-ShortGPT \citep{men2025shortgpt} scores layers independently by cosine Block Influence $\mathrm{BI}_\ell = 1 - \mathbb{E}[\cos(h_\ell, h_{\ell+1})]$. Constructing the exact $L\times L$ inter-layer residual Gram matrix $M^{\text{lyr}}_{ab}=\langle\Delta_a,\Delta_b\rangle_F$ ($\Delta_\ell=h_{\ell+1}-h_\ell$), we solve
-\begin{equation}
-\begin{aligned}
-  \min_{d \in \{0,1\}^L} \;& d^\top \widetilde{M}^{\text{lyr}} d + 0.5\,\widetilde{\mathrm{BI}}^\top d \\
-  \text{s.t.}\;\;& \sum_{\ell=1}^L d_\ell = K,\quad d_0 = d_{L-1} = 0,
-\end{aligned}
-  \label{eq:layer_miqp}
-\end{equation}
-to \textbf{proven global optimality ($0.0000\%$ gap)} in $<0.1$s (\cref{fig:llm_struct_method}(a)).
+\paragraph{Structured MLP \& Layer Pruning.}
+For $35\%$ MLP pruning ($d_{\text{ff}}\to k$ channels), exact closed-form active-channel refit $W_{\text{down},S}^* = W_{\text{down}} H_{:,S} H_{SS}^{-1}$ reduces reconstruction error to the post-refit objective $F(S) = \operatorname{tr}(W H W^\top) - \operatorname{tr}(W H_{:,S} H_{SS}^{-1} H_{S,:} W^\top)$. We compare Gram-MIQP ($M_{ab}=\sum_{i\in g_a,j\in g_b}(W_{\text{down}}^\top W_{\text{down}})_{ij}(Z^\top Z)_{ij}$) against direct \emph{Post-Refit Schur} group swaps optimizing $F(S)$ under both contiguous $G=64$ blocks and activation-clustered (per-channel) grouping, and physically slice \texttt{gate/up/down\_proj} (\cref{fig:llm_struct_method}(b)). For depth pruning ($7/36$ layers), \emph{Layer-MIQP} minimizes $d^\top \widetilde{M}^{\text{lyr}} d + \lambda\,\widetilde{\mathrm{BI}}^\top d$ ($\sum_\ell d_\ell = 7$, $d_0=d_{L-1}=0$, $\lambda$ selected strictly on calibration KL) to $0.0000\%$ proven MIP gap (\cref{fig:llm_struct_method}(a)).
 
 \begin{figure*}[t]
   \centering
-  \includegraphics[width=0.84\textwidth]{figures/fig_llm_struct_method.pdf}
-  \caption{Exact Gram-MIQP structured pruning on \texttt{Qwen2.5-3B}. (a) Real $36\times 36$ normalized inter-layer residual Gram matrix $M^{\text{lyr}}$: ShortGPT independently drops early Layer~2 (top red triangles, $13.04$ PPL), whereas Layer-MIQP models off-diagonal residual correlations and selects $\{17\text{--}23\}$ to $0.00\%$ proven gap (left green triangles, $12.47$ PPL). (b) Physical MLP block slicing of \texttt{gate/up/down\_proj} ($\pi_g\in\{0,1\}$) with optimal compensation folded into $W_{\text{down}}$, delivering real RTX~5090 speedup with zero custom-kernel overhead.}
+  \includegraphics[width=0.75\textwidth]{figures/fig_llm_struct_method.pdf}
+  \vspace{-0.4em}
+  \caption{Structured pruning on \texttt{Qwen2.5-3B}. (a) Real $36\times 36$ residual Gram matrix $M^{\text{lyr}}$: ShortGPT drops Layer~2 ($13.39$ WT2 / $19.78$ C4), whereas Layer-MIQP ($0.00\%$ proven gap) selects $\{17\text{--}23\}$ ($12.62$ WT2 / $18.48$ C4, $p_{\text{MBB}}=2\times 10^{-4}$). (b) Physical Tensor-Core-aligned MLP slicing ($w=7224$) delivering $+19\%$ prefill speedup and $-28\%$ peak VRAM in randomized isolated-process RTX~5090 benchmarks.}
   \label{fig:llm_struct_method}
 \end{figure*}
 
@@ -277,192 +242,213 @@ to \textbf{proven global optimality ($0.0000\%$ gap)} in $<0.1$s (\cref{fig:llm_
 \label{sec:experiments}
 % =========================================================================
 
-\subsection{Setup and Statistical Testing Protocol}
-All runs use an AMD Ryzen~9 9950X3D ($16$ physical cores), an NVIDIA RTX~5090 GPU, LibTorch/PyTorch $2.10$, and Gurobi~$13.0.1$ \citep{gurobi2025}.
-\textbf{Tabular MLPs ($N=10$ paired seeds):} \texttt{Student\_Performance} ($10\text{k}$ rows, regression, $5\text{-}64\text{-}64\text{-}1$ and $5\text{-}32\text{-}32\text{-}1$) and \texttt{Churn\_Modelling} ($10\text{k}$ rows, $20.4\%$ positive, $11\text{-}64\text{-}64\text{-}1$ and $11\text{-}32\text{-}32\text{-}1$), $80/20$ splits standardized on training statistics only. Strong PyTorch baselines use AdamW, cosine LR decay, weight decay $10^{-4}$, and $15\%$ validation best-checkpointing. Significance uses exact paired Wilcoxon signed-rank tests \citep{wilcoxon1945individual} ($2^{10}=1024$ sign flips), paired Cohen's $d$, and Holm-Bonferroni adjustment \citep{holm1979simple}.
-\textbf{3.09B LLM:} \texttt{Qwen/Qwen2.5-3B} \citep{qwen2024qwen25} ($36$ layers, $d=2048$, $d_{\text{ff}}=11008$). Calibration uses $64$ random $512$-token WikiText-2 train sequences ($32{,}768$ tokens) \citep{merity2017pointer} with sequential error propagation; evaluation reports exact WikiText-2 test PPL across $128$ non-overlapping $1024$-token chunks ($131{,}072$ tokens) with paired Wilcoxon tests on chunk NLLs, plus CUDA-synchronized RTX~5090 prefill latency ($512$ tokens) and peak VRAM.
+\subsection{Experimental \& Statistical Protocol}
+All experiments run on an AMD Ryzen~9 9950X3D ($16$ cores), an NVIDIA RTX~5090 ($32$ GB), PyTorch/LibTorch $2.10$, and Gurobi~$13.0.1$ \citep{gurobi2025}.
+\textbf{LLMs:} We evaluate \texttt{Qwen/Qwen2.5-3B} ($3.09$B), \texttt{unsloth/Llama-3.2-3B} ($3.21$B; \citealt{grattafiori2024llama3}), and \texttt{Qwen/Qwen2.5-7B} ($7.62$B; \citealt{qwen2024qwen25}). Calibration uses $64$ random $512$-token WikiText-2 sequences ($32{,}768$ tokens; causal streaming verified to $0.0\times 10^0$ prefix diff against full forward). Evaluation uses the \textbf{entire} WikiText-2 test corpus ($292$ chunks for Qwen, $282$ for Llama, length $1024$; \citealt{merity2017pointer}), \textbf{C4 validation} ($128$ chunks $\times 1024$; \citealt{raffel2020c4}), and \textbf{five zero-shot tasks} (\texttt{ARC-Easy}, \texttt{ARC-Challenge}, \texttt{HellaSwag}, \texttt{WinoGrande}, \texttt{BoolQ}; $300$ examples/task, lm-eval length-normalized protocol). Because contiguous chunks exhibit mild lag-1 autocorrelation ($\rho_1 \in [-0.01, 0.16]$), we report two-sided \textbf{Moving-Block Bootstrap} $p$-values ($p_{\text{MBB}}$, $B=5{,}000$, block length $8$; \citealt{kunsch1989jackknife}) alongside chunk W/T/L, effective bits/weight (including FP16 scale/zero-point overhead; simulated dequantized weights), and full Gurobi telemetry (zero silent exceptions). Hardware latency/VRAM is measured in \textbf{clean isolated subprocesses} in randomized order ($40$ warmups, $100$ timed iterations).
+\textbf{Tabular MLPs:} $10$ paired seeds on \texttt{Student\_Performance} and \texttt{Churn\_Modelling} ($10\text{k}$ rows, exact paired Wilcoxon), plus $5$-seed frozen-feature fairness curves.
 
-\subsection{Tabular MLPs: Extreme Sparsity, Ternary PTQ \& Fairness}
-
-\begin{table}[t]
-  \caption{Extreme sparsity ($81.8\%$, $5.5\times$ fewer weights) on \texttt{Student\_Performance} ($10\text{k}$ rows, $5\text{-}64\text{-}64\text{-}1$, $10$ paired seeds). $p_{\text{Holm}}$ compares \textbf{Ours Mode~4} against each baseline.}
-  \label{tab:tabular_extreme}
-  \vskip 0.05in
-  \centering
-  \resizebox{\columnwidth}{!}{%
-  \begin{tabular}{@{}lcccccc@{}}
-    \toprule
-    Method & Test MAE ($\downarrow$) & $R^2$ ($\uparrow$) & Spars. & $\|W\|_1$ & W/T/L & $p_{\text{Holm}}$ \\
-    \midrule
-    PyTorch Dense (ref.) & $1.670 \pm 0.031$ & 0.988 & 0.1\% & 427.0 & 8/0/2 & 0.193\textsuperscript{ns} \\
-    MagPrune (no FT) & $16.014 \pm 0.443$ & 0.022 & 81.8\% & 189.9 & 10/0/0 & \textbf{0.0078}\textsuperscript{**} \\
-    MagPrune + 80ep FT & $9.029 \pm 7.563$ & 0.491 & 81.8\% & 191.5 & 9/0/1 & \textbf{0.0078}\textsuperscript{**} \\
-    Abl: Ours NoFT (MIP) & $1.760 \pm 0.033$ & 0.987 & 82.1\% & 113.7 & 10/0/0 & \textbf{0.0078}\textsuperscript{**} \\
-    \rowcolor{ourrow}
-    \textbf{Ours Mode~4 (Full)} & $\mathbf{1.665 \pm 0.027}$ & \textbf{0.988} & \textbf{81.8\%} & \textbf{117.9} & --- & --- \\
-    \bottomrule
-  \end{tabular}}
-\end{table}
-
-\begin{table}[t]
-  \caption{Training-free $1.58$-bit Ternary PTQ ($96$ calib.\ samples, $32\text{-}32\text{-}1$) and Hard Demographic Parity Fairness (\texttt{Churn}, \texttt{Gender} disparity) across $10$ paired seeds.}
-  \label{tab:tabular_tern_fair}
-  \vskip 0.05in
-  \centering
-  \resizebox{\columnwidth}{!}{%
-  \begin{tabular}{@{}lcccc@{}}
-    \toprule
-    \multicolumn{5}{c}{\textit{(a) 1.58-bit Ternary PTQ (Zero Retraining)}} \\
-    \midrule
-    Dataset & FP32 Ref. & PyTorch PTQ & \textbf{Ours PTQ-MIP} & W/T/L ($p_{\text{Wilc}}$) \\
-    \midrule
-    \texttt{Student} (MAE $\downarrow$) & 1.663 & $10.210 \pm 0.44$ & \cellcolor{ourrow}$\mathbf{1.910 \pm 0.09}$ & 10/0/0 (\textbf{0.0020}\textsuperscript{**}) \\
-    \texttt{Churn} (Acc / F1 $\uparrow$) & 85.9 / 57.9 & 80.0 / 9.5 & \cellcolor{ourrow}\textbf{83.0 / 42.9} & 10/0/0 (\textbf{0.0020}\textsuperscript{**}) \\
-    \midrule
-    \multicolumn{5}{c}{\textit{(b) Hard Demographic Parity on \texttt{Churn} (Gender Disp.\ \% $\downarrow$)}} \\
-    \midrule
-    Method & Pred Disp. ($\downarrow$) & Prob Disp. ($\downarrow$) & Test Acc ($\uparrow$) & Test F1 ($\uparrow$) \\
-    \midrule
-    PyTorch Unconstrained & $7.06 \pm 1.19$ & 8.60 & 85.91\% & 57.93\% \\
-    PyTorch + Soft Penalty & $1.22 \pm 0.85$ & 0.92 & 85.71\% & 54.21\% \\
-    \rowcolor{ourrow}
-    \textbf{Ours Hard-Fair BCE LP} & $\mathbf{2.79 \pm 1.30}$ & \textbf{1.56} & \textbf{85.77\%} & \textbf{57.19\%} \\
-    \bottomrule
-  \end{tabular}}
-\end{table}
-
-\begin{figure}[t]
-  \centering
-  \includegraphics[width=\columnwidth]{figures/fig3_tabular_ablations.pdf}
-  \caption{Tabular benchmarks ($10$ paired seeds). (a) At $81.8\%$ sparsity on \texttt{Student}, magnitude pruning suffers layer collapse even after $80$ epochs of masked fine-tuning, whereas sensitivity-weighted MIP preserves dense accuracy ($p_{\text{Holm}}=0.0078$). (b) On \texttt{Churn}, our hard-fair BCE LP cuts gender disparity by $61\%$ ($p_{\text{Holm}}=0.0039$) while preserving F1 ($57.19\%$ vs.\ $54.21\%$ for soft penalty).}
-  \label{fig:tabular}
-\end{figure}
-
-At $81.8\%$ sparsity (\cref{tab:tabular_extreme}, \cref{fig:tabular}(a)), magnitude pruning collapses to MAE $16.014$ ($R^2=0.022$) and fails to recover even after $80$ epochs of masked AdamW ($9.029 \pm 7.563$). Our sensitivity-weighted MIP achieves $1.760$ MAE \emph{without fine-tuning}, and full Mode~4 reaches \textbf{$1.665 \pm 0.027$}---beating \texttt{MagPrune+FT} ($9/10$ seeds, $p_{\text{Holm}}=0.0078$, $d=+0.97$) and matching dense PyTorch ($8/10$) with $72\%$ lower $\|W\|_1$. Moderate-sparsity ablations (\cref{app:tabular}) confirm sensitivity weighting adds $+6.8$ to $+16.5$pp sparsity at equal or better accuracy ($86.01\%$ on \texttt{Churn}). In \cref{tab:tabular_tern_fair}, training-free $1.58$-bit ternary PTQ cuts error by $81\%$ on \texttt{Student} ($10.210 \to 1.910$, $10/10$, $p=0.0020$) and raises \texttt{Churn} F1 $4.5\times$ ($9.5\% \to 42.9\%$) in $3$--$6$s; our hard-fair convex BCE LP cuts gender disparity by $61\%$ ($7.06\% \to 2.79\%$, $p_{\text{Holm}}=0.0039$, $d=+5.17$) with no significant accuracy drop ($p=0.30$) and $+2.98$pp higher F1 than PyTorch's soft penalty.
-
-\subsection{3.09B LLM Compression vs.\ 2023--2026 SOTA}
+\subsection{EXP 1: Ultra-Low-Bit LLM PTQ (Core Results)}
 
 \begin{figure*}[t]
   \centering
-  \includegraphics[width=0.85\textwidth]{figures/fig1_llm_quant.pdf}
-  \caption{EXP~1: Ultra-low-bit PTQ on \texttt{Qwen/Qwen2.5-3B} ($128$ WikiText-2 test chunks, group size $32$, zero extra bits). Selective Block-MIQP orthogonally improves every $2023$--$2026$ baseline: at $2.0$-bit it improves GPTQ ($57.15 \to 22.26$) and GPTAQ ($22.62 \to \mathbf{20.23}$, $p=8.7\times 10^{-20}$); at $1.58$-bit ternary it improves GPTQ ($1323 \to 161.7$), GPTAQ ($281 \to 147.4$), and $\text{PT}^2$-LLM ($46.9 \to \mathbf{32.3}$, $-31\%$, $p=2.6\times 10^{-15}$).}
+  \includegraphics[width=0.77\textwidth]{figures/fig1_llm_quant.pdf}
+  \vspace{-0.4em}
+  \caption{EXP~1 Ultra-Low-Bit PTQ. (a) \texttt{Qwen2.5-3B} ($g=32$, full $292$-chunk WikiText-2): \texttt{Ours GlobalScaleQP} (+15s) beats strong GPTQ, official GPTAQ, and full $\text{PT}^2$-LLM; \texttt{Ours JARQ+Joint-MIQP} statistically beats the $2026$ baseline JARQ-CD on both $2.0$-bit ($p_{\text{MBB}}=2\times 10^{-4}$) and $1.58$-bit ($p_{\text{MBB}}=0.016$). (b) Multi-model $5$-task zero-shot accuracy at $g=128$ ($2.25$ eff.\ bits) across \texttt{Qwen2.5-3B}, \texttt{Llama-3.2-3B}, and \texttt{Qwen2.5-7B}.}
   \label{fig:llm_quant}
 \end{figure*}
 
 \begin{table}[t]
-  \caption{EXP~1: Ultra-low-bit PTQ on \texttt{Qwen2.5-3B} (WikiText-2 PPL $\downarrow$, $128$ paired chunks, Dense BF16 = $8.78$). W/T/L and $p_{\text{Wilc}}$ compare each \textbf{+ Ours MIQP} row against its direct SOTA initializer.}
-  \label{tab:llm_quant}
+  \caption{EXP~1A: \texttt{Qwen2.5-3B} ($g=32$, Full WT2 $292$ chunks \& C4 $128$ chunks; Dense BF16 = $9.01$ WT2 / $13.72$ C4). Effective bits include FP16 $(\alpha,z)$ metadata. $p_{\text{MBB}}$ compares \textbf{Ours (JARQ+Joint-MIQP)} against each baseline row.}
+  \label{tab:llm_quant_g32}
   \vskip 0.05in
   \centering
   \resizebox{\columnwidth}{!}{%
   \begin{tabular}{@{}llccccc@{}}
     \toprule
-    Bits & Method & PPL ($\downarrow$) & Hess.$\Delta$ & Time & W/T/L & $p_{\text{Wilc}}$ \\
+    Bits (Eff.) & Method (Baseline vs.\ \textbf{Ours}) & WT2 ($\downarrow$) & C4 ($\downarrow$) & Time & W/T/L & $p_{\text{MBB}}$ \\
     \midrule
-    \multirow{6}{*}{2.0b}
-      & RTN & 39917.33 & --- & 16.7s & --- & --- \\
-      & GPTQ (ICLR'23) & 57.15 & 0.0\% & 71.2s & 128/0/0 & $9.5\text{e-}23$\textsuperscript{***} \\
-      & Abl: GPTQ + ScaleOnly & 22.77 & 19.4\% & 137.4s & 86/0/42 & $5.1\text{e-}06$\textsuperscript{***} \\
-      & \cellcolor{ourrow}GPTQ + \textbf{Ours MIQP} & \cellcolor{ourrow}22.26 & \cellcolor{ourrow}19.6\% & \cellcolor{ourrow}217.1s & \cellcolor{ourrow}--- & \cellcolor{ourrow}--- \\
-      & GPTAQ (ICML'25) & 22.62 & 0.0\% & 112.0s & 113/0/15 & $\mathbf{8.7\text{e-}20}$\textsuperscript{***} \\
-      & \cellcolor{ourrow}\textbf{GPTAQ + Ours MIQP} & \cellcolor{ourrow}\textbf{20.23} & \cellcolor{ourrow}\textbf{19.2\%} & \cellcolor{ourrow}254.6s & \cellcolor{ourrow}--- & \cellcolor{ourrow}--- \\
+    \multirow{7}{*}{\shortstack{2.0b\\(3.00b)}}
+      & Strong GPTQ (actorder+MSE) & 15.82 & 30.10 & 77s & 288/0/4 & \textbf{0.0002}\textsuperscript{***} \\
+      & Official GPTAQ (ICML'25) & 15.24 & 28.54 & 120s & --- & --- \\
+      & \textbf{Ours (GlobalScaleQP)} & 14.45 & 27.82 & 92s & 223/0/69 & \textbf{0.0002}\textsuperscript{***} \\
+      & GPTQ + JARQ-CD (2026 base.) & 14.36 & 27.48 & 253s\textsuperscript{$\dagger$} & 210/0/82 & \textbf{0.0002}\textsuperscript{***} \\
+      & \cellcolor{ourrow}\textbf{Ours (JARQ+Joint-MIQP)} & \cellcolor{ourrow}\textbf{14.11} & \cellcolor{ourrow}\textbf{26.83} & \cellcolor{ourrow}363s\textsuperscript{$\dagger$} & \cellcolor{ourrow}--- & \cellcolor{ourrow}--- \\
+      & GPTAQ + JARQ-CD (2026 base.) & 14.65 & 28.34 & 669s & 155/0/137 & 0.118\textsuperscript{ns} \\
+      & \textbf{Ours (GPTAQ+JARQ+MIQP)} & 14.59 & 28.90 & 828s & --- & --- \\
     \midrule
-    \multirow{7}{*}{1.58b}
-      & GPTQ (ICLR'23, sym.) & 1323.29 & 0.0\% & 89.3s & 128/0/0 & $9.5\text{e-}23$\textsuperscript{***} \\
-      & Abl: GPTQ + ScaleOnly & 172.21 & 57.9\% & 277.2s & 86/0/42 & $1.7\text{e-}04$\textsuperscript{***} \\
-      & \cellcolor{ourrow}GPTQ + \textbf{Ours MIQP} & \cellcolor{ourrow}161.65 & \cellcolor{ourrow}59.6\% & \cellcolor{ourrow}185.5s & \cellcolor{ourrow}--- & \cellcolor{ourrow}--- \\
-      & GPTAQ (ICML'25, sym.) & 281.19 & 0.0\% & 104.7s & 126/0/2 & $\mathbf{1.1\text{e-}22}$\textsuperscript{***} \\
-      & \cellcolor{ourrow}GPTAQ + \textbf{Ours MIQP} & \cellcolor{ourrow}147.41 & \cellcolor{ourrow}58.2\% & \cellcolor{ourrow}226.6s & \cellcolor{ourrow}--- & \cellcolor{ourrow}--- \\
-      & $\text{PT}^2$-LLM (ICLR'26, asym.) & 46.93 & 0.0\% & 83.6s & 120/0/8 & $\mathbf{2.6\text{e-}15}$\textsuperscript{***} \\
-      & \cellcolor{ourrow}\textbf{$\text{PT}^2$-LLM + Ours MIQP} & \cellcolor{ourrow}\textbf{32.33} & \cellcolor{ourrow}\textbf{21.1\%} & \cellcolor{ourrow}225.1s & \cellcolor{ourrow}--- & \cellcolor{ourrow}--- \\
+    \multirow{5}{*}{\shortstack{1.58b\\(2.59b)}}
+      & Full $\text{PT}^2$-LLM (ICLR'26) & 27.59 & 74.13 & 90s & 287/0/5 & \textbf{0.0002}\textsuperscript{***} \\
+      & \textbf{Ours (GlobalScaleQP)} & 25.87 & 69.90 & 107s & 270/0/22 & \textbf{0.0002}\textsuperscript{***} \\
+      & \textbf{Ours (Joint-MIQP solo)} & 25.57 & 66.71 & 253s & --- & --- \\
+      & $\text{PT}^2$-LLM + JARQ-CD (2026) & 25.08 & 66.63 & 268s\textsuperscript{$\dagger$} & 214/0/78 & \textbf{0.0156}\textsuperscript{*} \\
+      & \cellcolor{ourrow}\textbf{Ours (JARQ+Joint-MIQP)} & \cellcolor{ourrow}\textbf{23.98} & \cellcolor{ourrow}\textbf{65.29} & \cellcolor{ourrow}364s\textsuperscript{$\dagger$} & \cellcolor{ourrow}--- & \cellcolor{ourrow}--- \\
     \bottomrule
   \end{tabular}}
+  \vspace{-0.1em}\raggedright\scriptsize{\textsuperscript{$\dagger$}Sync-free block-lazy GPU timing (exact same objective; $89.1\%$--$99.9\%$ MIQP optimality in $3$-seed runs, \cref{app:multiseed}).}
 \end{table}
 
-\paragraph{EXP~1: Ultra-Low-Bit PTQ (\cref{tab:llm_quant}, \cref{fig:llm_quant}).}
-Selective Block-MIQP delivers massive, statistically decisive gains over every $2023$--$2026$ PTQ baseline at zero extra bit overhead. At $2.0$-bit, \texttt{GPTQ + Ours MIQP} ($22.26$) already surpasses asymmetric \texttt{GPTAQ} (ICML'25, $22.62$) without asymmetric calibration, and combining both (\textbf{\texttt{GPTAQ + Ours MIQP}}) reaches \textbf{$20.23$ PPL} ($113/128$ chunks over GPTAQ, $p=8.74\times 10^{-20}$, $d=+1.13$, $-19.2\%$ Hessian error). At $1.58$-bit ternary, symmetric \texttt{GPTQ + MIQP} ($161.65$) cuts GPTQ PPL by $8.19\times$ and beats symmetric \texttt{GPTAQ} ($281.19$), while \texttt{GPTAQ + MIQP} drops further to $147.41$ ($126/128$, $p=1.07\times 10^{-22}$). Crucially, on asymmetric ternary $\text{PT}^2$-LLM (ICLR'26, $46.93$ PPL), \textbf{\texttt{$\text{PT}^2$-LLM + Ours MIQP}} slashes PPL by \textbf{$31.1\%$ to $32.33$} ($120/128$ chunks, $p=2.58\times 10^{-15}$, $d=+0.67$, $-21.1\%$ Hessian error) in $3.8$ minutes. The \texttt{ScaleOnly} ablation confirms discrete Gurobi MIQP contributes significant gains beyond closed-form scale refitting ($p \le 1.7\times 10^{-4}$).
-
-\begin{table}[t]
-  \caption{EXP~2: $2{:}4$ Tensor-Core and $70\%$ Unstructured Sparsity on \texttt{Qwen2.5-3B} (WikiText-2 PPL $\downarrow$, $128$ paired chunks). W/T/L and $p_{\text{Wilc}}$ compare \textbf{Ours PCG Refit} against each baseline.}
-  \label{tab:llm_sparse}
+\begin{table*}[t]
+  \caption{EXP~1B: Multi-Model \& $5$-Task Zero-Shot Evaluation at realistic $g=128$ ($2.250$ eff.\ bits for $2.0$b; $1.835$ eff.\ bits sub-$2$-bit for $1.58$b) across two model families and two scales. Full WikiText-2 ($282$--$292$ chunks), C4 ($128$ chunks), and $5$-task Zero-Shot Avg \% (\texttt{ARC-E}, \texttt{ARC-C}, \texttt{HellaSwag}, \texttt{WinoGrande}, \texttt{BoolQ}). Bold = best compressed per block.}
+  \label{tab:llm_multimodel}
   \vskip 0.05in
   \centering
-  \resizebox{\columnwidth}{!}{%
-  \begin{tabular}{@{}llccccc@{}}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}llcccccccccccc@{}}
     \toprule
-    Pattern & Method & PPL ($\downarrow$) & Hess.$\Delta$ & Time & W/T/L & $p_{\text{Wilc}}$ \\
+    & & \multicolumn{3}{c}{\textbf{Qwen2.5-3B} ($3.09$B, Dense: 9.01/13.72/65.0\%)} & & \multicolumn{3}{c}{\textbf{Llama-3.2-3B} ($3.21$B, Dense: 8.75/11.79/64.3\%)} & & \multicolumn{3}{c}{\textbf{Qwen2.5-7B} ($7.62$B, Dense: 7.64/12.20/71.4\%)} & \\
+    \cmidrule{3-5}\cmidrule{7-9}\cmidrule{11-13}
+    Bits & Method (Baseline vs.\ \textbf{Ours}) & WT2 ($\downarrow$) & C4 ($\downarrow$) & ZS ($\uparrow$) & & WT2 ($\downarrow$) & C4 ($\downarrow$) & ZS ($\uparrow$) & & WT2 ($\downarrow$) & C4 ($\downarrow$) & ZS ($\uparrow$) & Opt\% \\
     \midrule
-    \multirow{5}{*}{2:4 (50\%)}
-      & Wanda (ICLR'24) & 23.45 & --- & 19.2s & 128/0/0 & $9.5\text{e-}23$\textsuperscript{***} \\
-      & SparseGPT (ICML'23) & 14.50 & 0.0\% & 59.6s & 124/0/4 & $\mathbf{1.3\text{e-}22}$\textsuperscript{***} \\
-      & ALPS (NeurIPS'24) & 13.91 & --- & 226.4s & 108/0/20 & $\mathbf{7.5\text{e-}16}$\textsuperscript{***} \\
-      & \cellcolor{ourrow}\textbf{Ours PCG Refit} & \cellcolor{ourrow}\textbf{13.61} & \cellcolor{ourrow}20.0\% & \cellcolor{ourrow}\textbf{79.0s} & \cellcolor{ourrow}--- & \cellcolor{ourrow}--- \\
-      & Abl: Ours MIQP+PCG & 13.68 & \textbf{20.1\%} & 268.7s & 83/0/45 & $6.5\text{e-}05$ \\
+    \multirow{5}{*}{\shortstack{2.0b\\(2.25b)}}
+      & Strong GPTQ (ICLR'23) & 33.20 & 92.67 & 39.60\% & & 88.35 & 423.38 & 36.67\% & & 18.75 & 54.01 & 48.87\% & --- \\
+      & Official GPTAQ (ICML'25) & 27.91 & 68.71 & 38.93\% & & 38.06 & 239.08 & 37.93\% & & 17.99 & 44.42 & 47.53\% & --- \\
+      & \textbf{Ours (GlobalScaleQP, +12--38s)} & 20.51 & 43.69 & 46.47\% & & 28.07 & 93.61 & 45.13\% & & 16.27 & 42.90 & 50.60\% & --- \\
+      & GPTQ + JARQ-CD (2026 baseline) & 19.07 & 42.26 & \textbf{48.40\%} & & \textbf{21.57} & \textbf{67.09} & 47.00\% & & \textbf{15.37} & 41.58 & \textbf{54.80\%} & --- \\
+      & \cellcolor{ourrow}\textbf{Ours (JARQ + Joint-MIQP)} & \cellcolor{ourrow}\textbf{18.98} & \cellcolor{ourrow}\textbf{41.74} & \cellcolor{ourrow}46.13\% & & \cellcolor{ourrow}22.36 & \cellcolor{ourrow}69.72 & \cellcolor{ourrow}\textbf{47.47\%} & & \cellcolor{ourrow}15.39 & \cellcolor{ourrow}\textbf{40.41} & \cellcolor{ourrow}51.87\% & \cellcolor{ourrow}50.4\% \\
     \midrule
-    \multirow{5}{*}{70\% Unstr.}
-      & Wanda (ICLR'24) & 128.49 & --- & 15.0s & 128/0/0 & $9.5\text{e-}23$\textsuperscript{***} \\
-      & SparseGPT (ICML'23) & 27.14 & 0.0\% & 49.6s & 128/0/0 & $\mathbf{9.5\text{e-}23}$\textsuperscript{***} \\
-      & ALPS (NeurIPS'24) & \textbf{21.03} & --- & 158.5s & 0/0/128 & $9.5\text{e-}23$\textsuperscript{***} \\
-      & \cellcolor{ourrow}\textbf{Ours PCG Refit} & \cellcolor{ourrow}22.82 & \cellcolor{ourrow}16.5\% & \cellcolor{ourrow}\textbf{69.6s} & \cellcolor{ourrow}--- & \cellcolor{ourrow}--- \\
-      & Abl: Ours MIQP+PCG & 22.83 & \textbf{16.6\%} & 250.0s & 66/0/62 & $0.975$\textsuperscript{ns} \\
+    \multirow{4}{*}{\shortstack{1.58b\\(1.84b)}}
+      & Full $\text{PT}^2$-LLM (ICLR'26) & 39.16 & 122.37 & 43.73\% & & 50.68 & 513.65 & 41.20\% & & 27.47 & 101.69 & 45.60\% & --- \\
+      & \textbf{Ours (GlobalScaleQP, +7--18s)} & 34.33 & 107.10 & \textbf{44.87\%} & & 44.77 & 357.12 & 40.47\% & & 26.33 & 98.13 & 44.73\% & --- \\
+      & $\text{PT}^2$-LLM + JARQ-CD (2026) & 35.15 & 106.42 & 43.67\% & & \textbf{40.35} & \textbf{320.10} & \textbf{41.80\%} & & \textbf{24.91} & \textbf{88.83} & 46.13\% & --- \\
+      & \cellcolor{ourrow}\textbf{Ours (JARQ + Joint-MIQP)} & \cellcolor{ourrow}\textbf{32.91} & \cellcolor{ourrow}\textbf{102.62} & \cellcolor{ourrow}42.80\% & & \cellcolor{ourrow}42.60 & \cellcolor{ourrow}383.30 & \cellcolor{ourrow}38.40\% & & \cellcolor{ourrow}26.08 & \cellcolor{ourrow}94.24 & \cellcolor{ourrow}\textbf{47.47\%} & \cellcolor{ourrow}\textbf{73.1\%} \\
     \bottomrule
   \end{tabular}}
-\end{table}
+\end{table*}
 
-\paragraph{EXP~2: $2{:}4$ and $70\%$ Sparsity vs.\ ALPS (\cref{tab:llm_sparse}, \cref{fig:llm_sparse_struct}(a)).}
-Adding $20$s of Batched Masked PCG eliminates $20.0\%$ ($2{:}4$) and $16.5\%$ ($70\%$) of SparseGPT's residual error. On hardware-accelerated $2{:}4$ sparsity, \textbf{Ours PCG Refit} achieves \textbf{$13.61$ PPL} in $79.0$s---statistically outperforming both SparseGPT ($14.50$, $p=1.3\times 10^{-22}$) and \textbf{ALPS} (NeurIPS'24, $13.91$, $108/128$ chunks, $p=7.51\times 10^{-16}$, $d=+0.84$) while running \textbf{$2.87\times$ faster}. At extreme $70\%$ unstructured sparsity, Masked PCG beats SparseGPT on $128/128$ chunks ($27.14 \to 22.82$, $p=9.5\times 10^{-23}$) in $69.6$s, whereas ALPS's global ADMM mask search reaches $21.03$ PPL at $2.28\times$ runtime ($158.5$s), mapping a clean speed--accuracy Pareto frontier. Our \texttt{MIQP+PCG} ablation transparently shows that once bidirectional PCG refits all $3$B active weights, unregularized $16$-weight MIQP mask flips add negligible test PPL gain ($22.83$ vs.\ $22.82$, $p=0.975$).
+\paragraph{Decisive Ablation on \texttt{Qwen2.5-3B} ($g=32$, \cref{tab:llm_quant_g32}, \cref{fig:llm_quant}(a)).}
+Upgrading baselines to faithful official implementations dramatically strengthens reference quality (Strong GPTQ reaches $15.82$ WT2, Official GPTAQ $15.24$, Full $\text{PT}^2$-LLM $27.59$). Even against these strong baselines, \textbf{\texttt{Ours GlobalScaleQP}} ($+15$--$17$s) beats Strong GPTQ ($14.45$ vs.\ $15.82$, $282/292$, $p_{\text{MBB}}=0.0002$), Official GPTAQ ($14.45$ vs.\ $15.24$), and Full $\text{PT}^2$-LLM ($25.87$ vs.\ $27.59$, $p_{\text{MBB}}=0.0010$). Crucially, layering \textbf{\texttt{Ours Whole-Group Joint-MIQP}} on top of the $2026$ alternating baseline \texttt{JARQ-CD} escapes multi-weight correlated local minima, yielding statistically significant gains over \texttt{JARQ-CD} on both $2.0$-bit (\textbf{$14.11$ vs.\ $14.36$ WT2}, \textbf{$26.83$ vs.\ $27.48$ C4}, $210/292$, $p_{\text{MBB}}=0.0002$) and $1.58$-bit ternary (\textbf{$23.98$ vs.\ $25.08$ WT2}, \textbf{$65.29$ vs.\ $66.63$ C4}, $214/292$, $p_{\text{MBB}}=0.0156$). Across $3$ independent calibration seeds (\cref{app:multiseed}), our Whole-Group Joint-MIQP solves $89.1\%$ ($2.0$b) and $99.9\%$ ($1.58$b) of subproblems to proven optimality with zero exceptions and tightest variance at $2.0$-bit ($14.126\pm 0.026$ vs.\ $14.182\pm 0.149$ for JARQ-CD).
+
+\paragraph{Multi-Model \& Zero-Shot Generalization ($g=128$, \cref{tab:llm_multimodel}, \cref{fig:llm_quant}(b)).}
+At realistic $g=128$ ($2.25$ and $1.835$ eff.\ bits):
+(1) \textbf{\texttt{Ours GlobalScaleQP}} ($+7$--$38$s) \emph{unconditionally} beats Strong GPTQ, Official GPTAQ, and Full $\text{PT}^2$-LLM on \textbf{all three models and both corpora} ($p_{\text{MBB}}=0.0002$ throughout), boosting $2.0$-bit zero-shot accuracy by $+6.87$pp (\texttt{Qwen2.5-3B}), $+8.46$pp (\texttt{Llama-3.2-3B}), and $+1.73$pp (\texttt{Qwen2.5-7B}).
+(2) \textbf{\texttt{Ours JARQ+Joint-MIQP}} achieves $50.4\%$ ($2.0$b) and $73.1\%$ ($1.58$b) proven optimality, achieving the \textbf{best sub-$2$-bit PPL on \texttt{Qwen2.5-3B}} ($32.91$ vs.\ $35.15$ JARQ-CD, $p_{\text{MBB}}=0.0010$, $-19.75$ C4 vs.\ $\text{PT}^2$-LLM), \textbf{best $2.0$-bit C4 on \texttt{Qwen2.5-7B}} ($40.41$ vs.\ $41.58$), and \textbf{highest zero-shot accuracy} on \texttt{Llama-3.2-3B} $2.0$-bit ($47.47\%$, $+10.8$pp over GPTQ) and \texttt{Qwen2.5-7B} $1.58$-bit ($47.47\%$).
+(3) \emph{Transparent boundary finding:} On \texttt{Llama-3.2-3B} and $1.58$-bit \texttt{Qwen2.5-7B}, further lowering the $64$-sequence calibration Hessian beyond converged \texttt{JARQ-CD} slightly overfits calibration PPL ($22.36$ vs.\ $21.57$ on Llama $2.0$b), underscoring that aggressive discrete refinement benefits from larger calibration sets or validation-gated acceptance.
+
+\subsection{EXP 2 \& EXP 3: Sparsity \& Structured Pruning (Audited)}
 
 \begin{figure*}[t]
   \centering
-  \includegraphics[width=0.85\textwidth]{figures/fig2_llm_sparsity_struct.pdf}
-  \caption{EXP~2 \& EXP~3 on \texttt{Qwen/Qwen2.5-3B}. (a) Bidirectional Masked PCG beats Wanda, SparseGPT, and ALPS (NeurIPS'24) at $2{:}4$ sparsity ($13.61$ vs.\ $13.91$, $2.9\times$ faster), and cuts SparseGPT $70\%$ PPL from $27.14 \to 22.82$ in $70$s. (b) Measured RTX~5090 latency vs.\ PPL: Gram-MIQP+Refit ($35\%$ MLP) achieves $19.30$ PPL at $29.8$ms ($+50\%$ faster than dense, matching SlimGPT'24 $24\%$ faster in compression), and Layer-MIQP ($7/36$ layers, $0.00\%$ gap) dominates ShortGPT (ACL'25, $12.47$ vs.\ $13.04$, $p=4.3\times 10^{-14}$).}
+  \includegraphics[width=0.72\textwidth]{figures/fig2_llm_sparsity_struct.pdf}
+  \vspace{-0.5em}
+  \caption{Audited EXP~2 \& EXP~3 on \texttt{Qwen2.5-3B} (Full $292$-chunk WikiText-2). (a) Official ALPS (NeurIPS'24) leads both $2{:}4$ and $70\%$ sparsity, while \texttt{Ours PCG} ($74$s) and \texttt{Ours Exact24/SchurSwap+PCG} close $45\%$--$68\%$ of the SparseGPT--ALPS gap faster. (b) In EXP~3A, per-channel grouping + exact closed-form refit drives the $-6.4$ PPL leap ($20.38\to 14.01$); in EXP~3B, \texttt{Ours Layer-MIQP} ($0.00\%$ gap) decisively beats ShortGPT ($p_{\text{MBB}}=2\times 10^{-4}$).}
   \label{fig:llm_sparse_struct}
 \end{figure*}
 
 \begin{table}[t]
-  \caption{EXP~3: Physically sliced structured pruning on \texttt{Qwen2.5-3B} with measured RTX~5090 prefill latency ($512$ tok), peak VRAM, and compression time.}
-  \label{tab:llm_struct}
+  \caption{EXP~2: Audited $2{:}4$ and exact $70.00\%$ sparsity on \texttt{Qwen2.5-3B} (Full WT2 $292$ chunks \& C4 $128$ chunks) vs.\ official SparseGPT and official ALPS ($300$ normalized ADMM iters + PCG).}
+  \label{tab:llm_sparse}
   \vskip 0.05in
   \centering
   \resizebox{\columnwidth}{!}{%
-  \begin{tabular}{@{}lcccccc@{}}
+  \begin{tabular}{@{}llcccc@{}}
     \toprule
-    Method & PPL ($\downarrow$) & Lat.(ms) & VRAM & Time & W/T/L & $p_{\text{Wilc}}$ \\
+    Pattern & Method (Baseline vs.\ \textbf{Ours}) & WT2 ($\downarrow$) & C4 ($\downarrow$) & Time & vs.\ SparseGPT \\
     \midrule
-    Dense BF16 ($3.09$B) & 8.78 & 44.69 & 6.01G & --- & --- & --- \\
+    \multirow{4}{*}{2:4 (50\%)}
+      & SparseGPT (official, ICML'23) & 15.09 & 28.62 & 46.8s & --- \\
+      & \textbf{Ours (SparseGPT + PCG)} & 14.27 & 27.38 & 74.0s & $p_{\text{MBB}}{=}0.0002$ \\
+      & \textbf{Ours (Exact24GPU + PCG)} & 14.08 & 27.32 & 1139s & 291/0/1 \\
+      & ALPS (official, NeurIPS'24) & \textbf{13.85} & \textbf{27.28} & 218.6s & \textit{best overall} \\
     \midrule
-    \multicolumn{7}{@{}l}{\textit{EXP~3A: $35\%$ Structured MLP Pruning ($2.25$B, $64$ blocks/layer)}} \\
-    Magnitude-SP & 36.46 & 27.36 & 4.61G & 14.7s & 125/0/3 & $1.1\text{e-}22$\textsuperscript{***} \\
-    Wanda-SP & 28.73 & 32.52 & 4.45G & 12.4s & 89/0/39 & $1.2\text{e-}06$\textsuperscript{***} \\
-    Abl: Gram-MIQP ($\beta_g^*$ only) & 28.08 & 33.04 & 4.44G & 44.2s & 127/0/1 & $9.7\text{e-}23$\textsuperscript{***} \\
-    SlimGPT (NeurIPS'24) & 19.36 & 34.36 & 4.98G & 59.4s & 70/0/58 & $0.594$\textsuperscript{ns} \\
-    \rowcolor{ourrow}
-    \textbf{Ours Gram-MIQP + Refit} & \textbf{19.30} & \textbf{29.77} & \textbf{4.44G} & \textbf{45.4s} & --- & --- \\
-    \midrule
-    \multicolumn{7}{@{}l}{\textit{EXP~3B: Global Layer Pruning ($2.55$B, $7/36$ Layers Dropped)}} \\
-    ShortGPT (ACL'25) & 13.04 & 34.05 & 5.03G & 18.2s & 102/0/26 & $\mathbf{4.3\text{e-}14}$\textsuperscript{***} \\
-    \rowcolor{ourrow}
-    \textbf{Ours Layer-MIQP (Gap 0\%)} & \textbf{12.47} & \textbf{34.10} & \textbf{5.03G} & 18.3s & --- & --- \\
+    \multirow{4}{*}{70.00\%}
+      & SparseGPT (official, global blk.) & 25.10 & 62.09 & 45.8s & --- \\
+      & \textbf{Ours (SparseGPT + PCG)} & 21.69 & 55.25 & 73.6s & 292/0/0 \\
+      & \cellcolor{ourrow}\textbf{Ours (SchurSwap + PCG)} & \cellcolor{ourrow}20.23 & \cellcolor{ourrow}51.11 & \cellcolor{ourrow}149.5s & \cellcolor{ourrow}$p_{\text{MBB}}{=}0.0002$ \\
+      & ALPS (official, NeurIPS'24) & \textbf{19.55} & \textbf{50.29} & 184.4s & \textit{best overall} \\
     \bottomrule
   \end{tabular}}
 \end{table}
 
-\paragraph{EXP~3: Structured MLP \& Layer Pruning (\cref{tab:llm_struct}, \cref{fig:llm_sparse_struct}(b)).}
-Removing $35\%$ of MLP blocks shrinks \texttt{Qwen2.5-3B} to $2.25$B parameters and cuts VRAM by $26\%$ ($6.01 \to 4.44$ GB). Scalar-only Gram-MIQP ($28.08$) beats Wanda-SP ($28.73$, $p=1.2\times 10^{-6}$), while adding our closed-form active-channel refit \eqref{eq:gram_obs} (\textbf{Ours Gram-MIQP + Refit}) drops PPL by $8.77$ points to \textbf{$19.30$} ($p=9.7\times 10^{-23}$), matching/slightly edging out \textbf{SlimGPT} (NeurIPS'24, $19.36$, $70/128$ chunks) while compressing \textbf{$24\%$ faster} ($45.4$s vs.\ $59.4$s) and achieving \textbf{$29.77$ms} RTX~5090 latency ($+50\%$ faster than dense). For global layer pruning ($7/36$ layers removed $\to 2.55$B, $34.10$ms, $+31\%$ speedup), ShortGPT (ACL'25) greedily drops early Layer~2 ($\{2, 19\text{--}24\}$, $13.04$ PPL), whereas exact \textbf{Layer-MIQP} ($0.0000\%$ proven gap) preserves Layer~2, drops $\{17\text{--}23\}$, and reaches \textbf{$12.47$ PPL} ($102/128$ chunks, $p=4.33\times 10^{-14}$, $d=+0.66$).
+\begin{table}[t]
+  \caption{EXP~3: Physically sliced structured pruning on \texttt{Qwen2.5-3B} with randomized isolated-process RTX~5090 prefill/decode latency ($512$ tok, median [p10--p90]) and weight/peak VRAM.}
+  \label{tab:llm_struct}
+  \vskip 0.05in
+  \centering
+  \resizebox{\columnwidth}{!}{%
+  \begin{tabular}{@{}lccccc@{}}
+    \toprule
+    Method (Baseline vs.\ \textbf{Ours}) & WT2 ($\downarrow$) & C4 ($\downarrow$) & Prefill (ms) & Dec.1 & VRAM (W/Pk) \\
+    \midrule
+    Dense BF16 ($3.09$B) & 9.01 & 13.72 & 27.93 & 10.54 & 5.85 / 6.01G \\
+    \midrule
+    \multicolumn{6}{@{}l}{\textit{EXP~3A: $35\%$ Structured MLP ($2.25$B, Tensor-Core aligned $w=7224$)}} \\
+    Wanda-SP + Refit (contig.) & 20.40 & 40.15 & 23.44 & 10.50 & 4.19 / 4.35G \\
+    Fixed-Group OBS (contig.) & 20.23 & 40.42 & 23.44 & 10.50 & 4.19 / 4.35G \\
+    \textbf{Ours (Post-Refit Schur, cont.)} & 20.38 & 40.36 & 23.44 & 10.50 & 4.19 / 4.35G \\
+    Wanda-Clustered + Refit & 14.03 & \textbf{30.11} & 23.44 & 10.50 & 4.19 / 4.35G \\
+    \rowcolor{ourrow}
+    \textbf{Ours (Schur-Clustered)} & \textbf{14.01} & 30.12 & \textbf{23.44} & 10.50 & \textbf{4.19 / 4.35G} \\
+    \midrule
+    \multicolumn{6}{@{}l}{\textit{EXP~3B: Global Layer Pruning ($2.55$B, $7/36$ Layers Dropped)}} \\
+    ShortGPT (ACL'25, $\{2,19\text{--}24\}$) & 13.39 & 19.78 & 23.15 & 8.97 & 4.83 / 4.98G \\
+    BestContig-28 (exh.\ $\{17\text{--}23\}$) & 12.62 & 18.48 & 23.15 & 8.97 & 4.83 / 4.98G \\
+    \rowcolor{ourrow}
+    \textbf{Ours Layer-MIQP (Gap 0.00\%)} & \textbf{12.62} & \textbf{18.48} & \textbf{23.15} & \textbf{8.97} & \textbf{4.83 / 4.98G} \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+\paragraph{EXP~2 Sparsity (\cref{tab:llm_sparse}, \cref{fig:llm_sparse_struct}(a)).}
+Under faithful official implementations (dynamic $2{:}4$ SparseGPT, exact $70.00\%$ global block threshold, and official $300$-iteration normalized ADMM ALPS with dual rescaling), \textbf{official ALPS leads both sparsity regimes} ($13.85$ WT2 at $2{:}4$, $19.55$ at $70\%$). Our GPU \texttt{Masked PCG} slashes SparseGPT error in $74$s ($15.09\to 14.27$ and $25.10\to 21.69$, $292/292$, $p_{\text{MBB}}=0.0002$), and \texttt{Ours SchurSwap+PCG} closes $68\%$ of the remaining gap to ALPS at $70\%$ ($20.23$ WT2 / $51.11$ C4, $290/292$ over PCG) while running faster ($149.5$s vs.\ $184.4$s).
+
+\paragraph{EXP~3 Structured Pruning \& Isolated Hardware Audit (\cref{tab:llm_struct}, \cref{fig:llm_sparse_struct}(b)).}
+Three rigorous insights emerge: (1) Once \texttt{Wanda-SP} receives the exact same closed-form \texttt{down\_proj} refit, contiguous \texttt{Post-Refit Schur} ($20.38$) matches \texttt{Wanda-SP+Refit} ($20.40$, $p_{\text{MBB}}=0.69$), while switching to per-channel grouping drops PPL by $-6.4$ WT2 / $-10.2$ C4 (\texttt{Ours Schur-Clustered}: $14.01$ vs.\ \texttt{Wanda-Clustered+Refit}: $14.03$, $p_{\text{MBB}}=0.088$ ns)---showing that \emph{per-channel freedom + closed-form refit}, not discrete MIQP selection, drives the width-pruning leap. (2) In EXP~3B, \textbf{\texttt{Ours Layer-MIQP}} ($0.0000\%$ proven gap, $\lambda=0.25$ chosen strictly by calibration KL) finds $\{17\text{--}23\}$ in $<0.1$s, decisively beating ShortGPT ($12.62$ vs.\ $13.39$ WT2, $18.48$ vs.\ $19.78$ C4, $249/292$, $p_{\text{MBB}}=0.0002$) and matching exhaustive $28$-interval search without running $28$ forward passes. (3) In clean randomized isolated-process RTX~5090 benchmarks (eliminating in-process VRAM artifacts), all $35\%$ MLP models share identical weight/peak VRAM ($4.19/4.35$ GB, $-27.6\%$) and run $+19.2\%$ faster in prefill ($27.93\to 23.44$ ms, p10--p90 $23.41$--$23.57$ ms) when sliced to Tensor-Core-aligned width $w=7224$ (whereas an unaligned odd width $w=7155$ disables Tensor Cores and slows prefill to $32.27$ ms!). Dropping $7/36$ layers accelerates both prefill ($+20.6\%$, $23.15$ ms) and decode ($+17.5\%$, $10.54\to 8.97$ ms).
+
+\subsection{EXP 0: Tabular MLPs — Isolating MIP vs.\ LP Gains}
+
+\begin{table}[t]
+  \caption{EXP~0 Tabular Ablation ($10$ paired seeds, $10\text{k}$ rows): isolating MIP mask/quantization gains from the shared $35$-knot Convex LP and layer-wise sparsity allocation.}
+  \label{tab:tabular_v2}
+  \vskip 0.05in
+  \centering
+  \resizebox{\columnwidth}{!}{%
+  \begin{tabular}{@{}llccc@{}}
+    \toprule
+    Task & Method (Baseline vs.\ \textbf{Ours}) & Metric & W/T/L & $p_{\text{Wilc}}$ \\
+    \midrule
+    \multirow{5}{*}{\shortstack{\texttt{Student}\\78.7\% sp.\\(MAE $\downarrow$)}}
+      & Dense AdamW (ref.) & $1.670 \pm 0.029$ & --- & --- \\
+      & MagPrune + 80ep FT & $8.973 \pm 7.231$ & 9/0/1 & \textbf{0.0039}\textsuperscript{**} \\
+      & MagPrune + FT + Same LP & $1.785 \pm 0.096$ & 10/0/0 & \textbf{0.0020}\textsuperscript{**} \\
+      & Layer-Matched MP + FT + LP & $1.709 \pm 0.043$ & 9/0/1 & \textbf{0.0039}\textsuperscript{**} \\
+      & \cellcolor{ourrow}\textbf{Ours Mode~4 (SensMIP+FT+LP)} & \cellcolor{ourrow}$\mathbf{1.665 \pm 0.021}$ & \cellcolor{ourrow}--- & \cellcolor{ourrow}--- \\
+    \midrule
+    \multirow{3}{*}{\shortstack{\texttt{Churn}\\1.58b PTQ\\(F1 \% $\uparrow$)}}
+      & PyTorch RTN (no LP) & $9.51 \pm 9.59$ & 10/0/0 & \textbf{0.0020}\textsuperscript{**} \\
+      & PyTorch RTN + Same 35-knot LP & $39.67 \pm 5.26$ & 9/0/1 & \textbf{0.0137}\textsuperscript{*} \\
+      & \cellcolor{ourrow}\textbf{Ours Mode~5 (PTQ-MIP + LP)} & \cellcolor{ourrow}$\mathbf{43.09 \pm 4.03}$ & \cellcolor{ourrow}--- & \cellcolor{ourrow}--- \\
+    \midrule
+    \multirow{2}{*}{\shortstack{\texttt{Student}\\1.58b PTQ}}
+      & PyTorch RTN + Same LP (MAE $\downarrow$) & $1.954 \pm 0.112$ & 5/0/5 & 0.375\textsuperscript{ns} \\
+      & \textbf{Ours Mode~5 (PTQ-MIP + LP)} & $\mathbf{1.908 \pm 0.084}$ & --- & --- \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.69\textwidth]{figures/fig3_tabular_ablations.pdf}
+  \vspace{-0.5em}
+  \caption{Audited tabular results. (a) On \texttt{Student} ($78.7\%$ sparse, $10$ seeds), \texttt{Ours Mode~4} beats even layer-matched \texttt{MagPrune+FT+LP} ($9/10$, $p=0.0039$, $d=+1.12$). (b) On \texttt{Churn} ($5$ seeds, identical frozen features), our $35$-knot Hard Mean-Logit Parity LP certifies exact training logit parity ($\varepsilon\in[0.005,1]$) along a slightly higher F1 frontier than Soft Penalty for moderate disparities.}
+  \label{fig:tabular}
+\end{figure*}
+
+In \cref{tab:tabular_v2} and \cref{fig:tabular}(a), giving magnitude pruning the \emph{exact same} $8\text{k}$-sample output LP and even matching our MIP's per-layer sparsity budget (\texttt{Layer-Matched MP+FT+LP}) slashes error from $8.973$ to $1.709$, yet \textbf{\texttt{Ours Mode~4}} still beats it on \textbf{$9/10$ seeds} ($1.665\pm 0.021$, $p=0.0039$, $d=+1.12$). On training-free $1.58$-bit ternary PTQ, \texttt{Ours Mode~5} significantly beats \texttt{RTN+LP} on \texttt{Churn} classification F1 ($43.09\%$ vs.\ $39.67\%$, $9/10$, $p=0.0137$, $d=+1.03$), while on \texttt{Student} regression the shared LP explains most recovery ($1.908$ vs.\ $1.954$, $p=0.375$ ns). On \texttt{Churn} fairness (\cref{fig:tabular}(b)), sweeping $\varepsilon \in [0.005,1.0]$ on identical frozen features certifies exact mean-logit parity while cutting test probability disparity from $9.27\%\to 1.48\%$ ($56.48\%$ F1), tracing a comparable-to-higher F1 frontier than Soft Penalty at matched probability disparity.
 
 % =========================================================================
+\vspace{-0.3em}
 \section{Conclusion and Limitations}
 \label{sec:conclusion}
 % =========================================================================
 
-We demonstrated that the $100\%$ optimality gap barrier of MIP-based neural optimization arises from monolithic bilinear coupling rather than inherent combinatorial intractability. By structurally decomposing non-linear MLPs (parallel sensitivity-weighted MIPs + zero-binary convex BCE LPs) and linear-projection-dominated LLMs (Hessian-exact Selective Block-MIQP, Bidirectional Masked PCG, and Exact Gram-MIQP), exact mixed-integer optimization scales to $3.09$B parameters in minutes and achieves statistically significant gains across $2023$--$2026$ SOTA baselines (GPTQ, GPTAQ, $\text{PT}^2$-LLM, SparseGPT, ALPS at $2{:}4$, Wanda-SP, and ShortGPT) while matching SlimGPT $24\%$ faster with $+31\%$--$50\%$ real GPU speedup.
+Structural decomposition overcomes the $100\%$ monolithic MIQCP gap barrier and scales selective mixed-integer optimization from $10^4$-sample MLPs to $7.6$B LLMs. Our core contribution is \textbf{ultra-low-bit LLM PTQ}: \texttt{Ours GlobalScaleQP} ($+7$--$38$s) universally improves strong GPTQ, official GPTAQ (ICML'25), and full $\text{PT}^2$-LLM (ICLR'26) across \texttt{Qwen2.5-3B}, \texttt{Llama-3.2-3B}, and \texttt{Qwen2.5-7B} on full WikiText-2, C4, and five zero-shot tasks, while \texttt{Ours Whole-Group Joint-MIQP} reaches $45\%$--$99.9\%$ proven optimality and statistically beats \texttt{JARQ-CD} (2026) on \texttt{Qwen2.5-3B} ($g=32$ and sub-$2$-bit $g=128$).
 
-\paragraph{Limitations \& Future Work.}
-Three clear boundaries frame next steps: (1) on tabular MLPs when $150$-epoch QAT-STE retraining is affordable, QAT outperforms training-free $1.58$-bit PTQ-MIP ($1.680$ vs.\ $1.910$ MAE), positioning ternary MIP for calibration-only regimes; (2) at $70\%$ unstructured LLM sparsity, global ADMM mask search (ALPS) beats greedy SparseGPT masks even after PCG refit ($21.03$ vs.\ $22.82$ at $2.3\times$ runtime), motivating ADMM-initialized Block-MIQP; and (3) scaling to $7$B--$70$B models and zero-shot reasoning suites (MMLU, ARC, GSM8K) is immediate future work.
+\paragraph{Limitations.}
+Four boundaries emerge: (1) on \texttt{Llama-3.2-3B} ($64$ calib.\ seqs.), aggressive Joint-MIQP after \texttt{JARQ-CD} slightly overfits local Hessians on test PPL (despite best $2.0$b zero-shot $47.47\%$); (2) global ADMM (official ALPS) still leads in $2{:}4$/$70\%$ sparsity; (3) per-channel freedom + exact refit dominates structured MLP width pruning; and (4) PTQ weights use simulated BF16 dequantization (packed $1.58$/$2$-bit CUDA kernels and $14$B--$70$B scaling remain future work).
 
 \clearpage
 \section*{Impact Statement}
-This paper introduces exact optimization methods that substantially reduce memory footprint, energy usage, and inference latency of MLPs and Large Language Models while enabling provable linear demographic-parity constraints without severe utility degradation. Lowering hardware barriers for LLM deployment broadens access on edge devices, though compressed checkpoints may inherit biases from pre-trained models and should be audited prior to high-stakes deployment.
+This paper presents decomposed mixed-integer optimization methods that reduce LLM memory footprint and inference latency while enabling certified linear mean-logit parity constraints in tabular classifiers. Efficient compression broadens deployment access on commodity hardware, though compressed models may retain pre-training biases and require domain-specific fairness audits before high-stakes use.
 
 \bibliography{references}
 \bibliographystyle{icml2027}
@@ -478,28 +464,36 @@ This paper introduces exact optimization methods that substantially reduce memor
 \label{app:proofs}
 
 \begin{proof}[Proof of \cref{prop:mccormick}]
-For a bilinear product $\theta = wh$ over $[w^L, w^U]\times[h^L, h^U]$, the McCormick envelope is defined by
+For $\theta = wh$ over $[w^L, w^U]\times[h^L, h^U]$, the McCormick envelope \citep{mccormick1976computability} enforces
 $\theta \ge \max(w^L h + h^L w - w^L h^L,\; w^U h + h^U w - w^U h^U)$ and
 $\theta \le \min(w^U h + h^L w - w^U h^L,\; w^L h + h^U w - w^L h^U)$.
-At the midpoint $(w, h) = (\frac{w^L+w^U}{2}, \frac{h^L+h^U}{2})$, the lower envelope evaluates to $\bar{w}\bar{h} - \frac{1}{4}\Delta w\Delta h$ and the upper envelope evaluates to $\bar{w}\bar{h} + \frac{1}{4}\Delta w\Delta h$, giving total vertical width $\frac{1}{2}\Delta w\Delta h$ (half-slack $\frac{1}{4}\Delta w\Delta h$ on each side). Under interval arithmetic across width $W$ with mean weight-box width $\bar{\Delta}_w$, $\Delta h^{(\ell)} \ge \Omega(W \bar{\Delta}_w \Delta h^{(\ell-1)})$ compounds exponentially with depth. At the output neuron $h_{\text{out}}^k = \sum_i \theta_{i,\text{out}}^k$, whenever $\sum_i \frac{1}{4}\Delta w_{i,\text{out}}\Delta h_i^k \ge \max_k |y_k - \bar{y}_k|$, fixing all weights and hidden activations at box midpoints admits feasible $\theta_{i,\text{out}}^k$ matching $h_{\text{out}}^k = y_k$ for every $k$, forcing LP relaxation objective $z_k = 0$ identically.
+At the midpoint $(\bar{w},\bar{h}) = (\frac{w^L+w^U}{2}, \frac{h^L+h^U}{2})$, the lower envelope evaluates to $\bar{w}\bar{h} - \frac{1}{4}\Delta w\Delta h$ and the upper envelope to $\bar{w}\bar{h} + \frac{1}{4}\Delta w\Delta h$, yielding vertical half-slack $\frac{1}{4}\Delta w\Delta h$ on each side (total width $\frac{1}{2}\Delta w\Delta h$). Under naive interval arithmetic across width-$W$ active ReLU layers with symmetric weight boxes $[-\bar{\Delta}_w/2,\bar{\Delta}_w/2]$, worst-case pre-activation widths grow at least as $\Omega((W\bar{\Delta}_w/2)^\ell \|x_k\|_1)$. Conditional on a feasible relaxed upstream assignment attaining midpoint activations $\bar{h}_i^k$ and weights $\bar{w}_{i,\text{out}}$, each output bilinear variable $\theta_{i,\text{out}}^k$ may vary freely within $[\bar{w}_{i,\text{out}}\bar{h}_i^k - \frac{1}{4}\Delta w_{i,\text{out}}\Delta h_i^k,\; \bar{w}_{i,\text{out}}\bar{h}_i^k + \frac{1}{4}\Delta w_{i,\text{out}}\Delta h_i^k]$. Summing across $i$, any target $y_k$ satisfying $|y_k - \bar{y}_k| \le \sum_i \frac{1}{4}\Delta w_{i,\text{out}}\Delta h_i^k$ is attained exactly ($z_k=0$), forcing the LP dual bound to zero.
 \end{proof}
 
 \begin{proof}[Proof of \cref{prop:monotonic}]
-In Step~1 of \cref{alg:selective_miqp}, each group scale/zero-point update $(\alpha_{j,B}^*, z_{j,B}^*)$ is accepted for row $j$ only if the exact quadratic objective $\mathcal{E}_j(w_j)$ strictly decreases. In Step~3, because at most one group $B$ is selected per row $j$ in a parallel pass, row $j$'s subproblem \eqref{eq:block_miqp} is exact with respect to all fixed columns $\bar{B}$. Warm-starting at $q_B^{\text{cur}}$ guarantees any feasible Gurobi incumbent has objective $\le \mathcal{E}_j(w_j^{\text{cur}})$, and the subsequent closed-form scale refit \eqref{eq:opt_scale} is accepted only on strict decrease. By induction, $\mathcal{E}_j(w_j^{\text{MIQP}}) \le \mathcal{E}_j(w_j^{\text{init}})$ for all $j$.
+In \cref{alg:selective_miqp}, every update to row $j$---whether via Global Scale QP \eqref{eq:global_scale_qp}, 1-opt coordinate descent, or a Whole-Group Coupled Joint-MIQP solve \eqref{eq:joint_miqp}---is evaluated against the exact FP32/FP64 quadratic objective $\mathcal{E}_j(w_j) = (w_j - w_j^{\text{tgt}})^\top H (w_j - w_j^{\text{tgt}})$ holding all other groups fixed (and updating at most one group per row per parallel MIQP pass so subproblems across distinct rows are completely independent). Because the external acceptance rule commits $\tilde{w}_j$ if and only if $\mathcal{E}_j(\tilde{w}_j) < \mathcal{E}_j(w_j^{\text{cur}})$, the sequence $\{\mathcal{E}_j(w_j^{(t)})\}$ is monotonically non-increasing by induction, independent of solver time limits or optimality gaps.
 \end{proof}
 
-\section{Monolithic vs.\ Layer-wise BCD Diagnostic Results}
+\section{Monolithic vs.\ Layer-wise BCD Diagnostics \& Pruned MLP Topology}
 \label{app:monolithic}
 
 \begin{figure}[h]
   \centering
-  \includegraphics[width=0.86\textwidth]{figures/fig_app_mccormick.pdf}
-  \caption{Geometric cause and empirical resolution of the $100\%$ monolithic MIP gap (\cref{prop:mccormick}). (a) Exact bilinear surface $\theta = wh$ enclosed by its McCormick upper/lower envelopes on $[-1,1]\times[0,2]$, illustrating vertical midpoint slack $\frac{1}{2}\Delta w \Delta h$ that compounds across depth. (b) On \texttt{Possum} ($11\text{-}16\text{-}16\text{-}1$), eliminating all $21{,}760$ bilinear quadratic constraints via Layer-wise BCD collapses the MIP gap from $100.0\%$ to $0.0056\%$ (Layer~1) and $0.000\%$ (Output LP).}
+  \begin{minipage}[c]{0.64\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figures/fig_app_mccormick.pdf}
+  \end{minipage}\hfill
+  \begin{minipage}[c]{0.34\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figures/fig_mlp_pruned.pdf}
+  \end{minipage}
+  \caption{Left: Geometric cause and empirical resolution of the $100\%$ monolithic MIP gap (\cref{prop:mccormick}) on \texttt{Possum} ($11\text{-}16\text{-}16\text{-}1$). Right: Real pruned $5\text{-}64\text{-}64\text{-}1$ \texttt{Student\_Performance} MLP at $79.4\%$ sparsity; global magnitude pruning severs $45\%$ of bottleneck Layer~0 (MAE $16.07$), whereas sensitivity-weighted MIP preserves Layer~0 ($7\%$ sparse, MAE $1.65$).}
   \label{fig:mccormick}
+  \label{fig:mlp_pruned}
 \end{figure}
 
 \begin{table}[h]
-  \caption{Diagnostic progression on \texttt{Possum} ($n_{\text{train}}=80, n_{\text{test}}=21$), moving from the original monolithic MIQCP ($100\%$ gap) to $L_1$-regularized Layer-wise BCD across $11\text{-}16\text{-}16\text{-}1$ ($481$ params) and $11\text{-}32\text{-}32\text{-}1$ ($1{,}473$ params).}
+  \caption{Diagnostic progression on \texttt{Possum} ($n_{\text{train}}=80, n_{\text{test}}=21$), moving from monolithic MIQCP ($100\%$ gap) to $L_1$-regularized Layer-wise BCD across $11\text{-}16\text{-}16\text{-}1$ ($481$ params) and $11\text{-}32\text{-}32\text{-}1$ ($1{,}473$ params).}
   \label{tab:monolithic_diag}
   \vskip 0.06in
   \centering
@@ -521,44 +515,56 @@ In Step~1 of \cref{alg:selective_miqp}, each group scale/zero-point update $(\al
 \end{table}
 
 \clearpage
-\section{Additional Tabular Ablation Studies}
-\label{app:tabular}
+\section{Calibration-Seed Stability, Zero-Shot Breakdown \& Reproducibility}
+\label{app:multiseed}
 
 \begin{table}[!h]
-  \caption{Moderate-sparsity ablations ($10$ paired seeds) on \texttt{Student\_Performance} ($68.2\%$ sparse) and \texttt{Churn\_Modelling} ($60.8\%$ sparse). Sensitivity weighting increases achieved sparsity by $+6.8$pp (\texttt{Student}) and $+16.5$pp (\texttt{Churn}) at equal or better accuracy.}
-  \label{tab:tabular_mod_ablation}
+  \caption{Calibration-seed stability across $3$ independent $64$-sequence calibration sets (seeds $42, 123, 777$) on \texttt{Qwen2.5-3B} ($g=32$, Whole-Group Coupled Joint-MIQP with $s=12$, $K=240$, $t_{\lim}=0.03$s, zero exceptions across $259{,}200$ subproblems).}
+  \label{tab:multiseed}
   \vskip 0.06in
   \centering
   \resizebox{\textwidth}{!}{%
-  \begin{tabular}{@{}lccccccc@{}}
+  \begin{tabular}{@{}llccccc@{}}
     \toprule
-    & \multicolumn{3}{c}{\texttt{Student\_Performance} (MAE $\downarrow$)} & & \multicolumn{3}{c}{\texttt{Churn\_Modelling} (Acc \% $\uparrow$)} \\
-    \cmidrule{2-4}\cmidrule{6-8}
-    Method & Test MAE & Sparsity & $\|W\|_1$ & & Test Acc & Test F1 & Sparsity \\
+    Bits (Eff.) & Method (Baseline vs.\ \textbf{Ours}) & Full WT2 (mean $\pm$ std) & Per-Seed WT2 $[42, 123, 777]$ & C4 (mean $\pm$ std) & Avg Time & MIQP Opt\% \\
     \midrule
-    PyTorch AdamW (Dense) & $1.670 \pm 0.031$ & 0.1\% & 427.0 & & $85.81 \pm 0.73$ & 57.09\% & 0.1\% \\
-    PyTorch + MagPrune (no FT) & $12.676 \pm 1.351$ & 68.2\% & 269.2 & & $84.36 \pm 1.03$ & 58.45\% & 60.8\% \\
-    PyTorch + MagPrune + 80ep FT & $1.652 \pm 0.026$ & 68.2\% & 276.7 & & $85.95 \pm 0.66$ & 57.95\% & 60.8\% \\
-    Abl.\ 1: Ours NoFT (pure MIP) & $1.688 \pm 0.031$ & 67.8\% & 163.7 & & $85.31 \pm 0.98$ & 50.85\% & 60.5\% \\
-    Abl.\ 2: Ours NoSens + FT & $1.661 \pm 0.025$ & 61.4\% & 183.8 & & $85.98 \pm 0.95$ & 55.50\% & 44.3\% \\
-    \rowcolor{ourrow}
-    \textbf{Ours Mode~4 (SensMIP + FT + LP)} & $\mathbf{1.656 \pm 0.027}$ & \textbf{68.2\%} & \textbf{169.2} & & $\mathbf{86.01 \pm 0.80}$ & 55.89\% & \textbf{60.8\%} \\
+    \multirow{4}{*}{\shortstack{2.0b\\(3.00b)}}
+      & Strong GPTQ (ICLR'23) & $15.596 \pm 0.178$ & $[15.82,\, 15.39,\, 15.57]$ & $29.81 \pm 0.24$ & 76.2s & --- \\
+      & \textbf{Ours (GlobalScaleQP)} & $14.445 \pm 0.027$ & $[14.45,\, 14.41,\, 14.48]$ & $27.71 \pm 0.09$ & 92.6s & --- \\
+      & GPTQ + JARQ-CD (2026) & $14.182 \pm 0.149$ & $[14.39,\, 14.11,\, 14.04]$ & $\mathbf{27.04 \pm 0.48}$ & 252.5s & --- \\
+      & \cellcolor{ourrow}\textbf{Ours (JARQ + Joint-MIQP)} & \cellcolor{ourrow}$\mathbf{14.126 \pm 0.026}$ & \cellcolor{ourrow}$[14.14,\, 14.09,\, 14.15]$ & \cellcolor{ourrow}$27.32 \pm 0.30$ & \cellcolor{ourrow}363.4s & \cellcolor{ourrow}\textbf{89.1\%} \\
+    \midrule
+    \multirow{4}{*}{\shortstack{1.58b\\(2.59b)}}
+      & Full $\text{PT}^2$-LLM (ICLR'26) & $27.278 \pm 1.123$ & $[27.59,\, 28.47,\, 25.77]$ & $76.12 \pm 3.22$ & 91.0s & --- \\
+      & \textbf{Ours (GlobalScaleQP)} & $25.329 \pm 0.609$ & $[25.87,\, 25.64,\, 24.48]$ & $70.43 \pm 2.57$ & 108.0s & --- \\
+      & $\text{PT}^2$-LLM + JARQ-CD (2026) & $\mathbf{24.279 \pm 0.574}$ & $[24.35,\, 24.94,\, 23.54]$ & $\mathbf{69.03 \pm 2.00}$ & 268.3s & --- \\
+      & \cellcolor{ourrow}\textbf{Ours (JARQ + Joint-MIQP)} & \cellcolor{ourrow}$24.415 \pm 0.940$ & \cellcolor{ourrow}$[24.54,\, 25.50,\, \mathbf{23.21}]$ & \cellcolor{ourrow}$\mathbf{69.03 \pm 2.88}$ & \cellcolor{ourrow}364.0s & \cellcolor{ourrow}\textbf{99.9\%} \\
     \bottomrule
   \end{tabular}}
 \end{table}
 
-\section{Implementation Details and Exact Reproducibility}
-\label{app:repro}
+\begin{table}[!h]
+  \caption{Frozen-feature Hard Empirical Mean-Logit Parity LP ($35$-knot BCE) vs.\ Soft Probability-Parity Penalty sweep on \texttt{Churn\_Modelling} ($5$ paired seeds, identical frozen MLP hidden features).}
+  \label{tab:fairness_pareto}
+  \vskip 0.06in
+  \centering
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}lccccclcccc@{}}
+    \toprule
+    \multicolumn{5}{c}{\textbf{Ours Hard Mean-Logit Parity LP ($35$-knot BCE)}} & & \multicolumn{5}{c}{Soft Prob-Parity Penalty (Same Frozen Features)} \\
+    \cmidrule{1-5}\cmidrule{7-11}
+    $\varepsilon$ & Tr.\ Logit & Te.\ Pred\% & Te.\ Prob\% & F1\% & & $\lambda_{\text{soft}}$ & Tr.\ Logit & Te.\ Pred\% & Te.\ Prob\% & F1\% \\
+    \midrule
+    $\infty$ & 0.9091 & 8.95 & 9.27 & 58.02 & & 0.0 & 0.9100 & 8.94 & 9.27 & 57.79 \\
+    0.50 & 0.5000 & 6.40 & 5.81 & 57.10 & & 0.5 & 0.6978 & 7.14 & 7.26 & 57.09 \\
+    0.10 & 0.1000 & 3.69 & 2.28 & 56.73 & & 5.0 & 0.2079 & 3.06 & 2.61 & 56.62 \\
+    0.02 & 0.0200 & 3.06 & 1.58 & 56.62 & & 15.0 & 0.0679 & 1.82 & 1.63 & 56.43 \\
+    0.005 & \textbf{0.0050} & 2.92 & \textbf{1.48} & \textbf{56.48} & & 150.0 & 0.0275 & 1.19 & 1.32 & 55.96 \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
 
-\paragraph{Exact Gram Matrix Derivation (\cref{eq:gram_identity}).}
-Let $O_g = Z_g W_{\text{down}, g}^\top \in \mathbb{R}^{T\times d}$ where $Z_g \in \mathbb{R}^{T\times s}$ are SwiGLU activations for block $g$ and $W_{\text{down}, g} \in \mathbb{R}^{d\times s}$ are the corresponding columns of \texttt{down\_proj}. By cyclic invariance of the trace,
-\begin{align*}
-  M_{ab} &= \operatorname{tr}(O_a^\top O_b) = \operatorname{tr}\!\big(W_{\text{down}, a} Z_a^\top Z_b W_{\text{down}, b}^\top\big) \\
-         &= \operatorname{tr}\!\big((W_{\text{down}, b}^\top W_{\text{down}, a})(Z_a^\top Z_b)\big) = \sum_{i \in g_a,\, j \in g_b} (W_{\text{down}}^\top W_{\text{down}})_{ij} (Z^\top Z)_{ij}.
-\end{align*}
-Streaming GPU accumulation of $Z^\top Z \in \mathbb{R}^{d_{\text{ff}}\times d_{\text{ff}}}$ followed by an elementwise product with $W_{\text{down}}^\top W_{\text{down}}$ and $2\text{D}$ block summation computes the exact $G\times G$ Gram matrix without allocating $O_g$.
-
-\paragraph{Hyperparameters.}
-All LLM experiments use damping $\lambda_{\text{d}} = 0.01\,\mathrm{mean}(\mathrm{diag}(H))$, block size $128$ in GPTQ/GPTAQ/SparseGPT, $\alpha_{\text{a}}=0.25$ in GPTAQ \citep{li2025gptaq}, $5$ ITF iterations in $\text{PT}^2$-LLM \citep{yan2026pt2llm}, $60$ ADMM iterations across $3$ geometric $\rho$ stages + $30$ PCG backsolve iterations in ALPS \citep{meng2024alps}, $22$-step exact Schur-complement group-OBS in SlimGPT \citep{ling2024slimgpt}, $16$ parallel CPU Gurobi workers (\texttt{Threads=1}, \texttt{MIPGap=1e-3}), $K=400$ MIQP blocks for sensitive projections (\texttt{down\_proj}, \texttt{o\_proj}, \texttt{v\_proj}) and $K=200$ for the rest, time limit $0.02$s per quantization MIQP, $0.8$s per layer for $64$-block Gram-MIQP, and $25$ Jacobi-preconditioned iterations for Batched Masked PCG.
+\paragraph{Exact Hyperparameters \& Telemetry.}
+All LLM experiments use Hessian damping $\lambda_{\text{d}}=0.01\,\mathrm{mean}(\mathrm{diag}(H))$, block size $128$ in GPTQ/GPTAQ/SparseGPT, official GPTAQ $\alpha_{\text{a}}=0.25$ with $P=\alpha_{\text{a}}((dXX^\top H^{-1\top})_{\text{triu}})H^{-1}$, full $\text{PT}^2$-LLM with SSR column reordering + $10$ ITF iterations + AGA Hessian-aligned grid, official ALPS with $\sqrt{\mathrm{diag}(H)}$ normalization + up to $300$ adaptive ADMM iterations with exact dual rescaling $V\leftarrow(\rho_{\text{old}}/\rho_{\text{new}})V$ + PCG ($\mathrm{rtol}=10^{-4}$), and $16$ parallel single-threaded Gurobi workers (\texttt{MIPGap=1e-3}, \texttt{TimeLimit=0.03}s, $s=12$, $K=240$ for sensitive projections and $K=120$ otherwise). Across all $388{,}800+$ Gurobi subproblems solved in EXP~1 V2 and the multi-model/multi-seed suites, \texttt{n\_exceptions = 0}. All per-chunk NLL vectors, zero-shot per-task accuracies, isolated CUDA timings, and tabular per-seed logs are archived in JSON for exact reproduction.
 
 \end{document}

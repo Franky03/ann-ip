@@ -79,6 +79,8 @@ public:
                                const std::vector<int>& layer_sizes);
 
     void apply_magnitude_pruning(double sparsity_frac);
+    void apply_layerwise_magnitude_pruning(const std::vector<double>& layer_sparsity_fracs);
+    std::vector<double> per_layer_sparsities() const;
     std::pair<double, double> weight_stats() const;
     bool verify_ternary(bool check_output = false, double tol = 1e-3) const;
 
