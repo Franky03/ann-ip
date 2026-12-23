@@ -1,0 +1,1828 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ann-ip — Guia Visual Interativo</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --ink: #111111;
+      --ink-2: #444444;
+      --muted: #767676;
+      --rule: #e2e2e2;
+      --rule-strong: #111111;
+      --surface: #f7f7f7;
+      --surface-2: #efefef;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-serif: "Georgia", "Times New Roman", serif;
+      --font-mono: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo, Monaco, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 16.5px;
+      line-height: 1.68;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Reading progress bar */
+    #progress-bar {
+      position: fixed;
+      top: 0; left: 0;
+      height: 2px;
+      width: 0%;
+      background: var(--ink);
+      z-index: 1000;
+      transition: width 60ms linear;
+    }
+
+    /* Minimal sticky top nav */
+    nav.topbar {
+      position: sticky;
+      top: 0;
+      background: rgba(255,255,255,0.96);
+      backdrop-filter: blur(6px);
+      border-bottom: 1px solid var(--rule);
+      z-index: 900;
+    }
+    .topbar-inner {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--ink);
+      text-decoration: none;
+    }
+    .nav-links {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .nav-links a {
+      font-size: 12.5px;
+      color: var(--muted);
+      text-decoration: none;
+      transition: color 120ms;
+    }
+    .nav-links a:hover, .nav-links a.active {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    /* Main editorial column */
+    main {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 56px 24px 120px;
+    }
+
+    header.hero {
+      padding-bottom: 42px;
+      border-bottom: 1px solid var(--ink);
+      margin-bottom: 56px;
+    }
+    .kicker {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
+    h1 {
+      font-size: clamp(28px, 4.5vw, 40px);
+      line-height: 1.15;
+      letter-spacing: -0.025em;
+      margin: 0 0 18px;
+      font-weight: 750;
+    }
+    .subtitle {
+      font-size: 18px;
+      color: var(--ink-2);
+      line-height: 1.55;
+      margin: 0;
+      max-width: 680px;
+    }
+
+    section.chapter {
+      padding-top: 24px;
+      margin-bottom: 76px;
+      border-top: 1px solid var(--rule);
+    }
+    section.chapter:first-of-type {
+      border-top: none;
+      padding-top: 0;
+    }
+    .chap-num {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--muted);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+    h2 {
+      font-size: 26px;
+      line-height: 1.22;
+      letter-spacing: -0.02em;
+      margin: 0 0 18px;
+      font-weight: 700;
+    }
+    h3 {
+      font-size: 17px;
+      margin: 28px 0 10px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    p {
+      margin: 0 0 16px;
+      color: var(--ink);
+    }
+    p.lead {
+      font-size: 17.5px;
+      color: var(--ink-2);
+    }
+    strong { font-weight: 650; }
+    code, .mono {
+      font-family: var(--font-mono);
+      font-size: 0.88em;
+      background: var(--surface);
+      padding: 1px 5px;
+      border-radius: 2px;
+    }
+
+    /* Clean formula block — no box, just left hairline rule */
+    .math-block {
+      margin: 22px 0;
+      padding: 8px 0 8px 18px;
+      border-left: 2px solid var(--ink);
+      font-family: var(--font-serif);
+      font-size: 17px;
+      line-height: 1.6;
+      overflow-x: auto;
+    }
+    .math-caption {
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+
+    /* Interactive lab area — clean hairline top/bottom, zero heavy borders */
+    .lab {
+      margin: 28px 0 32px;
+      padding: 22px 0;
+      border-top: 1px solid var(--ink);
+      border-bottom: 1px solid var(--rule);
+    }
+    .lab-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .lab-title {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--ink);
+    }
+    .lab-hint {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 180px;
+    }
+    .control-group label {
+      font-size: 13px;
+      color: var(--ink-2);
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .control-group label span.val {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: var(--ink);
+    }
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 2px;
+      background: #cccccc;
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: var(--ink);
+      cursor: pointer;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    button.btn {
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      padding: 7px 14px;
+      background: #ffffff;
+      color: var(--ink);
+      border: 1px solid #bdbdbd;
+      cursor: pointer;
+      transition: all 120ms;
+    }
+    button.btn:hover {
+      border-color: var(--ink);
+      background: var(--surface);
+    }
+    button.btn.active {
+      background: var(--ink);
+      color: #ffffff;
+      border-color: var(--ink);
+      font-weight: 600;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--rule);
+    }
+    .canvas-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 660px) {
+      .canvas-grid-2 { grid-template-columns: 1fr; }
+    }
+
+    .metrics-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--rule);
+    }
+    .metric {
+      display: flex;
+      flex-direction: column;
+    }
+    .metric-label {
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      font-family: var(--font-mono);
+    }
+    .metric-val {
+      font-family: var(--font-mono);
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--ink);
+      margin-top: 2px;
+    }
+    .metric-sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .step-explain {
+      margin-top: 14px;
+      font-size: 14.5px;
+      color: var(--ink-2);
+      min-height: 52px;
+    }
+
+    /* Tables — pure booktabs */
+    table.clean {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 18px 0;
+      font-size: 14px;
+    }
+    table.clean thead th {
+      text-align: left;
+      padding: 9px 10px;
+      border-top: 1.5px solid var(--ink);
+      border-bottom: 1px solid var(--ink);
+      font-weight: 650;
+      font-size: 13px;
+    }
+    table.clean tbody td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--rule);
+      vertical-align: top;
+    }
+    table.clean tbody tr.ours {
+      background: var(--surface-2);
+      font-weight: 600;
+    }
+    table.clean tbody tr:last-child td {
+      border-bottom: 1.5px solid var(--ink);
+    }
+    .num {
+      text-align: right;
+      font-family: var(--font-mono);
+      font-size: 13px;
+    }
+
+    /* McCormick live inequalities table */
+    .ineq-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px 24px;
+      margin-top: 12px;
+      font-family: var(--font-mono);
+      font-size: 13.5px;
+    }
+    @media (max-width: 620px) {
+      .ineq-grid { grid-template-columns: 1fr; }
+    }
+    .ineq-row {
+      padding: 8px 0;
+      border-bottom: 1px solid var(--rule);
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .ineq-row.tight {
+      color: var(--ink);
+      font-weight: 700;
+      border-bottom-color: var(--ink);
+    }
+    .ineq-row.loose {
+      color: var(--muted);
+    }
+
+    /* Layer strip */
+    .layer-strip {
+      display: grid;
+      grid-template-columns: repeat(18, 1fr);
+      gap: 4px;
+      margin: 14px 0;
+    }
+    .layer-cell {
+      aspect-ratio: 1 / 1.15;
+      border: 1px solid #cccccc;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      background: #ffffff;
+      color: var(--ink);
+      transition: all 140ms;
+    }
+    .layer-cell.dropped {
+      background: var(--ink);
+      color: #ffffff;
+      border-color: var(--ink);
+      text-decoration: line-through;
+    }
+    .layer-cell.protected {
+      border-style: dashed;
+      color: var(--muted);
+    }
+
+    /* Takeaway paragraph */
+    .takeaway {
+      margin: 22px 0;
+      padding: 12px 0 12px 16px;
+      border-left: 2px solid var(--muted);
+      color: var(--ink-2);
+      font-size: 15px;
+    }
+
+    footer {
+      margin-top: 80px;
+      padding-top: 20px;
+      border-top: 1px solid var(--rule);
+      font-size: 13px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div id="progress-bar"></div>
+
+  <nav class="topbar">
+    <div class="topbar-inner">
+      <a href="#top" class="brand">ann-ip / guia interativo</a>
+      <div class="nav-links">
+        <a href="#cap1">01. Antes</a>
+        <a href="#cap2">02. MLPs</a>
+        <a href="#cap3">03. A Elipse</a>
+        <a href="#cap4">04. PTQ ao Vivo</a>
+        <a href="#cap5">05. Truque u = α·b</a>
+        <a href="#cap6">06. Esparsidade &amp; Camadas</a>
+      </div>
+    </div>
+  </nav>
+
+  <main id="top">
+    <header class="hero">
+      <div class="kicker">Guia Visual Interativo · Do Zero ao Método Completo</div>
+      <h1>O que fizemos depois do MIP original — explicado passo a passo, sem mistério</h1>
+      <p class="subtitle">
+        Você já entende como o repositório começava (um MIP tentando treinar uma rede neural inteira de uma vez e travando em 100% de gap).
+        Abaixo, vamos construir <strong>uma peça de cada vez</strong>, com exemplos minúsculos de 1 ou 2 pesos que você pode mexer com o mouse,
+        até você entender exatamente o que criamos para MLPs e LLMs de 7,6 bilhões de parâmetros.
+      </p>
+    </header>
+
+    <!-- ================================================================ -->
+    <!-- CAPÍTULO 1 -->
+    <!-- ================================================================ -->
+    <section class="chapter" id="cap1">
+      <div class="chap-num">Capítulo 01 · Ponto de Partida (onde você já estava)</div>
+      <h2>Por que o MIP original travava em 100% de gap — e o clique que destravou tudo</h2>
+
+      <p>
+        No código original, o Gurobi precisava escolher <strong>ao mesmo tempo</strong> o peso <code>w</code> de uma camada e a saída <code>h</code> da camada anterior.
+        Como um multiplica o outro (<code>θ = w · h</code>), o problema deixava de ser linear.
+      </p>
+      <p>
+        Para conseguir calcular o limite inferior (<em>dual bound</em>), o Gurobi envolve a multiplicação <code>w · h</code> com 4 planos retos — o <strong>envelope de McCormick</strong>.
+        O desastre é que esse envelope deixa uma <strong>folga vertical</strong> entre o valor real e o que a relaxação linear permite inventar.
+        Mexa nos controles abaixo e veja com os próprios olhos.
+      </p>
+
+      <div class="lab">
+        <div class="lab-header">
+          <div class="lab-title">Laboratório 01 · A Folga de McCormick</div>
+          <div class="lab-hint">Arraste a largura de w ou clique em "Congelar h"</div>
+        </div>
+
+        <div class="controls">
+          <div class="control-group">
+            <label>Limite dos pesos [-M, +M] <span class="val" id="mc-m-val">M = 2.0</span></label>
+            <input type="range" id="mc-m" min="0.5" max="4.0" step="0.1" value="2.0" />
+          </div>
+          <div class="control-group">
+            <label>Camadas acopladas (profundidade) <span class="val" id="mc-d-val">2 camadas</span></label>
+            <input type="range" id="mc-d" min="1" max="4" step="1" value="2" />
+          </div>
+          <div>
+            <button class="btn" id="mc-freeze-btn">Congelar h (Decomposição BCD)</button>
+          </div>
+        </div>
+
+        <canvas id="canvas-mccormick" width="760" height="290"></canvas>
+
+        <div class="metrics-strip">
+          <div class="metric">
+            <span class="metric-label">Folga no ponto médio</span>
+            <span class="metric-val" id="mc-slack">±1.00</span>
+            <span class="metric-sub">± (1/4) · Δw · Δh</span>
+          </div>
+          <div class="metric">
+            <span class="metric-label">Erro da relaxação LP</span>
+            <span class="metric-val" id="mc-lp">0.000</span>
+            <span class="metric-sub">O solver "trapaceia" usando a folga</span>
+          </div>
+          <div class="metric">
+            <span class="metric-label">Gap reportado pelo Gurobi</span>
+            <span class="metric-val" id="mc-gap">100.0%</span>
+            <span class="metric-sub" id="mc-gap-sub">Preso no chão (BestBd = 0)</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="math-block">
+        Folga vertical no centro = <strong>¼ · Δw · Δh</strong> &nbsp;&nbsp;→&nbsp;&nbsp; se <strong>h é fixo</strong> (Δh = 0), então <strong>Folga = 0</strong>.
+        <div class="math-caption">
+          Quando congelamos h (otimizando uma camada ou um neurônio por vez), o produto <code>w · h</code> vira uma multiplicação por constante — 100% linear!
+          Na rede <code>Possum</code> (11-16-16-1), isso eliminou todas as 21.760 restrições bilineares e derrubou o gap de <strong>100% para 0.0056%</strong>.
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- CAPÍTULO 2 -->
+    <!-- ================================================================ -->
+    <section class="chapter" id="cap2">
+      <div class="chap-num">Capítulo 02 · Regime 1 (MLPs de 10.000 linhas)</div>
+      <h2>Como escalamos para MLPs reais: 1 MIP por neurônio + 35 tangentes</h2>
+
+      <p>
+        Mesmo sem bilinearidades, otimizar uma camada inteira com 64 neurônios e 8.000 amostras de uma vez ainda cria centenas de milhares de variáveis binárias de ReLU.
+        Então quebramos em duas ideias simples:
+      </p>
+      <p>
+        <strong>Ideia A (camadas ocultas):</strong> cada neurônio <code>j</code> só depende das entradas da sua camada — ele não precisa conversar com os outros 63 neurônios durante a otimização.
+        Rodamos <strong>1 MIP minúsculo por neurônio em paralelo</strong> (nos 16 núcleos da CPU), dando mais peso aos neurônios importantes segundo o gradiente <code>|∂L/∂h|</code>.
+        Por isso nosso método protege a Camada 0 (gargalo), enquanto poda por magnitude destrói a rede.
+      </p>
+      <p>
+        <strong>Ideia B (camada de saída):</strong> depois das camadas ocultas prontas, as ativações <code>h</code> estão congeladas.
+        Para classificação binária, a perda logística <code>ℓ(m) = ln(1 + e<sup>−m</sup>)</code> é convexa e suave — então podemos aproximá-la por baixo usando <strong>retas tangentes</strong>, sem nenhuma variável binária!
+      </p>
+
+      <div class="lab">
+        <div class="lab-header">
+          <div class="lab-title">Laboratório 02 · Aproximação Convexa da Log-Loss (0 Binárias)</div>
+          <div class="lab-hint">Compare os 11 cortes antigos (bug) com os 35 cortes novos</div>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn" data-knots="5">5 tangentes (grosseiro)</button>
+          <button class="btn" data-knots="11">11 tangentes (antes — v1)</button>
+          <button class="btn active" data-knots="35">35 tangentes adaptativas (agora — v2)</button>
+        </div>
+
+        <canvas id="canvas-bce" width="760" height="270"></canvas>
+
+        <div class="metrics-strip">
+          <div class="metric">
+            <span class="metric-label">Cortes lineares (tangentes)</span>
+            <span class="metric-val" id="bce-k">35</span>
+            <span class="metric-sub">0 variáveis binárias</span>
+          </div>
+          <div class="metric">
+            <span class="metric-label">Erro máximo em [-8, +8]</span>
+            <span class="metric-val" id="bce-err">0.00209</span>
+            <span class="metric-sub" id="bce-status">Abaixo de 0.0025 (auditado)</span>
+          </div>
+          <div class="metric">
+            <span class="metric-label">Tempo para 8.000 amostras</span>
+            <span class="metric-val">0.13 s</span>
+            <span class="metric-sub">LP puro (gap 0.000%)</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="takeaway">
+        <strong>O que a auditoria provou nas MLPs:</strong> demos ao baseline <code>MagPrune</code> a <em>mesma</em> proporção de poda por camada, 80 épocas de fine-tuning <em>e</em> esse mesmo LP final de 8.000 amostras.
+        Mesmo assim, nosso MIP venceu em <strong>9 de 10 seeds</strong> no <code>Student</code> a 78.7% de esparsidade (<code>1.665</code> vs. <code>1.709</code> MAE, <code>p = 0.0039</code>) e em <strong>9 de 10 seeds</strong> no <code>Churn</code> ternário (<code>43.09%</code> vs. <code>39.67%</code> F1, <code>p = 0.0137</code>).
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- CAPÍTULO 3 -->
+    <!-- ================================================================ -->
+    <section class="chapter" id="cap3">
+      <div class="chap-num">Capítulo 03 · O Grande Salto para LLMs (3B a 7.6B)</div>
+      <h2>Por que 32.768 tokens viram UMA ÚNICA elipse (a Hessiana H)</h2>
+
+      <p>
+        Aqui está o salto que parecia impossível: como levar MIP para uma LLM de <strong>3 a 7,6 bilhões de parâmetros</strong>?
+        A resposta está na arquitetura do Transformer: <strong>99,9% dos pesos de uma LLM vivem dentro de multiplicações lineares simples</strong> <code>Y = X · Wᵀ</code> — sem nenhuma ReLU dentro da matriz!
+      </p>
+      <p>
+        Se queremos comprimir uma linha de pesos <code>w</code> sem alterar a saída da camada nos <code>T = 32.768</code> tokens de calibração, queremos minimizar <code>‖X·w − X·w⁰‖²</code>.
+        Quando abrimos esse quadrado, todos os 32.768 tokens somem dentro de uma única matriz quadrada <code>H = (2/T) XᵀX</code>:
+      </p>
+
+      <div class="math-block">
+        Erro(w) = (w − w⁰)ᵀ · H · (w − w⁰), &nbsp;&nbsp;onde &nbsp;H = (2/T) XᵀX + λ<sub>d</sub> I
+        <div class="math-caption">
+          Geometricamente, <code>Erro(w) = constante</code> desenha uma <strong>elipse</strong> centrada no peso original <code>w⁰</code>.
+          Quanto menor a elipse onde o peso comprimido <code>w</code> cair, melhor preservada fica a LLM!
+        </div>
+      </div>
+
+      <p>
+        <strong>Por que a elipse é inclinada?</strong> Arraste o controle de correlação abaixo e clique em qualquer ponto da elipse à direita para sentir como a inclinação muda tudo.
+      </p>
+
+      <div class="lab">
+        <div class="lab-header">
+          <div class="lab-title">Laboratório 03 · De Tokens (X) para Elipse de Erro (H)</div>
+          <div class="lab-hint">Arraste a correlação ρ e clique na elipse à direita para testar um peso w</div>
+        </div>
+
+        <div class="controls">
+          <div class="control-group" style="min-width: 280px;">
+            <label>Correlação entre entradas x₁ e x₂ <span class="val" id="hes-rho-val">ρ = +0.85</span></label>
+            <input type="range" id="hes-rho" min="-0.92" max="0.92" step="0.02" value="0.85" />
+          </div>
+          <div class="btn-row" style="margin-bottom:0;">
+            <button class="btn" id="hes-zero">ρ = 0 (círculo)</button>
+            <button class="btn" id="hes-high">ρ = +0.85 (LLM real)</button>
+          </div>
+        </div>
+
+        <div class="canvas-grid-2">
+          <canvas id="canvas-tokens" width="370" height="270"></canvas>
+          <canvas id="canvas-ellipse" width="370" height="270" style="cursor:crosshair;"></canvas>
+        </div>
+
+        <div class="metrics-strip">
+          <div class="metric">
+            <span class="metric-label">Distância comum ‖w − w⁰‖²</span>
+            <span class="metric-val" id="hes-euclid">0.320</span>
+            <span class="metric-sub">Ignora os dados X</span>
+          </div>
+          <div class="metric">
+            <span class="metric-label">Erro real (w−w⁰)ᵀ H (w−w⁰)</span>
+            <span class="metric-val" id="hes-real">0.082</span>
+            <span class="metric-sub">O que importa na saída da LLM</span>
+          </div>
+          <div class="metric">
+            <span class="metric-label">Direção segura</span>
+            <span class="metric-val" id="hes-dir">Diagonal ↘</span>
+            <span class="metric-sub">Erros de w₁ e w₂ se cancelam</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="takeaway">
+        <strong>A intuição que explica tudo o que vem depois:</strong> quando <code>ρ = 0.85</code>, errar <code>w₁</code> para cima e <code>w₂</code> para baixo (ao longo da elipse longa) quase <strong>não muda a saída da LLM</strong> porque os erros se cancelam!
+        Já errar ambos na mesma direção explode a perda. Portanto, escolher pesos comprimidos <strong>um por vez</strong> ignora essa geometria — escolher <strong>vários juntos</strong> aproveita o cancelamento.
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- CAPÍTULO 4 -->
+    <!-- ================================================================ -->
+    <section class="chapter" id="cap4">
+      <div class="chap-num">Capítulo 04 · O Coração do Projeto (Quantização 1.58-bit / 2-bit)</div>
+      <h2>GPTQ vs. JARQ vs. Nosso <code>GlobalScaleQP</code> vs. Nosso <code>Joint-MIQP</code> — ao vivo</h2>
+
+      <p>
+        Na quantização ternária (1.58-bit), cada peso só pode assumir valores numa grade discreta: <code>w<sub>i</sub> = α · q<sub>i</sub></code>, onde <code>q<sub>i</sub> ∈ {−1, 0, +1}</code> é um código inteiro e <code>α &gt; 0</code> é a escala do grupo.
+        Temos apenas <strong>9 pontos permitidos</strong> na tela abaixo para representar o peso original <code>w⁰</code>.
+      </p>
+      <p>
+        Clique nos botões <strong>na ordem (0 → 4)</strong> e observe exatamente o que cada método da literatura faz — e por que o nosso consegue escapar da armadilha onde até o concorrente de 2026 (<strong>JARQ</strong>) fica preso!
+      </p>
+
+      <div class="lab">
+        <div class="lab-header">
+          <div class="lab-title">Laboratório 04 · Batalha na Elipse (2 pesos ternários)</div>
+          <div class="lab-hint">Clique nos passos 0 → 4 em sequência</div>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn active" data-ptq="0">0. Alvo w⁰ + Grade</button>
+          <button class="btn" data-ptq="1">1. GPTQ / Babai (ICLR'23)</button>
+          <button class="btn" data-ptq="2">2. Ours GlobalScaleQP</button>
+          <button class="btn" data-ptq="3">3. JARQ-CD (2026, 1-opt)</button>
+          <button class="btn" data-ptq="4">4. Ours Joint-MIQP (Simultâneo)</button>
+        </div>
+
+        <canvas id="canvas-ptq" width="760" height="360"></canvas>
+
+        <div class="step-explain" id="ptq-explain"></div>
+
+        <div class="metrics-strip">
+          <div class="metric">
+            <span class="metric-label">Erro GPTQ (guloso)</span>
+            <span class="metric-val" id="ptq-e-gptq">—</span>
+            <span class="metric-sub">q = (+1, 0), α fixo</span>
+          </div>
+          <div class="metric">
+            <span class="metric-label">Erro Ours GlobalScaleQP</span>
+            <span class="metric-val" id="ptq-e-gsc">—</span>
+            <span class="metric-sub">Mesmo q, ajusta α* ótimo</span>
+          </div>
+          <div class="metric">
+            <span class="metric-label">Erro JARQ-CD (1-opt)</span>
+            <span class="metric-val" id="ptq-e-jarq">—</span>
+            <span class="metric-sub">Mexe 1 código por vez (trava!)</span>
+          </div>
+          <div class="metric">
+            <span class="metric-label">Erro Ours Joint-MIQP</span>
+            <span class="metric-val" id="ptq-e-miqp">—</span>
+            <span class="metric-sub">Troca (q₁, q₂) e α juntos!</span>
+          </div>
+        </div>
+      </div>
+
+      <h3>As duas peças novas que criamos na v2</h3>
+      <p>
+        <strong>1. <code>Ours GlobalScaleQP</code> (7 a 38 segundos na GPU):</strong> numa linha real de uma LLM há dezenas de grupos (ex.: 86 grupos de 128 pesos).
+        Em vez de ajustar a escala <code>α<sub>g</sub></code> de cada grupo isoladamente, empilhamos todas as escalas e offsets da linha num vetor <code>θ</code> (<code>w = A·θ</code>) e resolvemos um único sistema linear exato <code>θ* = (Aᵀ H A)⁻¹ Aᵀ H w⁰</code>.
+        Isso captura 100% da correlação <em>entre grupos</em> e não gasta <strong>nenhum bit extra</strong>.
+      </p>
+      <p>
+        <strong>2. <code>Ours Whole-Group Coupled Joint-MIQP</code> (Gurobi nos piores blocos):</strong> ranqueamos os blocos não pelo erro bruto, mas pelo <em>ganho potencial</em> <code>Δ<sub>relax</sub> = g<sub>B</sub>ᵀ H<sub>BB</sub>⁻¹ g<sub>B</sub></code>.
+        Nos blocos onde o 1-opt do JARQ travou, o Gurobi otimiza <strong>12 códigos discretos E a escala/offset (α, z) compartilhados por todo o grupo ao mesmo tempo</strong>.
+      </p>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- CAPÍTULO 5 -->
+    <!-- ================================================================ -->
+    <section class="chapter" id="cap5">
+      <div class="chap-num">Capítulo 05 · Desmistificando a Fórmula Principal</div>
+      <h2>Espera: por que McCormick travava no Cap. 1, mas tem ERRO ZERO aqui?</h2>
+
+      <p>
+        Essa é a dúvida mais inteligente que alguém pode ter ao ler nosso artigo.
+        No Capítulo 1, dissemos que McCormick era o vilão (folga enorme, gap 100%).
+        No Capítulo 4, usamos o <em>mesmo</em> McCormick para linearizar <code>u<sub>i</sub> = α · b<sub>i</sub></code> e dissemos que ele é <strong>100% EXATO</strong>. Como isso é possível?
+      </p>
+      <p>
+        A diferença é simples: no Capítulo 1, os dois fatores eram <strong>contínuos</strong> (<code>w</code> e <code>h</code> podiam ficar no meio do intervalo, onde a folga é máxima).
+        Agora, <strong><code>b<sub>i</sub> ∈ {0, 1}</code> é BINÁRIA</strong> — ela só pode estar nos extremos 0 ou 1, nunca no meio!
+        Teste você mesmo abaixo: alterne <code>b = 0</code> e <code>b = 1</code> e deslize <code>α</code>.
+      </p>
+
+      <div class="lab">
+        <div class="lab-header">
+          <div class="lab-title">Laboratório 05 · Prova Viva de que u = α · b tem Erro Zero</div>
+          <div class="lab-hint">Limites fixos: L = 0.30, U = 1.50 · Alterne b e arraste α</div>
+        </div>
+
+        <div class="controls">
+          <div class="btn-row" style="margin-bottom:0;">
+            <button class="btn active" id="mc2-b0">b = 0 (desligado)</button>
+            <button class="btn" id="mc2-b1">b = 1 (ligado)</button>
+          </div>
+          <div class="control-group" style="min-width: 260px;">
+            <label>Escala contínua α ∈ [0.30, 1.50] <span class="val" id="mc2-a-val">α = 0.85</span></label>
+            <input type="range" id="mc2-a" min="0.30" max="1.50" step="0.01" value="0.85" />
+          </div>
+        </div>
+
+        <div class="ineq-grid" id="mc2-ineqs"></div>
+
+        <div class="metrics-strip">
+          <div class="metric">
+            <span class="metric-label">Intervalo permitido para u</span>
+            <span class="metric-val" id="mc2-range">[0.00, 0.00]</span>
+            <span class="metric-sub">Interseção das 4 desigualdades</span>
+          </div>
+          <div class="metric">
+            <span class="metric-label">Valor exato α · b</span>
+            <span class="metric-val" id="mc2-exact">0.00</span>
+            <span class="metric-sub">Produto verdadeiro</span>
+          </div>
+          <div class="metric">
+            <span class="metric-label">Folga / Erro</span>
+            <span class="metric-val" id="mc2-err">0.0000</span>
+            <span class="metric-sub">Sempre exatamente zero!</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="math-block">
+        Ternário (1.58b): &nbsp;w<sub>i</sub> = z + u<sub>i</sub><sup>+</sup> − u<sub>i</sub><sup>−</sup> &nbsp;(b<sub>i</sub><sup>+</sup> + b<sub>i</sub><sup>−</sup> ≤ 1) &nbsp;&nbsp;|&nbsp;&nbsp;
+        2-bit: &nbsp;w<sub>i</sub> = z + u<sub>i,0</sub> + 2·u<sub>i,1</sub>
+        <div class="math-caption">
+          E quanto aos outros pesos do grupo que não estão nos 12 códigos escolhidos (ex.: os outros 116 pesos quando <code>g = 128</code>)?
+          Como os códigos deles <code>q̄<sub>fix</sub></code> estão fixos, o peso deles é <code>w<sub>fix</sub> = z + α · q̄<sub>fix</sub></code> — já é uma função <strong>linear</strong> de <code>(α, z)</code>!
+          Por isso conseguimos acoplar <strong>o grupo inteiro</strong> no mesmo MIQP convexo (<code>w<sub>B</sub> = A<sub>grp</sub>·v</code>), saltando a otimalidade provada de <strong>7% para 45%–99.9%</strong>.
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- CAPÍTULO 6 -->
+    <!-- ================================================================ -->
+    <section class="chapter" id="cap6">
+      <div class="chap-num">Capítulo 06 · Esparsidade, Camadas e o Veredito Honesto</div>
+      <h2>Onde mais testamos — o que venceu e o que perdeu na auditoria</h2>
+
+      <h3>1. Esparsidade (<code>2:4</code> e <code>70%</code>): Por que o Masked PCG bate o SparseGPT, mas o ALPS oficial vence</h3>
+      <p>
+        Quando zeramos um peso (ex.: <code>w₂ = 0</code>), os pesos que sobram (<code>w₁</code> à esquerda e <code>w₃</code> à direita) precisam se ajustar para compensar.
+        O <strong>SparseGPT</strong> só ajusta quem está à direita (<code>w₃</code>) e congela <code>w₁</code>.
+        Nosso <strong>Masked PCG</strong> libera os dois juntos e chega no mínimo exato da elipse em 28 segundos (vencendo SparseGPT em <strong>292/292 chunks</strong>).
+      </p>
+
+      <div class="lab">
+        <div class="lab-header">
+          <div class="lab-title">Laboratório 06A · SparseGPT (unidirecional) vs. Nosso Masked PCG (bidirecional)</div>
+          <div class="lab-hint">Compare os dois passos no subespaço ativo (w₂ = 0)</div>
+        </div>
+        <div class="btn-row">
+          <button class="btn active" data-sp="0">Wanda (sem ajuste)</button>
+          <button class="btn" data-sp="1">SparseGPT (congela w₁)</button>
+          <button class="btn" data-sp="2">Ours Masked PCG (mínimo exato)</button>
+        </div>
+        <canvas id="canvas-sparse" width="760" height="260"></canvas>
+        <div class="step-explain" id="sp-explain"></div>
+      </div>
+
+      <p>
+        <strong>Veredito honesto em Esparsidade:</strong> quando implementamos o <strong>ALPS oficial (NeurIPS'24)</strong> fielmente (300 iterações de ADMM), o ALPS venceu tanto em <code>2:4</code> (<code>13.85</code> vs. <code>14.08</code>) quanto em <code>70%</code> (<code>19.55</code> vs. <code>20.23</code>), porque o ADMM move a máscara inteira globalmente de uma vez. Nosso <code>SchurSwap+PCG</code> fecha 68% do gap até o ALPS rodando mais rápido (<code>150s</code> vs. <code>184s</code>).
+      </p>
+
+      <h3>2. Poda de Camadas (7 de 36 camadas da Qwen2.5-3B)</h3>
+      <p>
+        O <strong>ShortGPT (ACL'25)</strong> mede cada camada isoladamente e decide cortar a <strong>Camada 2</strong> (cedo demais na rede!).
+        Nosso <strong>Layer-MIQP</strong> monta a matriz de correlação <code>36 × 36</code> entre as camadas, resolve até <strong>0.0000% de gap em &lt;0.1s</strong> e descobre que cortar o bloco contíguo <strong>[17–23]</strong> preserva muito mais o modelo — além de acelerar prefill em <strong>+20.6%</strong> e decode em <strong>+17.5%</strong> na RTX 5090.
+      </p>
+
+      <div class="lab">
+        <div class="lab-header">
+          <div class="lab-title">Laboratório 06B · As 36 Camadas da Qwen2.5-3B (Remover 7 camadas)</div>
+          <div class="lab-hint">Preto riscado = camada removida fisicamente da GPU</div>
+        </div>
+        <div class="btn-row">
+          <button class="btn active" id="lyr-sg">ShortGPT (ACL'25): remove [2, 19–24]</button>
+          <button class="btn" id="lyr-ours">Ours Layer-MIQP (Gap 0.00%): remove [17–23]</button>
+        </div>
+        <div class="layer-strip" id="layer-strip"></div>
+        <div class="metrics-strip">
+          <div class="metric">
+            <span class="metric-label">WikiText-2 PPL (292 chunks) ↓</span>
+            <span class="metric-val" id="lyr-wt2">13.39</span>
+            <span class="metric-sub">Dense = 9.01</span>
+          </div>
+          <div class="metric">
+            <span class="metric-label">C4 PPL (128 chunks) ↓</span>
+            <span class="metric-val" id="lyr-c4">19.78</span>
+            <span class="metric-sub">Dense = 13.72</span>
+          </div>
+          <div class="metric">
+            <span class="metric-label">Latência RTX 5090 (isolada)</span>
+            <span class="metric-val">23.15 ms</span>
+            <span class="metric-sub">Prefill +20.6% · Decode +17.5%</span>
+          </div>
+        </div>
+      </div>
+
+      <h3>3. Painel Final Auditado — Quantização Ultra-Low-Bit (3 Modelos, WT2, C4 e Zero-Shot)</h3>
+      <p>
+        Alterne entre os 4 cenários abaixo para consultar os números exatos auditados (linhas cinzas são <strong>Ours</strong>):
+      </p>
+
+      <div class="lab">
+        <div class="btn-row" id="res-tabs">
+          <button class="btn active" data-tab="q3_32">Qwen2.5-3B (g=32)</button>
+          <button class="btn" data-tab="q3_128">Qwen2.5-3B (g=128 · Zero-Shot)</button>
+          <button class="btn" data-tab="l3_128">Llama-3.2-3B (g=128 · Zero-Shot)</button>
+          <button class="btn" data-tab="q7_128">Qwen2.5-7B (g=128 · Zero-Shot)</button>
+        </div>
+        <div id="res-table-wrap"></div>
+        <div class="step-explain" id="res-note"></div>
+      </div>
+    </section>
+
+    <footer>
+      <span>ann-ip · Guia Visual Interativo (100% offline, sem dependências externas)</span>
+      <span>Todos os números auditados diretamente dos JSONs em <code>llm_mip/</code> e <code>cpp_version/</code></span>
+    </footer>
+  </main>
+
+  <script>
+    // =========================================================================
+    // READING PROGRESS BAR + ACTIVE NAV
+    // =========================================================================
+    window.addEventListener("scroll", () => {
+      const h = document.documentElement;
+      const pct = (h.scrollTop / Math.max(1, h.scrollHeight - h.clientHeight)) * 100;
+      document.getElementById("progress-bar").style.width = pct + "%";
+    });
+
+    // =========================================================================
+    // LAB 1: McCORMICK SLACK EXPLORER
+    // =========================================================================
+    (function initLab1() {
+      const canvas = document.getElementById("canvas-mccormick");
+      const ctx = canvas.getContext("2d");
+      const mSlider = document.getElementById("mc-m");
+      const dSlider = document.getElementById("mc-d");
+      const freezeBtn = document.getElementById("mc-freeze-btn");
+      let frozen = false;
+
+      freezeBtn.addEventListener("click", () => {
+        frozen = !frozen;
+        freezeBtn.classList.toggle("active", frozen);
+        freezeBtn.textContent = frozen
+          ? "h CONGELADO (BCD ativo — clique para soltar)"
+          : "Congelar h (Decomposição BCD)";
+        draw();
+      });
+      mSlider.addEventListener("input", draw);
+      dSlider.addEventListener("input", draw);
+
+      function draw() {
+        const M = parseFloat(mSlider.value);
+        const D = parseInt(dSlider.value, 10);
+        document.getElementById("mc-m-val").textContent = `M = ${M.toFixed(1)}`;
+        document.getElementById("mc-d-val").textContent = `${D} camada${D > 1 ? "s" : ""}`;
+
+        const W = canvas.width, H = canvas.height;
+        ctx.clearRect(0, 0, W, H);
+        ctx.fillStyle = "#f7f7f7";
+        ctx.fillRect(0, 0, W, H);
+
+        // Effective activation width grows exponentially across coupled layers
+        const hL = 0.0;
+        const hU = frozen ? 1.0 : Math.min(16.0, Math.pow(1.65 * M, D - 1) * 1.4);
+        const hFixed = 0.5 * (hL + hU); // fixed slice h = h_mid
+        const dw = 2 * M;
+        const dh = frozen ? 0.0 : (hU - hL);
+        const midSlack = 0.25 * dw * dh;
+
+        // Coordinate mapping: x in [-M, M], y in [-yMax, yMax]
+        const padL = 62, padR = 30, padT = 26, padB = 42;
+        const pw = W - padL - padR, ph = H - padT - padB;
+        const yMax = Math.max(2.5, M * hU * 1.15);
+        const tx = (w) => padL + ((w + M) / (2 * M)) * pw;
+        const ty = (y) => padT + ((yMax - y) / (2 * yMax)) * ph;
+
+        // Axes
+        ctx.strokeStyle = "#d8d8d8";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(padL, ty(0)); ctx.lineTo(W - padR, ty(0));
+        ctx.moveTo(tx(0), padT); ctx.lineTo(tx(0), H - padB);
+        ctx.stroke();
+
+        // Shade McCormick envelope for slice h = hFixed
+        if (!frozen) {
+          ctx.fillStyle = "rgba(17, 17, 17, 0.11)";
+          ctx.beginPath();
+          const N = 120;
+          for (let i = 0; i <= N; i++) {
+            const w = -M + (2 * M * i) / N;
+            const u1 = M * hFixed + hL * w - M * hL;
+            const u2 = -M * hFixed + hU * w - (-M) * hU;
+            const upper = Math.min(u1, u2);
+            if (i === 0) ctx.moveTo(tx(w), ty(upper));
+            else ctx.lineTo(tx(w), ty(upper));
+          }
+          for (let i = N; i >= 0; i--) {
+            const w = -M + (2 * M * i) / N;
+            const l1 = -M * hFixed + hL * w - (-M) * hL;
+            const l2 = M * hFixed + hU * w - M * hU;
+            const lower = Math.max(l1, l2);
+            ctx.lineTo(tx(w), ty(lower));
+          }
+          ctx.closePath();
+          ctx.fill();
+
+          // Upper & lower borders
+          ctx.strokeStyle = "#666666";
+          ctx.setLineDash([5, 4]);
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          for (let i = 0; i <= N; i++) {
+            const w = -M + (2 * M * i) / N;
+            const upper = Math.min(M * hFixed + hL * w - M * hL, -M * hFixed + hU * w + M * hU);
+            if (i === 0) ctx.moveTo(tx(w), ty(upper)); else ctx.lineTo(tx(w), ty(upper));
+          }
+          ctx.stroke();
+          ctx.beginPath();
+          for (let i = 0; i <= N; i++) {
+            const w = -M + (2 * M * i) / N;
+            const lower = Math.max(-M * hFixed + hL * w + M * hL, M * hFixed + hU * w - M * hU);
+            if (i === 0) ctx.moveTo(tx(w), ty(lower)); else ctx.lineTo(tx(w), ty(lower));
+          }
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        // True line θ = w * hFixed
+        ctx.strokeStyle = "#111111";
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(tx(-M), ty(-M * hFixed));
+        ctx.lineTo(tx(M), ty(M * hFixed));
+        ctx.stroke();
+
+        // Midpoint vertical slack arrow
+        if (!frozen && midSlack > 0.01) {
+          const x0 = tx(0);
+          ctx.strokeStyle = "#111111";
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.moveTo(x0, ty(midSlack));
+          ctx.lineTo(x0, ty(-midSlack));
+          ctx.stroke();
+          ctx.fillStyle = "#111111";
+          ctx.font = "600 12px ui-monospace, monospace";
+          ctx.fillText(`folga ±${midSlack.toFixed(2)}`, x0 + 10, ty(midSlack * 0.45));
+        } else {
+          ctx.fillStyle = "#111111";
+          ctx.font = "600 13px -apple-system, sans-serif";
+          ctx.fillText("h congelado → θ = w·h é uma reta exata (ZERO folga de McCormick!)", padL + 16, padT + 26);
+        }
+
+        // Labels
+        ctx.fillStyle = "#555555";
+        ctx.font = "12px ui-monospace, monospace";
+        ctx.fillText(`w ∈ [-${M.toFixed(1)}, +${M.toFixed(1)}]`, W / 2 - 48, H - 12);
+        ctx.fillText("θ = w·h", 10, padT + 12);
+        ctx.fillText(`+${yMax.toFixed(1)}`, 10, padT + 28);
+        ctx.fillText(`-${yMax.toFixed(1)}`, 10, H - padB);
+
+        // Metrics readout
+        document.getElementById("mc-slack").textContent = frozen ? "±0.000" : `±${midSlack.toFixed(2)}`;
+        const cheats = !frozen && midSlack >= 0.8;
+        document.getElementById("mc-lp").textContent = frozen ? "Exato" : (cheats ? "0.000" : "Fraco");
+        document.getElementById("mc-gap").textContent = frozen ? "0.006%" : (cheats ? "100.0%" : "~68%");
+        document.getElementById("mc-gap-sub").textContent = frozen
+          ? "Bilinearidades eliminadas (BCD)"
+          : (cheats ? "Relaxação LP zera o erro (BestBd = 0)" : "Folga ainda aperta pouco o dual");
+      }
+      draw();
+    })();
+
+    // =========================================================================
+    // LAB 2: 35-KNOT CONVEX BCE APPROXIMATION
+    // =========================================================================
+    (function initLab2() {
+      const canvas = document.getElementById("canvas-bce");
+      const ctx = canvas.getContext("2d");
+      const btns = document.querySelectorAll("[data-knots]");
+
+      const KNOTS = {
+        5: [-6.0, -2.5, 0.0, 2.5, 6.0],
+        11: [-5.0, -3.5, -2.2, -1.3, -0.6, 0.0, 0.6, 1.3, 2.2, 3.5, 5.0],
+        35: [-8.0,-7.2,-6.4,-5.6,-4.9,-4.3,-3.7,-3.2,-2.7,-2.3,-1.95,-1.6,-1.3,-1.0,-0.75,-0.5,-0.25,0.0,0.25,0.5,0.75,1.0,1.3,1.6,1.95,2.3,2.7,3.2,3.7,4.3,4.9,5.6,6.4,7.2,8.0]
+      };
+      let curK = 35;
+
+      btns.forEach(b => b.addEventListener("click", () => {
+        btns.forEach(x => x.classList.remove("active"));
+        b.classList.add("active");
+        curK = parseInt(b.dataset.knots, 10);
+        draw();
+      }));
+
+      const ell = (m) => Math.log1p(Math.exp(-m));
+      const dell = (m) => -1.0 / (1.0 + Math.exp(m));
+
+      function draw() {
+        const knots = KNOTS[curK];
+        const W = canvas.width, H = canvas.height;
+        ctx.clearRect(0, 0, W, H);
+        ctx.fillStyle = "#f7f7f7";
+        ctx.fillRect(0, 0, W, H);
+
+        const padL = 54, padR = 24, padT = 20, padB = 38;
+        const pw = W - padL - padR, ph = H - padT - padB;
+        const tx = (m) => padL + ((m + 8) / 16) * pw;
+        const ty = (y) => padT + ((8.3 - y) / 8.7) * ph;
+
+        // Grid
+        ctx.strokeStyle = "#e0e0e0";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(padL, ty(0)); ctx.lineTo(W - padR, ty(0));
+        ctx.moveTo(tx(0), padT); ctx.lineTo(tx(0), H - padB);
+        ctx.stroke();
+
+        // Tangent lines
+        ctx.strokeStyle = "rgba(17,17,17,0.14)";
+        ctx.lineWidth = 1;
+        const stride = curK === 35 ? 2 : 1;
+        for (let r = 0; r < knots.length; r += stride) {
+          const t = knots[r], e0 = ell(t), d0 = dell(t);
+          ctx.beginPath();
+          let started = false;
+          for (let m = -8; m <= 8; m += 0.2) {
+            const y = e0 + d0 * (m - t);
+            if (y >= -0.3 && y <= 8.3) {
+              if (!started) { ctx.moveTo(tx(m), ty(y)); started = true; }
+              else ctx.lineTo(tx(m), ty(y));
+            }
+          }
+          ctx.stroke();
+        }
+
+        // Compute max error across 1601 points in [-8, 8]
+        let maxErr = 0, maxM = 0;
+        const ptsTrue = [], ptsPwl = [];
+        for (let i = 0; i <= 800; i++) {
+          const m = -8 + (16 * i) / 800;
+          const yt = ell(m);
+          let yp = -1e9;
+          for (let r = 0; r < knots.length; r++) {
+            const t = knots[r];
+            const cand = ell(t) + dell(t) * (m - t);
+            if (cand > yp) yp = cand;
+          }
+          const err = Math.abs(yt - yp);
+          if (err > maxErr) { maxErr = err; maxM = m; }
+          ptsTrue.push([m, yt]);
+          ptsPwl.push([m, yp]);
+        }
+
+        // Draw true curve
+        ctx.strokeStyle = "#111111";
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ptsTrue.forEach(([m, y], i) => i === 0 ? ctx.moveTo(tx(m), ty(y)) : ctx.lineTo(tx(m), ty(y)));
+        ctx.stroke();
+
+        // Draw PWL envelope
+        ctx.strokeStyle = "#666666";
+        ctx.setLineDash([4, 3]);
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ptsPwl.forEach(([m, y], i) => i === 0 ? ctx.moveTo(tx(m), ty(y)) : ctx.lineTo(tx(m), ty(y)));
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Draw knot dots
+        ctx.fillStyle = "#111111";
+        knots.forEach(t => {
+          ctx.beginPath();
+          ctx.arc(tx(t), ty(ell(t)), curK === 35 ? 2.4 : 3.5, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // Mark max error point
+        ctx.strokeStyle = "#111111";
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.arc(tx(maxM), ty(ell(maxM)), 7, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = "#111111";
+        ctx.font = "600 12px ui-monospace, monospace";
+        const lblX = Math.min(W - 190, Math.max(padL + 10, tx(maxM) + 12));
+        ctx.fillText(`pior erro = ${maxErr.toFixed(5)} (m=${maxM.toFixed(1)})`, lblX, Math.max(padT + 18, ty(ell(maxM)) - 10));
+
+        ctx.fillStyle = "#555555";
+        ctx.font = "12px ui-monospace, monospace";
+        ctx.fillText("margem m = ỹ(wᵀh + b) ∈ [-8, +8]", W / 2 - 110, H - 10);
+        ctx.fillText("ℓ(m)", 12, padT + 12);
+
+        document.getElementById("bce-k").textContent = String(curK);
+        document.getElementById("bce-err").textContent = maxErr.toFixed(5);
+        document.getElementById("bce-status").textContent =
+          curK === 35 ? "Abaixo de 0.0025 (auditado v2)" :
+          curK === 11 ? "3.4× pior que o anunciado na v1!" : "Grosseiro demais para classificação";
+      }
+      draw();
+    })();
+
+    // =========================================================================
+    // LAB 3: HESSIAN ELLIPSE FROM CORRELATED TOKENS
+    // =========================================================================
+    (function initLab3() {
+      const cTok = document.getElementById("canvas-tokens");
+      const cEll = document.getElementById("canvas-ellipse");
+      const gTok = cTok.getContext("2d");
+      const gEll = cEll.getContext("2d");
+      const rhoSlider = document.getElementById("hes-rho");
+
+      // Deterministic standard normals (Box-Muller)
+      const z1 = [], z2 = [];
+      let seed = 42;
+      const rand = () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
+      for (let i = 0; i < 160; i++) {
+        const u1 = Math.max(1e-6, rand()), u2 = rand();
+        z1.push(Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2));
+        z2.push(Math.sqrt(-2 * Math.log(u1)) * Math.sin(2 * Math.PI * u2));
+      }
+
+      let testW = [0.45, -0.45]; // relative to w0 = (0, 0)
+
+      document.getElementById("hes-zero").addEventListener("click", () => { rhoSlider.value = "0.0"; draw(); });
+      document.getElementById("hes-high").addEventListener("click", () => { rhoSlider.value = "0.85"; draw(); });
+      rhoSlider.addEventListener("input", draw);
+
+      cEll.addEventListener("click", (ev) => {
+        const rect = cEll.getBoundingClientRect();
+        const px = ((ev.clientX - rect.left) / rect.width) * cEll.width;
+        const py = ((ev.clientY - rect.top) / rect.height) * cEll.height;
+        const w1 = ((px - cEll.width / 2) / (cEll.width * 0.38));
+        const w2 = -((py - cEll.height / 2) / (cEll.height * 0.38));
+        testW = [Math.max(-1.1, Math.min(1.1, w1)), Math.max(-1.1, Math.min(1.1, w2))];
+        draw();
+      });
+
+      function draw() {
+        const rho = parseFloat(rhoSlider.value);
+        document.getElementById("hes-rho-val").textContent = `ρ = ${rho >= 0 ? "+" : ""}${rho.toFixed(2)}`;
+
+        // Left: tokens (x1, x2)
+        const W = cTok.width, H = cTok.height;
+        gTok.clearRect(0, 0, W, H);
+        gTok.fillStyle = "#f7f7f7"; gTok.fillRect(0, 0, W, H);
+        gTok.strokeStyle = "#dcdcdc";
+        gTok.beginPath(); gTok.moveTo(0, H/2); gTok.lineTo(W, H/2); gTok.moveTo(W/2, 0); gTok.lineTo(W/2, H); gTok.stroke();
+
+        const s = Math.sqrt(Math.max(0.001, 1 - rho * rho));
+        gTok.fillStyle = "rgba(17,17,17,0.55)";
+        for (let i = 0; i < z1.length; i++) {
+          const x1 = z1[i];
+          const x2 = rho * z1[i] + s * z2[i];
+          const px = W/2 + x1 * 48;
+          const py = H/2 - x2 * 38;
+          gTok.beginPath(); gTok.arc(px, py, 2.3, 0, Math.PI * 2); gTok.fill();
+        }
+        gTok.fillStyle = "#111111"; gTok.font = "600 12px ui-monospace, monospace";
+        gTok.fillText("Tokens de calibração (x₁, x₂)", 12, 20);
+
+        // Right: Hessian contours H = [[1, rho], [rho, 1]]
+        gEll.clearRect(0, 0, W, H);
+        gEll.fillStyle = "#f7f7f7"; gEll.fillRect(0, 0, W, H);
+        gEll.strokeStyle = "#dcdcdc";
+        gEll.beginPath(); gEll.moveTo(0, H/2); gEll.lineTo(W, H/2); gEll.moveTo(W/2, 0); gEll.lineTo(W/2, H); gEll.stroke();
+
+        const scX = W * 0.38, scY = H * 0.38;
+        const toPx = (u) => W/2 + u * scX;
+        const toPy = (v) => H/2 - v * scY;
+
+        // Draw contours of u^2 + 2*rho*u*v + v^2 = level
+        // Eigenvectors of [[1, rho], [rho, 1]] are (1,1)/sqrt(2) (eig 1+rho) and (1,-1)/sqrt(2) (eig 1-rho)
+        const levels = [0.08, 0.25, 0.55, 1.0];
+        levels.forEach((lv, idx) => {
+          const a = Math.sqrt(lv / Math.max(0.04, 1 + rho));
+          const b = Math.sqrt(lv / Math.max(0.04, 1 - rho));
+          gEll.strokeStyle = idx === 0 ? "#111111" : "#888888";
+          gEll.lineWidth = idx === 0 ? 1.8 : 1.0;
+          gEll.beginPath();
+          for (let t = 0; t <= 120; t++) {
+            const ang = (t / 120) * Math.PI * 2;
+            const c = a * Math.cos(ang), d = b * Math.sin(ang);
+            const u = (c + d) / Math.SQRT2;
+            const v = (c - d) / Math.SQRT2;
+            if (t === 0) gEll.moveTo(toPx(u), toPy(v)); else gEll.lineTo(toPx(u), toPy(v));
+          }
+          gEll.stroke();
+        });
+
+        // Draw center w0
+        gEll.strokeStyle = "#111111"; gEll.lineWidth = 2;
+        gEll.beginPath();
+        gEll.moveTo(W/2 - 5, H/2 - 5); gEll.lineTo(W/2 + 5, H/2 + 5);
+        gEll.moveTo(W/2 + 5, H/2 - 5); gEll.lineTo(W/2 - 5, H/2 + 5);
+        gEll.stroke();
+
+        // Draw user's clicked point testW
+        const [dw1, dw2] = testW;
+        const errEuclid = dw1*dw1 + dw2*dw2;
+        const errReal = dw1*dw1 + 2*rho*dw1*dw2 + dw2*dw2;
+        gEll.strokeStyle = "#111111"; gEll.setLineDash([3,3]); gEll.lineWidth = 1.2;
+        gEll.beginPath(); gEll.moveTo(W/2, H/2); gEll.lineTo(toPx(dw1), toPy(dw2)); gEll.stroke();
+        gEll.setLineDash([]);
+        gEll.fillStyle = "#111111";
+        gEll.beginPath(); gEll.arc(toPx(dw1), toPy(dw2), 5.5, 0, Math.PI * 2); gEll.fill();
+
+        gEll.font = "600 12px ui-monospace, monospace";
+        gEll.fillText("Elipses de erro H (clique aqui)", 12, 20);
+        gEll.fillText("w", toPx(dw1) + 9, toPy(dw2) + 4);
+
+        document.getElementById("hes-euclid").textContent = errEuclid.toFixed(3);
+        document.getElementById("hes-real").textContent = errReal.toFixed(3);
+        document.getElementById("hes-dir").textContent =
+          Math.abs(rho) < 0.15 ? "Qualquer (círculo)" : (rho > 0 ? "Diagonal ↘ (sinais opostos)" : "Diagonal ↗ (mesmo sinal)");
+      }
+      draw();
+    })();
+
+    // =========================================================================
+    // LAB 4: PTQ BATTLE ON THE SAME ELLIPSE (GPTQ vs GlobalScaleQP vs JARQ vs Joint-MIQP)
+    // =========================================================================
+    (function initLab4() {
+      const canvas = document.getElementById("canvas-ptq");
+      const ctx = canvas.getContext("2d");
+      const btns = document.querySelectorAll("[data-ptq]");
+      const expEl = document.getElementById("ptq-explain");
+
+      const grid = [-1, 0, 1];
+      const M = { H11: 1.20, H12: -1.04, H22: 1.18, w0: [0.34, -0.40], a0: 0.56 };
+      const L = (w) => {
+        const d1 = w[0] - M.w0[0], d2 = w[1] - M.w0[1];
+        return M.H11*d1*d1 + 2*M.H12*d1*d2 + M.H22*d2*d2;
+      };
+      const bestA = (q) => {
+        const num = q[0]*(M.H11*M.w0[0] + M.H12*M.w0[1]) + q[1]*(M.H12*M.w0[0] + M.H22*M.w0[1]);
+        const den = M.H11*q[0]*q[0] + 2*M.H12*q[0]*q[1] + M.H22*q[1]*q[1];
+        return den > 1e-9 ? Math.max(0.08, num / den) : M.a0;
+      };
+
+      // Exact GPTQ on M:
+      const q1g = grid.reduce((best, q) => Math.abs(q*M.a0 - M.w0[0]) < Math.abs(best*M.a0 - M.w0[0]) ? q : best, 0);
+      const w2c = M.w0[1] - (M.H12 / M.H22) * (q1g*M.a0 - M.w0[0]);
+      const q2g = grid.reduce((best, q) => Math.abs(q*M.a0 - w2c) < Math.abs(best*M.a0 - w2c) ? q : best, 0);
+      const qG = [q1g, q2g];
+      const wG = [qG[0]*M.a0, qG[1]*M.a0];
+      const eG = L(wG);
+
+      // Exact GlobalScaleQP on qG:
+      const aS = bestA(qG);
+      const wS = [qG[0]*aS, qG[1]*aS];
+      const eS = L(wS);
+
+      // Exact JARQ 1-opt (alternating 1-coord flips at fixed scale + rescale until 1-opt fixed point):
+      let qJ = [...qG], aJ = aS, wJ = [...wS], eJ = eS;
+      for (let rd = 0; rd < 4; rd++) {
+        let improved = false;
+        for (const q1 of grid) {
+          if (q1 === qJ[0]) continue;
+          const cand = [q1*aJ, qJ[1]*aJ];
+          if (L(cand) < eJ - 1e-9) { qJ = [q1, qJ[1]]; wJ = cand; eJ = L(cand); improved = true; }
+        }
+        for (const q2 of grid) {
+          if (q2 === qJ[1]) continue;
+          const cand = [qJ[0]*aJ, q2*aJ];
+          if (L(cand) < eJ - 1e-9) { qJ = [qJ[0], q2]; wJ = cand; eJ = L(cand); improved = true; }
+        }
+        aJ = bestA(qJ); wJ = [qJ[0]*aJ, qJ[1]*aJ]; eJ = L(wJ);
+        if (!improved) break;
+      }
+
+      // Exact Joint-MIQP global optimum over ALL (q1, q2, alpha) jointly!
+      let qM = [...qJ], aM = aJ, wM = [...wJ], eM = eJ;
+      for (const q1 of grid) {
+        for (const q2 of grid) {
+          if (q1 === 0 && q2 === 0) {
+            if (L([0,0]) < eM) { qM = [0,0]; aM = M.a0; wM = [0,0]; eM = L([0,0]); }
+            continue;
+          }
+          const a = bestA([q1, q2]);
+          const w = [q1*a, q2*a];
+          if (L(w) < eM - 1e-9) { qM = [q1, q2]; aM = a; wM = w; eM = L(w); }
+        }
+      }
+
+      document.getElementById("ptq-e-gptq").textContent = eG.toFixed(4);
+      document.getElementById("ptq-e-gsc").textContent = eS.toFixed(4);
+      document.getElementById("ptq-e-jarq").textContent = eJ.toFixed(4);
+      document.getElementById("ptq-e-miqp").textContent = eM.toFixed(4);
+
+      const EXPLAINS = [
+        `<strong>Passo 0 (Alvo FP16):</strong> O peso original é <code>w⁰ = (${M.w0[0]}, ${M.w0[1]})</code> (cruz preta). As elipses mostram regiões de mesmo erro na saída da LLM. Os 9 pontinhos cinzas são a grade ternária inicial <code>α₀ = ${M.a0}</code>.`,
+        `<strong>Passo 1 (GPTQ / Babai):</strong> Primeiro arredonda só <code>w₁ = ${M.w0[0]}</code> para o ponto mais perto <code>q₁ = ${qG[0]}</code> (<code>${(qG[0]*M.a0).toFixed(2)}</code>). Depois tenta compensar <code>w₂</code> e cai em <code>q = (${qG[0]}, ${qG[1]})</code> — erro <strong>${eG.toFixed(4)}</strong>.`,
+        `<strong>Passo 2 (Ours GlobalScaleQP):</strong> Mantém o código <code>q = (${qG[0]}, ${qG[1]})</code> e estica a escala exatamente para <code>α* = ${aS.toFixed(3)}</code> ao longo do raio. Sem mexer em nenhum código discreto, o erro cai para <strong>${eS.toFixed(4)}</strong>!`,
+        `<strong>Passo 3 (JARQ-CD — 1-opt):</strong> Com <code>α = ${aJ.toFixed(3)}</code> congelado, o JARQ testa trocar apenas 1 coordenada por vez (os 4 vizinhos marcados com <code>×</code>). <strong>Todos os 4 vizinhos 1-opt pioram o erro</strong> (ficam numa elipse maior) → o 1-opt trava em <strong>${eJ.toFixed(4)}</strong>!`,
+        `<strong>Passo 4 (Ours Joint-MIQP):</strong> O Gurobi otimiza <code>(q₁, q₂)</code> e a escala <code>α</code> <strong>ao mesmo tempo</strong>! Ele salta direto para <code>q* = (${qM[0]}, ${qM[1]})</code> com <code>α* = ${aM.toFixed(3)}</code> — um salto simultâneo de código + escala que o 1-opt nunca enxerga, derrubando o erro para <strong>${eM.toFixed(4)}</strong>!`
+      ];
+
+      let step = 0;
+      btns.forEach(b => b.addEventListener("click", () => {
+        btns.forEach(x => x.classList.remove("active"));
+        b.classList.add("active");
+        step = parseInt(b.dataset.ptq, 10);
+        draw();
+      }));
+
+      function drawContour(level, stroke, dash, lw) {
+        // Eigen-decomposition of 2x2 symmetric [[H11, H12], [H12, H22]]
+        const tr = M.H11 + M.H22;
+        const det = M.H11*M.H22 - M.H12*M.H12;
+        const disc = Math.sqrt(Math.max(0, tr*tr/4 - det));
+        const lam1 = tr/2 + disc, lam2 = tr/2 - disc;
+        const ang0 = 0.5 * Math.atan2(2*M.H12, M.H11 - M.H22);
+        const ca = Math.cos(ang0), sa = Math.sin(ang0);
+        const rx = Math.sqrt(Math.max(1e-6, level / lam1));
+        const ry = Math.sqrt(Math.max(1e-6, level / lam2));
+
+        ctx.strokeStyle = stroke;
+        ctx.setLineDash(dash);
+        ctx.lineWidth = lw;
+        ctx.beginPath();
+        for (let i = 0; i <= 140; i++) {
+          const t = (i / 140) * Math.PI * 2;
+          const lx = rx * Math.cos(t), ly = ry * Math.sin(t);
+          const u = M.w0[0] + ca * lx - sa * ly;
+          const v = M.w0[1] + sa * lx + ca * ly;
+          const px = tx(u), py = ty(v);
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      const W = canvas.width, H = canvas.height;
+      const xMin = -0.95, xMax = 1.05, yMin = -0.95, yMax = 0.80;
+      const pad = 42;
+      const tx = (x) => pad + ((x - xMin) / (xMax - xMin)) * (W - 2*pad);
+      const ty = (y) => pad + ((yMax - y) / (yMax - yMin)) * (H - 2*pad);
+
+      function draw() {
+        ctx.clearRect(0, 0, W, H);
+        ctx.fillStyle = "#f7f7f7"; ctx.fillRect(0, 0, W, H);
+
+        // Axes
+        ctx.strokeStyle = "#dedede"; ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(pad, ty(0)); ctx.lineTo(W - pad, ty(0));
+        ctx.moveTo(tx(0), pad); ctx.lineTo(tx(0), H - pad);
+        ctx.stroke();
+
+        // Contours
+        drawContour(eG, "#999999", [4, 4], 1.1);
+        drawContour(eS, "#666666", [2, 3], 1.2);
+        if (step >= 4) drawContour(eM, "#111111", [], 2.0);
+        else drawContour(eM, "#cccccc", [2, 4], 0.9);
+
+        // Initial grid points (at alpha0 or aJ in step 3)
+        const showA = step === 3 ? aJ : (step === 2 ? aS : M.a0);
+        ctx.fillStyle = "#b8b8b8";
+        for (const q1 of grid) for (const q2 of grid) {
+          ctx.beginPath();
+          ctx.arc(tx(q1*showA), ty(q2*showA), 3.6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Target w0 (black X)
+        ctx.strokeStyle = "#111111"; ctx.lineWidth = 2.4;
+        const x0 = tx(M.w0[0]), y0 = ty(M.w0[1]);
+        ctx.beginPath();
+        ctx.moveTo(x0 - 6, y0 - 6); ctx.lineTo(x0 + 6, y0 + 6);
+        ctx.moveTo(x0 + 6, y0 - 6); ctx.lineTo(x0 - 6, y0 + 6);
+        ctx.stroke();
+        ctx.fillStyle = "#111111"; ctx.font = "700 13px ui-monospace, monospace";
+        ctx.fillText("w⁰ (alvo)", x0 - 74, y0 + 22);
+
+        // Step 1: GPTQ path
+        if (step >= 1) {
+          ctx.strokeStyle = "#777777"; ctx.setLineDash([4,3]); ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(x0, y0);
+          ctx.lineTo(tx(wG[0]), y0);
+          ctx.lineTo(tx(wG[0]), ty(wG[1]));
+          ctx.stroke(); ctx.setLineDash([]);
+          ctx.fillStyle = "#666666";
+          ctx.fillRect(tx(wG[0]) - 5, ty(wG[1]) - 5, 10, 10);
+          ctx.font = "600 12px -apple-system, sans-serif";
+          ctx.fillText("1. GPTQ", tx(wG[0]) - 24, ty(wG[1]) - 13);
+        }
+
+        // Step 2: GlobalScaleQP ray
+        if (step >= 2) {
+          ctx.strokeStyle = "#444444"; ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.moveTo(tx(wG[0]), ty(wG[1]));
+          ctx.lineTo(tx(wS[0]), ty(wS[1]));
+          ctx.stroke();
+          ctx.fillStyle = "#444444";
+          ctx.beginPath(); ctx.arc(tx(wS[0]), ty(wS[1]), 5.5, 0, Math.PI * 2); ctx.fill();
+          ctx.font = "600 12px -apple-system, sans-serif";
+          ctx.fillText("2. GlobalScaleQP", tx(wS[0]) + 10, ty(wS[1]) + 20);
+        }
+
+        // Step 3: JARQ 1-opt rejected neighbors
+        if (step === 3) {
+          const nbs = [];
+          for (const q1 of grid) if (q1 !== qJ[0]) nbs.push([q1, qJ[1]]);
+          for (const q2 of grid) if (q2 !== qJ[1]) nbs.push([qJ[0], q2]);
+          ctx.strokeStyle = "#888888"; ctx.lineWidth = 1.6;
+          nbs.forEach(([a, b]) => {
+            const nx = tx(a*aJ), ny = ty(b*aJ);
+            ctx.beginPath();
+            ctx.moveTo(tx(wJ[0]), ty(wJ[1])); ctx.lineTo(nx, ny);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(nx - 5, ny - 5); ctx.lineTo(nx + 5, ny + 5);
+            ctx.moveTo(nx + 5, ny - 5); ctx.lineTo(nx - 5, ny + 5);
+            ctx.stroke();
+          });
+          ctx.fillStyle = "#111111"; ctx.font = "600 12px -apple-system, sans-serif";
+          ctx.fillText("3. JARQ-CD (1-opt travado!)", tx(wJ[0]) + 10, ty(wJ[1]) - 12);
+        }
+
+        // Step 4: Joint-MIQP simultaneous jump
+        if (step >= 4) {
+          // Ray for optimal code qM
+          ctx.strokeStyle = "#bbbbbb"; ctx.setLineDash([2,3]); ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(tx(0), ty(0));
+          ctx.lineTo(tx(qM[0] * 1.15), ty(qM[1] * 1.15));
+          ctx.stroke(); ctx.setLineDash([]);
+
+          // Bold jump arrow
+          ctx.strokeStyle = "#111111"; ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.moveTo(tx(wS[0]), ty(wS[1]));
+          ctx.lineTo(tx(wM[0]), ty(wM[1]));
+          ctx.stroke();
+
+          // Black circle + ring for Joint-MIQP optimum
+          ctx.fillStyle = "#111111";
+          ctx.beginPath(); ctx.arc(tx(wM[0]), ty(wM[1]), 7, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(tx(wM[0]), ty(wM[1]), 3, 0, Math.PI * 2); ctx.stroke();
+
+          ctx.fillStyle = "#111111"; ctx.font = "700 13px -apple-system, sans-serif";
+          ctx.fillText(`4. Ours Joint-MIQP (q=(${qM[0]},${qM[1]}), α*=${aM.toFixed(2)})`, tx(wM[0]) + 14, ty(wM[1]) + 5);
+        }
+
+        ctx.fillStyle = "#666666"; ctx.font = "12px ui-monospace, monospace";
+        ctx.fillText("peso w₁", W - 78, ty(0) - 8);
+        ctx.fillText("peso w₂", tx(0) + 8, pad + 10);
+        expEl.innerHTML = EXPLAINS[step];
+      }
+      draw();
+    })();
+
+    // =========================================================================
+    // LAB 5: EXACT BINARY x CONTINUOUS McCORMICK CALCULATOR
+    // =========================================================================
+    (function initLab5() {
+      const b0Btn = document.getElementById("mc2-b0");
+      const b1Btn = document.getElementById("mc2-b1");
+      const aSlider = document.getElementById("mc2-a");
+      const ineqBox = document.getElementById("mc2-ineqs");
+      const L = 0.30, U = 1.50;
+      let b = 0;
+
+      b0Btn.addEventListener("click", () => { b = 0; b0Btn.classList.add("active"); b1Btn.classList.remove("active"); update(); });
+      b1Btn.addEventListener("click", () => { b = 1; b1Btn.classList.add("active"); b0Btn.classList.remove("active"); update(); });
+      aSlider.addEventListener("input", update);
+
+      function update() {
+        const a = parseFloat(aSlider.value);
+        document.getElementById("mc2-a-val").textContent = `α = ${a.toFixed(2)}`;
+
+        const c1 = L * b;
+        const c2 = U * b;
+        const c3 = a - U * (1 - b);
+        const c4 = a - L * (1 - b);
+        const lo = Math.max(c1, c3);
+        const hi = Math.min(c2, c4);
+        const exact = a * b;
+
+        const rows = [
+          { txt: `1) u ≥ L·b = ${c1.toFixed(2)}`, tight: b === 0 },
+          { txt: `2) u ≤ U·b = ${c2.toFixed(2)}`, tight: b === 0 },
+          { txt: `3) u ≥ α − U(1−b) = ${c3.toFixed(2)}`, tight: b === 1 },
+          { txt: `4) u ≤ α − L(1−b) = ${c4.toFixed(2)}`, tight: b === 1 }
+        ];
+        ineqBox.innerHTML = rows.map(r =>
+          `<div class="ineq-row ${r.tight ? "tight" : "loose"}"><span>${r.txt}</span><span>${r.tight ? "ATIVA" : "folgada"}</span></div>`
+        ).join("");
+
+        document.getElementById("mc2-range").textContent = `[${lo.toFixed(2)}, ${hi.toFixed(2)}]`;
+        document.getElementById("mc2-exact").textContent = exact.toFixed(2);
+        document.getElementById("mc2-err").textContent = (hi - lo).toFixed(4);
+      }
+      update();
+    })();
+
+    // =========================================================================
+    // LAB 6A: SPARSITY — SPARSEGPT vs MASKED PCG
+    // =========================================================================
+    (function initLab6A() {
+      const canvas = document.getElementById("canvas-sparse");
+      const ctx = canvas.getContext("2d");
+      const btns = document.querySelectorAll("[data-sp]");
+      const expEl = document.getElementById("sp-explain");
+
+      // H on 3 weights, w2 pruned to 0 -> active (w1, w3)
+      const H = [[1.0, 0.72, 0.68], [0.72, 1.0, 0.74], [0.68, 0.74, 1.0]];
+      const w0 = [0.20, 0.85, 0.15];
+      // Exact bidirectional min (PCG): solve H_AA (w_A - w0_A) = H_{A,2} * w0_2
+      const det = H[0][0]*H[2][2] - H[0][2]*H[2][0];
+      const rhs1 = H[0][1]*w0[1], rhs3 = H[2][1]*w0[1];
+      const wPCG = [
+        w0[0] + (H[2][2]*rhs1 - H[0][2]*rhs3) / det,
+        w0[2] + (-H[2][0]*rhs1 + H[0][0]*rhs3) / det
+      ];
+      // Unidirectional SparseGPT: w1 frozen at w0[0], only w3 moves
+      const wSGPT = [w0[0], w0[2] + (H[2][1]/H[2][2])*w0[1]];
+      const wWanda = [w0[0], w0[2]];
+
+      const loss3 = (u, v) => {
+        const d1 = u - w0[0], d2 = -w0[1], d3 = v - w0[2];
+        return H[0][0]*d1*d1 + H[1][1]*d2*d2 + H[2][2]*d3*d3 +
+               2*H[0][1]*d1*d2 + 2*H[0][2]*d1*d3 + 2*H[1][2]*d2*d3;
+      };
+      const eW = loss3(...wWanda), eS = loss3(...wSGPT), eP = loss3(...wPCG);
+
+      const EXPS = [
+        `<strong>Wanda (sem refit):</strong> zera <code>w₂</code> e não ajusta nenhum peso restante → erro <strong>${eW.toFixed(3)}</strong>.`,
+        `<strong>SparseGPT (unidirecional):</strong> como <code>w₁</code> já passou (à esquerda), ele fica <strong>congelado na linha vertical</strong>; só <code>w₃</code> sobe para compensar → erro cai para <strong>${eS.toFixed(3)}</strong>.`,
+        `<strong>Ours Masked PCG (bidirecional):</strong> libera <code>w₁</code> e <code>w₃</code> juntos na GPU e converge direto para o centro exato da elipse → erro cai para <strong>${eP.toFixed(3)}</strong> (vence SparseGPT em 292/292 chunks!).`
+      ];
+
+      let st = 0;
+      btns.forEach(b => b.addEventListener("click", () => {
+        btns.forEach(x => x.classList.remove("active"));
+        b.classList.add("active");
+        st = parseInt(b.dataset.sp, 10);
+        draw();
+      }));
+
+      function draw() {
+        const W = canvas.width, HT = canvas.height;
+        ctx.clearRect(0, 0, W, HT);
+        ctx.fillStyle = "#f7f7f7"; ctx.fillRect(0, 0, W, HT);
+        const pad = 42;
+        const tx = (x) => pad + ((x + 0.05) / 1.2) * (W - 2*pad);
+        const ty = (y) => pad + ((1.10 - y) / 1.15) * (HT - 2*pad);
+
+        // Draw contours around wPCG for quadratic (u-u*)^2 + 2*0.68*(u-u*)(v-v*) + (v-v*)^2 = lv - eP
+        [eP + 0.02, eS, eW].forEach((lv, idx) => {
+          const rad = Math.max(0.005, lv - eP);
+          const a = Math.sqrt(rad / (1 + 0.68));
+          const b = Math.sqrt(rad / (1 - 0.68));
+          ctx.strokeStyle = idx === 0 ? "#111111" : "#999999";
+          ctx.setLineDash(idx === 2 ? [4,4] : []);
+          ctx.lineWidth = idx === 0 ? 1.8 : 1.1;
+          ctx.beginPath();
+          for (let i = 0; i <= 120; i++) {
+            const t = (i / 120) * Math.PI * 2;
+            const c = a*Math.cos(t), d = b*Math.sin(t);
+            const u = wPCG[0] + (c + d)/Math.SQRT2;
+            const v = wPCG[1] + (c - d)/Math.SQRT2;
+            if (i === 0) ctx.moveTo(tx(u), ty(v)); else ctx.lineTo(tx(u), ty(v));
+          }
+          ctx.stroke(); ctx.setLineDash([]);
+        });
+
+        // Frozen vertical line w1 = w0[0]
+        ctx.strokeStyle = "#888888"; ctx.setLineDash([3,3]); ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(tx(w0[0]), pad); ctx.lineTo(tx(w0[0]), HT - pad); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = "#666666"; ctx.font = "11.5px ui-monospace, monospace";
+        ctx.fillText("w₁ congelado (SparseGPT)", tx(w0[0]) + 6, pad + 12);
+
+        // Wanda point
+        ctx.fillStyle = "#777777";
+        ctx.beginPath(); ctx.arc(tx(wWanda[0]), ty(wWanda[1]), 5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillText("Wanda", tx(wWanda[0]) + 10, ty(wWanda[1]) + 4);
+
+        // SparseGPT point + arrow
+        if (st >= 1) {
+          ctx.strokeStyle = "#555555"; ctx.lineWidth = 1.8;
+          ctx.beginPath(); ctx.moveTo(tx(wWanda[0]), ty(wWanda[1])); ctx.lineTo(tx(wSGPT[0]), ty(wSGPT[1])); ctx.stroke();
+          ctx.fillStyle = "#444444";
+          ctx.fillRect(tx(wSGPT[0]) - 5, ty(wSGPT[1]) - 5, 10, 10);
+          ctx.fillStyle = "#111111"; ctx.font = "600 12px -apple-system, sans-serif";
+          ctx.fillText("SparseGPT (só sobe w₃)", tx(wSGPT[0]) + 10, ty(wSGPT[1]) - 4);
+        }
+
+        // PCG point + arrow
+        if (st >= 2) {
+          ctx.strokeStyle = "#111111"; ctx.lineWidth = 2.4;
+          ctx.beginPath(); ctx.moveTo(tx(wSGPT[0]), ty(wSGPT[1])); ctx.lineTo(tx(wPCG[0]), ty(wPCG[1])); ctx.stroke();
+          ctx.fillStyle = "#111111";
+          ctx.beginPath(); ctx.arc(tx(wPCG[0]), ty(wPCG[1]), 6.5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#111111"; ctx.font = "700 12.5px -apple-system, sans-serif";
+          ctx.fillText("Ours Masked PCG (mínimo exato)", tx(wPCG[0]) + 12, ty(wPCG[1]) + 4);
+        }
+
+        ctx.fillStyle = "#666666"; ctx.font = "12px ui-monospace, monospace";
+        ctx.fillText("peso ativo à esquerda w₁", W/2 - 80, HT - 10);
+        expEl.innerHTML = EXPS[st];
+      }
+      draw();
+    })();
+
+    // =========================================================================
+    // LAB 6B: 36-LAYER STRIP (ShortGPT vs Ours Layer-MIQP)
+    // =========================================================================
+    (function initLab6B() {
+      const strip = document.getElementById("layer-strip");
+      const btnSG = document.getElementById("lyr-sg");
+      const btnOurs = document.getElementById("lyr-ours");
+      const dropSG = new Set([2, 19, 20, 21, 22, 23, 24]);
+      const dropOurs = new Set([17, 18, 19, 20, 21, 22, 23]);
+
+      function render(isOurs) {
+        const dset = isOurs ? dropOurs : dropSG;
+        strip.innerHTML = "";
+        for (let i = 0; i < 36; i++) {
+          const el = document.createElement("div");
+          el.className = "layer-cell" + (dset.has(i) ? " dropped" : ((i === 0 || i === 35) ? " protected" : ""));
+          el.textContent = i;
+          strip.appendChild(el);
+        }
+        document.getElementById("lyr-wt2").textContent = isOurs ? "12.62" : "13.39";
+        document.getElementById("lyr-c4").textContent = isOurs ? "18.48" : "19.78";
+        btnSG.classList.toggle("active", !isOurs);
+        btnOurs.classList.toggle("active", isOurs);
+      }
+      btnSG.addEventListener("click", () => render(false));
+      btnOurs.addEventListener("click", () => render(true));
+      render(false);
+    })();
+
+    // =========================================================================
+    // FINAL AUDITED RESULTS TABS
+    // =========================================================================
+    (function initResultsTabs() {
+      const wrap = document.getElementById("res-table-wrap");
+      const noteEl = document.getElementById("res-note");
+      const tabs = document.querySelectorAll("[data-tab]");
+
+      const DATA = {
+        q3_32: {
+          cols: ["Bits (Eff.)", "Método", "WT2 ↓", "C4 ↓", "MIQP Opt%"],
+          rows: [
+            ["BF16", "Dense referência", "9.01", "13.72", "—", false],
+            ["2.0b (3.00)", "Strong GPTQ (ICLR'23)", "15.82", "30.10", "—", false],
+            ["2.0b (3.00)", "Official GPTAQ (ICML'25)", "15.24", "28.54", "—", false],
+            ["2.0b (3.00)", "Ours GlobalScaleQP (+15s)", "14.45", "27.82", "—", true],
+            ["2.0b (3.00)", "GPTQ + JARQ-CD (2026 baseline)", "14.36", "27.48", "—", false],
+            ["2.0b (3.00)", "Ours JARQ + Joint-MIQP", "14.11", "26.83", "89.1% (3 seeds)", true],
+            ["1.58b (2.59)", "Full PT²-LLM (ICLR'26)", "27.59", "74.13", "—", false],
+            ["1.58b (2.59)", "Ours GlobalScaleQP (+17s)", "25.87", "69.90", "—", true],
+            ["1.58b (2.59)", "PT²-LLM + JARQ-CD (2026 baseline)", "25.08", "66.63", "—", false],
+            ["1.58b (2.59)", "Ours JARQ + Joint-MIQP", "23.98", "65.29", "99.9% (3 seeds)", true],
+          ],
+          note: "Em Qwen2.5-3B (g=32), Ours JARQ+Joint-MIQP vence até o JARQ-CD com significância estatística (Moving-Block Bootstrap p = 0.0002 em 2.0b e p = 0.0156 em 1.58b)."
+        },
+        q3_128: {
+          cols: ["Bits (Eff.)", "Método", "WT2 ↓", "C4 ↓", "Zero-Shot ↑"],
+          rows: [
+            ["BF16", "Dense referência", "9.01", "13.72", "65.00%", false],
+            ["2.0b (2.25)", "Strong GPTQ / Official GPTAQ'25", "33.20 / 27.91", "92.67 / 68.71", "39.6% / 38.9%", false],
+            ["2.0b (2.25)", "Ours GlobalScaleQP (+15s)", "20.51", "43.69", "46.47%", true],
+            ["2.0b (2.25)", "GPTQ + JARQ-CD (2026)", "19.07", "42.26", "48.40%", false],
+            ["2.0b (2.25)", "Ours JARQ + Joint-MIQP (44.9% opt)", "18.98", "41.74", "46.13%", true],
+            ["1.58b (1.84)", "Full PT²-LLM (ICLR'26)", "39.16", "122.37", "43.73%", false],
+            ["1.58b (1.84)", "Ours GlobalScaleQP (+13s)", "34.33", "107.10", "44.87%", true],
+            ["1.58b (1.84)", "PT²-LLM + JARQ-CD (2026)", "35.15", "106.42", "43.67%", false],
+            ["1.58b (1.84)", "Ours JARQ + Joint-MIQP (68.3% opt)", "32.91", "102.62", "42.80%", true],
+          ],
+          note: "Em sub-2-bit real (1.84 bits efetivos), o 1-opt do JARQ piorou o WT2 (34.33 → 35.15), enquanto nosso Joint-MIQP caiu para 32.91 WT2 / 102.62 C4 (p_MBB = 0.0010 sobre JARQ-CD)."
+        },
+        l3_128: {
+          cols: ["Bits (Eff.)", "Método", "WT2 ↓", "C4 ↓", "Zero-Shot ↑"],
+          rows: [
+            ["BF16", "Dense referência", "8.75", "11.79", "64.33%", false],
+            ["2.0b (2.25)", "Strong GPTQ / Official GPTAQ'25", "88.35 / 38.06", "423.4 / 239.1", "36.7% / 37.9%", false],
+            ["2.0b (2.25)", "Ours GlobalScaleQP (+12s)", "28.07", "93.61", "45.13%", true],
+            ["2.0b (2.25)", "GPTQ + JARQ-CD (2026)", "21.57", "67.09", "47.00%", false],
+            ["2.0b (2.25)", "Ours JARQ + Joint-MIQP (51.8% opt)", "22.36", "69.72", "47.47%", true],
+            ["1.58b (1.84)", "Full PT²-LLM (ICLR'26)", "50.68", "513.65", "41.20%", false],
+            ["1.58b (1.84)", "Ours GlobalScaleQP (+7s)", "44.77", "357.12", "40.47%", true],
+            ["1.58b (1.84)", "PT²-LLM + JARQ-CD (2026)", "40.35", "320.10", "41.80%", false],
+            ["1.58b (1.84)", "Ours JARQ + Joint-MIQP (76.9% opt)", "42.60", "383.30", "38.40%", true],
+          ],
+          note: "Resultado honesto: GlobalScaleQP (+12s) esmaga GPTQ (-60 WT2) e GPTAQ (-10 WT2, +7.2pp ZS). Já o Joint-MIQP bate o melhor Zero-Shot 2.0b (47.47%), mas sofre leve overfitting de calibração na PPL contra JARQ-CD."
+        },
+        q7_128: {
+          cols: ["Bits (Eff.)", "Método", "WT2 ↓", "C4 ↓", "Zero-Shot ↑"],
+          rows: [
+            ["BF16", "Dense referência (7.62B)", "7.64", "12.20", "71.40%", false],
+            ["2.0b (2.25)", "Strong GPTQ / Official GPTAQ'25", "18.75 / 17.99", "54.01 / 44.42", "48.9% / 47.5%", false],
+            ["2.0b (2.25)", "Ours GlobalScaleQP (+38s)", "16.27", "42.90", "50.60%", true],
+            ["2.0b (2.25)", "GPTQ + JARQ-CD (2026)", "15.37", "41.58", "54.80%", false],
+            ["2.0b (2.25)", "Ours JARQ + Joint-MIQP (54.6% opt)", "15.39", "40.41", "51.87%", true],
+            ["1.58b (1.84)", "Full PT²-LLM (ICLR'26)", "27.47", "101.69", "45.60%", false],
+            ["1.58b (1.84)", "Ours GlobalScaleQP (+18s)", "26.33", "98.13", "44.73%", true],
+            ["1.58b (1.84)", "PT²-LLM + JARQ-CD (2026)", "24.91", "88.83", "46.13%", false],
+            ["1.58b (1.84)", "Ours JARQ + Joint-MIQP (74.1% opt)", "26.08", "94.24", "47.47%", true],
+          ],
+          note: "Em 7.6B: GlobalScaleQP vence GPTQ, GPTAQ e PT²-LLM; Ours JARQ+Joint-MIQP alcança o melhor C4 em 2.0b (40.41) e o melhor Zero-Shot em 1.58b (47.47%)."
+        }
+      };
+
+      function render(key) {
+        const d = DATA[key];
+        let html = `<table class="clean"><thead><tr>`;
+        d.cols.forEach((c, idx) => html += `<th class="${idx >= 2 ? "num" : ""}">${c}</th>`);
+        html += `</tr></thead><tbody>`;
+        d.rows.forEach(r => {
+          html += `<tr class="${r[5] ? "ours" : ""}">`;
+          for (let i = 0; i < 5; i++) html += `<td class="${i >= 2 ? "num" : ""}">${r[i]}</td>`;
+          html += `</tr>`;
+        });
+        html += `</tbody></table>`;
+        wrap.innerHTML = html;
+        noteEl.textContent = d.note;
+      }
+
+      tabs.forEach(t => t.addEventListener("click", () => {
+        tabs.forEach(x => x.classList.remove("active"));
+        t.classList.add("active");
+        render(t.dataset.tab);
+      }));
+      render("q3_32");
+    })();
+  </script>
+</body>
+</html>
