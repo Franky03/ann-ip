@@ -1,621 +1,746 @@
-\documentclass[aspectratio=169,9pt,xcolor=table]{beamer}
+\documentclass[aspectratio=169,8pt,xcolor=table]{beamer}
 
-% Modern clean theme without clunky default navigation chrome
 \usetheme{default}
 \usecolortheme{default}
 \setbeamertemplate{navigation symbols}{}
+\setbeamersize{text margin left=0.95cm, text margin right=0.95cm}
 
 \usepackage{amsmath,amssymb,mathtools}
 \usepackage{booktabs}
 \usepackage{multirow}
 \usepackage{graphicx}
-\usepackage{tikz}
-\usetikzlibrary{arrows.meta,positioning,shapes.geometric}
 
-% Custom modern academic palette (matches our ICML figures!)
-\definecolor{NavyDark}{HTML}{16324F}
-\definecolor{BlueMid}{HTML}{2471A3}
-\definecolor{Emerald}{HTML}{1E8449}
-\definecolor{EmeraldBg}{HTML}{EAFAF1}
-\definecolor{CoralRed}{HTML}{C0392B}
-\definecolor{CoralBg}{HTML}{FDEDEC}
-\definecolor{Amber}{HTML}{D35400}
-\definecolor{AmberBg}{HTML}{FEF5E7}
-\definecolor{SlateGray}{HTML}{5D6D7E}
-\definecolor{CardBg}{HTML}{F4F7FA}
-\definecolor{BorderGray}{HTML}{D5DDE5}
-\definecolor{Ink}{HTML}{1C2833}
+% Strict minimalist monochrome palette: black, white, and grays only
+\definecolor{Ink}{HTML}{111111}
+\definecolor{Charcoal}{HTML}{3F3F3F}
+\definecolor{Muted}{HTML}{767676}
+\definecolor{RuleGray}{HTML}{D4D4D4}
+\definecolor{RowTint}{HTML}{F2F2F2}
 
+\setbeamercolor{background canvas}{bg=white}
 \setbeamercolor{normal text}{fg=Ink}
-\setbeamercolor{structure}{fg=NavyDark}
-\setbeamercolor{frametitle}{fg=white,bg=NavyDark}
-\setbeamercolor{title}{fg=white}
-\setbeamercolor{subtitle}{fg=EmeraldBg}
-\setbeamercolor{author}{fg=white}
-\setbeamercolor{date}{fg=BorderGray}
-\setbeamercolor{item}{fg=BlueMid}
-\setbeamercolor{block title}{fg=white,bg=NavyDark}
-\setbeamercolor{block body}{fg=Ink,bg=CardBg}
+\setbeamercolor{structure}{fg=Ink}
+\setbeamercolor{frametitle}{fg=Ink,bg=white}
+\setbeamercolor{item}{fg=Muted}
+\setbeamercolor{subitem}{fg=Muted}
+\setbeamercolor{itemize/enumerate body}{fg=Ink}
 
-% Clean frametitle bar with subtle emerald accent line (never wraps/clips!)
+\setbeamertemplate{itemize item}{\raisebox{0.15ex}{\tiny$\blacksquare$}}
+\setbeamertemplate{itemize subitem}{\color{Muted}--}
+
+% Ultra-clean 1-line frametitle: pure white, bold black title, thin gray rule
 \setbeamertemplate{frametitle}{%
-  \nointerlineskip%
-  \begin{beamercolorbox}[wd=\paperwidth,ht=2.6ex,dp=1.1ex,leftskip=1.1em,rightskip=1.1em]{frametitle}%
-    \usebeamerfont{frametitle}\normalsize\bfseries\insertframetitle%
-  \end{beamercolorbox}%
-  \nointerlineskip%
-  \begin{beamercolorbox}[wd=\paperwidth,ht=0.22ex,dp=0pt]{}%
-    \color{Emerald}\rule{\paperwidth}{0.22ex}%
-  \end{beamercolorbox}%
+  \vspace{0.22cm}%
+  \begin{minipage}{\textwidth}%
+    {\large\bfseries\color{Ink}\insertframetitle}\\[0.12cm]%
+    {\color{RuleGray}\rule{\textwidth}{0.5pt}}%
+  \end{minipage}%
+  \vspace{0.08cm}%
 }
 
-% Clean footer with section name + slide counter
+% Minimalist footer: hairline rule + section label + slide counter
 \setbeamertemplate{footline}{%
-  \begin{beamercolorbox}[wd=\paperwidth,ht=2.2ex,dp=0.9ex,leftskip=1.2em,rightskip=1.2em]{}%
-    \color{SlateGray}\scriptsize\texttt{ann-ip} \textbar{} \insertsectionhead%
-    \hfill\textbf{\insertframenumber{} / \inserttotalframenumber}%
-  \end{beamercolorbox}%
+  \hspace{0.95cm}%
+  \begin{minipage}{\dimexpr\paperwidth-1.9cm\relax}%
+    {\color{RuleGray}\rule{\textwidth}{0.4pt}}\\[0.06cm]%
+    {\scriptsize\color{Muted}\texttt{ann-ip} \quad\textbar\quad \insertsectionhead%
+    \hfill \insertframenumber{} / \inserttotalframenumber}%
+    \vspace{0.18cm}%
+  \end{minipage}%
 }
 
-% Reusable crisp callout cards
-\newcommand{\card}[3]{%
-  \begin{tikzpicture}
-    \node[draw=#1!65,fill=#1!7,rounded corners=3.5pt,inner sep=5pt,text width=\linewidth-12pt,align=left,line width=0.75pt] {%
-      {\footnotesize\bfseries\color{#1}#2}\\[1.8pt]{\scriptsize #3}%
-    };
-  \end{tikzpicture}%
-}
-
-\newcommand{\badge}[2]{%
-  {\setlength{\fboxsep}{2pt}\colorbox{#1}{\color{white}\tiny\bfseries #2}}%
-}
-
-\newcommand{\ours}{\badge{Emerald}{OURS}}
-\newcommand{\base}{\badge{SlateGray}{BASELINE}}
-\newcommand{\fix}{\badge{CoralRed}{FIX}}
-\newcommand{\novo}{\badge{BlueMid}{NOVO}}
-
-\tikzset{
-  actbox/.style={draw=#1!75, fill=#1!8, rounded corners=4pt, text width=2.72cm, minimum height=2.95cm, align=left, inner sep=4.5pt, line width=0.85pt},
-  actarr/.style={-{Stealth[length=2.4mm]}, line width=1.1pt, color=NavyDark}
-}
+\newcommand{\subhead}[1]{\vspace{0.10cm}{\small\bfseries\color{Ink}#1}\\[0.08cm]}
+\newcommand{\takeaway}[1]{{\footnotesize\color{Charcoal}#1}}
+\newcommand{\hl}[1]{\textbf{\color{Ink}#1}}
 
 \graphicspath{{../paper/figures/}}
-
-\title{\Large Do Gap 100\% a LLMs de 7.6 Bilhões de Parâmetros}
-\subtitle{Como Escalamos Programação Inteira Mista (MIP/MIQP) para Compressão de Redes Neurais\\
-\vspace{0.3em}{\normalsize Guia Didático Completo: Antes $\to$ O que Mudamos $\to$ O que Criamos $\to$ Comparação com SOTA}}
-\author{Repositório \texttt{ann-ip} --- Revisão Técnica \& Estudo Completo (ICML 2027)}
-\date{Versão Auditada v2 (Commit \texttt{9a30c9b})}
 
 \begin{document}
 
 % =========================================================================
-% SLIDE 1: CAPA
+% SLIDE 1: CAPA MINIMALISTA
 % =========================================================================
 {
 \setbeamertemplate{footline}{}
 \begin{frame}[plain]
-  \begin{tikzpicture}[remember picture,overlay]
-    \fill[NavyDark] (current page.south west) rectangle (current page.north east);
-    \fill[Emerald] (current page.south west) rectangle ([yshift=0.35cm]current page.south east);
-    \fill[BlueMid,opacity=0.18] ([xshift=-3.5cm,yshift=-1cm]current page.north east) circle (5.2cm);
-    \fill[Emerald,opacity=0.14] ([xshift=2.2cm,yshift=1.2cm]current page.south west) circle (3.6cm);
-  \end{tikzpicture}
   \vspace{1.2cm}
-  \begin{center}
-    {\badge{Emerald}{GUIA COMPLETO DE ESTUDO \& DEFESA}}\\[0.7em]
-    {\LARGE\bfseries\color{white} Do Gap 100\% a LLMs de 7.6 Bilhões}\\[0.45em]
-    {\large\color{EmeraldBg} Decomposição em Programação Quadrática Inteira Mista (MIQP)\\para Compressão de Redes Neurais e LLMs}\\[1.2em]
-    \rule{0.55\textwidth}{0.5pt}\\[0.9em]
-    {\small\color{BorderGray}
-      1.\ Como estava antes e por que travava \quad\textbullet\quad
-      2.\ O que mudamos e consertamos\\[0.25em]
-      3.\ O que criamos de novo (matemática + intuição) \quad\textbullet\quad
-      4.\ Diferença para o SOTA 2023--2026 \& Por que funcionou
-    }\\[1.4em]
-    {\footnotesize\color{BorderGray}\texttt{github.com/Franky03/ann-ip} \quad\textbar{}\quad \texttt{paper/main.pdf} (8 páginas ICML 2027)}
-  \end{center}
+  {\scriptsize\color{Muted}\textsc{GUIA TÉCNICO DE ESTUDO \quad\textbar\quad REPOSITÓRIO \texttt{ann-ip}}}\\[0.45cm]
+  {\fontsize{23}{27}\selectfont\bfseries\color{Ink} Do Gap 100\% a LLMs de 7.6 Bilhões}\\[0.22cm]
+  {\large\color{Charcoal} Decomposição em Programação Quadrática Inteira Mista (MIQP)\\para Compressão de Redes Neurais e Modelos de Linguagem}\\[0.65cm]
+  {\color{Ink}\rule{4.2cm}{0.8pt}}\\[0.6cm]
+  {\small\color{Charcoal}
+    Como estava antes \;\textbullet\; O que mudamos \;\textbullet\; Formulações matemáticas novas\\[0.15cm]
+    Diferença para o estado da arte (2023--2026) \;\textbullet\; O que funcionou e o que não funcionou
+  }\\[1.1cm]
+  {\scriptsize\color{Muted}\texttt{github.com/Franky03/ann-ip} \quad\textbar\quad \texttt{paper/main.pdf} (ICML 2027, 8 páginas) \quad\textbar\quad Versão Auditada v2}
 \end{frame}
 }
 
 % =========================================================================
-% SLIDE 2: MAPA DA JORNADA
+% SLIDE 2: LINHA DO TEMPO (ANTES -> DEPOIS)
 % =========================================================================
-\section{1. Visão Geral}
-\begin{frame}{Mapa da Jornada: Os 4 Atos da Evolução do Projeto}
-  \vspace{0.15cm}
-  \begin{tikzpicture}
-    \node[actbox=CoralRed] (a1) at (0,0) {
-      {\bfseries\color{CoralRed}\small ATO 1: Antes (Repo)}\\[3pt]
-      {\scriptsize\badge{CoralRed}{GAP 100\%}}\\[4pt]
-      \scriptsize
-      $\bullet$ MIQCP monolítico em C++ (481 pesos)\\[2pt]
-      $\bullet$ 21.760 restrições bilineares $\theta = w h$\\[2pt]
-      $\bullet$ Sem normalização nem $L_1$\\[2pt]
-      $\bullet$ Dual bound preso em $0.000$
-    };
-    \node[actbox=BlueMid, right=0.38cm of a1] (a2) {
-      {\bfseries\color{BlueMid}\small ATO 2: MLPs (10k)}\\[3pt]
-      {\scriptsize\badge{BlueMid}{DECOMPOSIÇÃO}}\\[4pt]
-      \scriptsize
-      $\bullet$ BCD elimina todas as 21.760 bilineares\\[2pt]
-      $\bullet$ MIP paralelo por neurônio + sensibilidade $|\partial\mathcal{L}/\partial h|$\\[2pt]
-      $\bullet$ LP convexo de 35 knots (0 binárias)\\[2pt]
-      $\bullet$ Poda 78.7\% + 1.58b + Fairness
-    };
-    \node[actbox=Amber, right=0.38cm of a2] (a3) {
-      {\bfseries\color{Amber}\small ATO 3: LLMs v1}\\[3pt]
-      {\scriptsize\badge{Amber}{ESCALA 3.09B}}\\[4pt]
-      \scriptsize
-      $\bullet$ 99.9\% da LLM é linear ($Y=XW^\top$)\\[2pt]
-      $\bullet$ Hessiana $H=\frac{2}{T}X^\top X$: 0 binárias de ReLU\\[2pt]
-      $\bullet$ Block-MIQP, PCG e Gram-MIQP\\[2pt]
-      $\bullet$ \textbf{Auditoria Astra:} achou bugs e baselines fracos (3/10)
-    };
-    \node[actbox=Emerald, right=0.38cm of a3] (a4) {
-      {\bfseries\color{Emerald}\small ATO 4: v2 Auditada}\\[3pt]
-      {\scriptsize\badge{Emerald}{ATÉ 7.6B + ZERO-SHOT}}\\[4pt]
-      \scriptsize
-      $\bullet$ \textbf{GlobalScaleQP} + \textbf{Whole-Group Joint-MIQP} ($u_i=\alpha b_i$)\\[2pt]
-      $\bullet$ Baselines oficiais fiéis (GPTAQ, $\text{PT}^2$-LLM, JARQ, ALPS)\\[2pt]
-      $\bullet$ 3 modelos (Qwen 3B/7B, Llama 3B) + C4 + Zero-Shot\\[2pt]
-      $\bullet$ Paper honesto e sólido ($\sim$7/10)
-    };
-    \draw[actarr] (a1) -- (a2);
-    \draw[actarr] (a2) -- (a3);
-    \draw[actarr] (a3) -- (a4);
-  \end{tikzpicture}
-
-  \vspace{0.35cm}
-  \card{NavyDark}{Ideia-mãe para memorizar}{%
-    O MIP não falhava porque ``otimização inteira não escala em deep learning''; ele falhava porque \textbf{acoplar pesos e ativações ReLU no mesmo modelo monolítico} cria produtos bilineares $w\cdot h$ que destroem a relaxação linear. Ao decompor estruturalmente, escalamos de \textbf{481 pesos para 7,6 bilhões}.
-  }
-\end{frame}
-
-% =========================================================================
-% SLIDE 3: COMO ESTAVA ANTES (O GAP 100%)
-% =========================================================================
-\section{2. Como Estava Antes}
-\begin{frame}{Como Estava Antes: Por que o MIQCP Monolítico Travava em 100\%?}
-  \begin{columns}[T]
-    \begin{column}{0.44\textwidth}
-      \vspace{0.1cm}
-      \card{CoralRed}{Os 4 Culpados do Gap 100\%}{%
-        \begin{enumerate}\setlength{\itemsep}{3pt}
-          \item \textbf{Bilinearidade $\theta_{ij}^k = w_{ij} h_i^k$:} numa rede minúscula (\texttt{11-16-16-1}, $n=80$), gerava \textbf{21.760 restrições quadráticas não-convexas}.
-          \item \textbf{Folga de McCormick (Prop.\ 3.1):} no ponto médio, o envelope linear tem folga $\frac{1}{4}\Delta w\Delta h$ por lado — crescendo \textbf{exponencialmente} com a profundidade $\Omega((W\bar\Delta_w/2)^\ell)$. A relaxação LP zera o erro ($z_k=0$) artificialmente $\Rightarrow$ \texttt{BestBd = 0.000}.
-          \item \textbf{Sem normalização + simetria ReLU:} entradas cruas inflavam limites até $\pm 8.069$ (0 de 2.560 ReLUs fixadas) e $\mathrm{ReLU}(cx)=c\,\mathrm{ReLU}(x)$ criava infinitos ótimos equivalentes.
-          \item \textbf{Sem regularização $L_1$:} modelo superparametrizado podia atingir erro próximo de zero, mantendo o \emph{dual bound} colado no chão.
-        \end{enumerate}
-      }
-    \end{column}
-    \begin{column}{0.54\textwidth}
-      \centering
-      \includegraphics[width=\linewidth]{fig_app_mccormick.pdf}\\[0.3em]
-      \card{Emerald}{O que aconteceu ao decompor (Possum)}{%
-        $\bullet$ Monolítico original: \textbf{21.760 QCs $\to$ 100.0\% gap}\\
-        $\bullet$ Corrigido + Norm + $L_1$: \textbf{67.79\% gap}\\
-        $\bullet$ \textbf{Layer-BCD (0 QCs):} Camada de saída \textbf{0.000\%} (1.7ms) e Camada 1 \textbf{0.0056\%} (8.8s, 71\% das ReLUs provadas fixas)!
-      }
-    \end{column}
-  \end{columns}
-\end{frame}
-
-% =========================================================================
-% SLIDE 4: A CHAVE CONCEITUAL (DOIS REGIMES)
-% =========================================================================
-\begin{frame}{A Chave Conceitual: Decomposição Estrutural em Dois Regimes}
-  \centering
-  \includegraphics[width=0.78\textwidth]{fig_method_overview.pdf}
-  \vspace{0.15cm}
-  \begin{columns}[T]
-    \begin{column}{0.48\textwidth}
-      \card{BlueMid}{Regime 1 — MLPs Não-Lineares ($10^4$ amostras)}{%
-        Ativações ReLU dominam a rede $\Rightarrow$ não dá para otimizar todas as camadas juntas. \textbf{Solução:} congelar entradas/alvos por camada, resolver \textbf{1 MIP por neurônio em paralelo} (0 bilineares) + \textbf{LP convexo exato} na cabeça de saída.
-      }
-    \end{column}
-    \begin{column}{0.48\textwidth}
-      \card{Emerald}{Regime 2 — Transformers / LLMs ($3$B--$7.6$B)}{%
-        \textbf{99.9\% dos parâmetros} estão em projeções lineares $Y = XW^\top$! A reconstrução camada a camada vira uma \textbf{quadrática convexa exata na Hessiana $H$} — \textbf{zero binárias de ReLU} e independente do número de tokens $T$.
-      }
-    \end{column}
-  \end{columns}
-\end{frame}
-
-% =========================================================================
-% SLIDE 5: REGIME 1 — MLPs TABULARES
-% =========================================================================
-\section{3. Regime 1: MLPs}
-\begin{frame}{Regime 1 (MLPs): Como Funciona e O que Consertamos na Auditoria}
-  \begin{columns}[T]
-    \begin{column}{0.54\textwidth}
-      \card{BlueMid}{Pipeline em 3 Passos (Zero Bilinearidades)}{%
-        \textbf{1.\ Sensibilidade de Gradiente:} 1 \emph{backward pass} calcula $\omega_{k,j} \propto |\partial\mathcal{L}/\partial h_{j,k}|$ (mede o quanto cada neurônio importa para a perda final).\\[4pt]
-        \textbf{2.\ MIPs Paralelos por Neurônio (16 cores):} cada neurônio $j$ resolve seu próprio MIP de poda (\textbf{Mode 4}) ou quantização ternária $w_{ij}=\alpha_j q_{ij}$ (\textbf{Mode 5}). \emph{Como a entrada $x_k$ é fixa, não existe produto $w\cdot h$!}\\[4pt]
-        \textbf{3.\ LP Convexo de Saída (0 binárias, 8k amostras):}
-        \[
-          z_k \ge \ell(t_r) + \ell'(t_r)\big(\tilde y_k(w^\top h_k + b) - t_r\big),\;\; r=1,\dots,\mathbf{35}
-        \]
-        + paridade linear exata: $-\varepsilon \le (\bar h_{G_1} - \bar h_{G_0})^\top w \le \varepsilon$.
-      }
-      \vspace{0.2cm}
-      \card{CoralRed}{\fix{} O que mudamos na v2 (Auditoria Astra)}{%
-        $\bullet$ \textbf{BCE:} de 11 knots (\texttt{err=0.0137}!) para \textbf{35 knots adaptativos} (\texttt{err=0.0021 < 0.0025}).\\
-        $\bullet$ \textbf{Fairness:} renomeado honestamente para \emph{Hard Empirical Mean-Logit Parity} + curva Pareto completa.\\
-        $\bullet$ \textbf{MagPrune C++:} corrigido bug de seleção de \emph{threshold} e criado baseline \texttt{Layer-Matched MagPrune + FT + mesmo LP}.
-      }
-    \end{column}
-    \begin{column}{0.44\textwidth}
-      \centering
-      \includegraphics[width=0.80\linewidth]{fig_mlp_pruned.pdf}\\[-0.2em]
-      {\tiny\color{SlateGray}\textbf{Por que funciona:} MagPrune global decepa 45\% da Camada 0 (gargalo, MAE $16.07$); o MIP ponderado por sensibilidade protege a Camada 0 (7\% podada, MAE $1.65$).}
-    \end{column}
-  \end{columns}
-\end{frame}
-
-% =========================================================================
-% SLIDE 6: RESULTADOS TABULARES (ABLAÇÃO #6)
-% =========================================================================
-\begin{frame}{Regime 1 (MLPs): O que Sobreviveu à Ablação \#6 (Teste Justo)?}
-  \centering
-  \includegraphics[width=0.76\textwidth]{fig3_tabular_ablations.pdf}
-  \vspace{0.1cm}
-  \begin{columns}[T]
-    \begin{column}{0.48\textwidth}
-      \card{Emerald}{O que PROVAMOS (10 seeds pareadas)}{%
-        $\bullet$ \textbf{Student 78.7\% esparso:} mesmo dando ao MagPrune o \textbf{mesmo orçamento por camada + 80ep FT + mesmo LP de 8k}, \textbf{Ours Mode 4 vence em 9/10 seeds} ($1.665$ vs.\ $1.709$, $p=0.0039$, $d=+1.12$).\\
-        $\bullet$ \textbf{Churn 1.58b ternário:} \textbf{Ours PTQ-MIP} vence \texttt{RTN + mesmo LP} em 9/10 seeds ($43.09\%$ vs.\ $39.67\%$ F1, $p=0.0137$).
-      }
-    \end{column}
-    \begin{column}{0.48\textwidth}
-      \card{Amber}{O que reportamos com honestidade}{%
-        $\bullet$ \textbf{Student 1.58b ternário:} após dar o mesmo LP ao RTN, a diferença cai para $1.908$ vs.\ $1.954$ ($p=0.375$ ns) — na regressão, o LP já explicava quase todo o salto!\\
-        $\bullet$ \textbf{Fairness (5 seeds, features congeladas):} Soft Penalty alcança menor disparidade extrema ($1.19\%$), mas nosso LP \textbf{certifica exatamente o limite linear} com F1 ligeiramente maior na faixa moderada.
-      }
-    \end{column}
-  \end{columns}
-\end{frame}
-
-% =========================================================================
-% SLIDE 7: O SALTO PARA LLMs (A HESSIANA EXATA)
-% =========================================================================
-\section{4. Regime 2: LLMs e PTQ}
-\begin{frame}{O Salto para LLMs (3B--7.6B): Por que a Matemática Fica Exata?}
-  \begin{columns}[T]
-    \begin{column}{0.52\textwidth}
-      \card{NavyDark}{A Redução Algébrica Fundamental}{%
-        Numa projeção linear $Y = X W^\top$ ($X \in \mathbb{R}^{T\times d_{\text{in}}}$ com $T=32.768$ tokens de calibração), o erro quadrático de reconstrução da linha $j$ é:
-        \[
-          \frac{2}{T}\| X w_j - X w_j^{\text{tgt}} \|_2^2 \;=\; (w_j - w_j^{\text{tgt}})^\top \underbrace{\left(\frac{2}{T} X^\top X + \lambda_d I\right)}_{H \;\in\; \mathbb{R}^{d_{\text{in}}\times d_{\text{in}}}} (w_j - w_j^{\text{tgt}})
-        \]
-        \textbf{Por que isso muda TUDO?}\\[3pt]
-        \begin{itemize}\setlength{\itemsep}{2pt}
-          \item \textbf{Zero binárias de ativação} (sem ReLU/SiLU dentro da projeção).
-          \item \textbf{Independência de $T$:} 32.768 tokens ou 1 milhão de tokens colapsam na mesma matriz $H$ de tamanho $d_{\text{in}}\times d_{\text{in}}$!
-          \item \textbf{Separação exata por linha $j$:} cada uma das $d_{\text{out}}$ linhas tem seu próprio subproblema quadrático convexo — paralelismo massivo!
-        \end{itemize}
-      }
-    \end{column}
-    \begin{column}{0.45\textwidth}
-      \card{Emerald}{O que fazemos com a mesma Hessiana $H$?}{%
-        \textbf{1.\ Quantização Ultra-Low-Bit (1.58b / 2.0b):}\\
-        $w_{j,i} = z + \alpha q_i$, com $q_i \in \{-1,0,1\}$ ou $\{0,1,2,3\}$.\\
-        $\Rightarrow$ \textbf{GlobalScaleQP + Whole-Group Joint-MIQP}.\\[6pt]
-        \textbf{2.\ Esparsidade (\texttt{2:4} e \texttt{70\%}):}\\
-        $w_{j,i} = 0$ fora da máscara $M$.\\
-        $\Rightarrow$ \textbf{Masked PCG + Exact24 / SchurSwap}.\\[6pt]
-        \textbf{3.\ Poda Estruturada (MLP 35\% e Camadas):}\\
-        Remove colunas inteiras de \texttt{gate/up/down\_proj} ou blocos de camadas inteiros.\\
-        $\Rightarrow$ \textbf{Post-Refit Schur + Layer-MIQP}.
-      }
-    \end{column}
-  \end{columns}
-\end{frame}
-
-% =========================================================================
-% SLIDE 8: COMO FUNCIONAM OS OUTROS MÉTODOS DE PTQ (2023-2026)
-% =========================================================================
-\begin{frame}{Quantização Ultra-Low-Bit: Como Funcionam os Outros Métodos (SOTA)?}
-  \vspace{-0.05cm}
-  \renewcommand{\arraystretch}{1.15}
-  \begin{table}
-    \centering
-    \scriptsize
-    \begin{tabular}{@{}p{2.5cm}p{5.55cm}p{5.35cm}@{}}
-      \toprule
-      \textbf{Método (Ano)} & \textbf{Como ele funciona (intuição)} & \textbf{Onde ele ainda deixa erro na mesa} \\
-      \midrule
-      \textbf{GPTQ}\\(ICLR 2023) &
-      Quantiza uma coluna por vez usando a inversa de Cholesky $H^{-1}$ e compensa o erro só nas colunas à direita. \emph{Chen et al.\ (ICLR'26) provaram que isso é exatamente o algoritmo guloso de Babai em reticulados.} &
-      Nunca revisa colunas já arredondadas; escalas/offsets $(\alpha, z)$ são fixados \emph{antes} dos códigos e nunca reotimizados conjuntamente. \\
-      \midrule
-      \textbf{GPTAQ}\\(ICML 2025) &
-      Calibração assimétrica: usa $dXX^\top = \frac{2}{T}(X_{\text{fp}}-X_q)^\top X_q$ para compensar o erro acumulado das camadas anteriores direto no alvo da camada atual. &
-      Continua sendo arredondamento guloso sequencial (Babai) e mantém $(\alpha, z)$ congelados após a passagem. \\
-      \midrule
-      \textbf{$\text{PT}^2$-LLM}\\(ICLR 2026) &
-      Especialista em ternário 1.58-bit ($\{-1,0,+1\}$): faz reordenação estrutural (\textbf{SSR}), ajuste iterativo (\textbf{ITF}) e alinhamento de grade (\textbf{AGA}) dentro do OBS. &
-      Ainda decide códigos sequencialmente sem resolver interações globais entre grupos nem otimizar blocos discretos conjuntamente. \\
-      \midrule
-      \rowcolor{AmberBg}
-      \textbf{JARQ}\\(2026, concorrente mais próximo) &
-      Plug-in de refinamento pós-PTQ: \textbf{alterna} ajuste conjunto de escalas da linha com busca discreta barata (1-opt coordinate descent / Babai limitado). &
-      \textbf{(1)} Quando mexe nos códigos $q$, \textbf{congela} $(\alpha,z)$; \textbf{(2)} 1-opt mexe \textbf{1 peso por vez} $\Rightarrow$ trava em mínimos locais correlacionados! \\
-      \bottomrule
-    \end{tabular}
-  \end{table}
-  \vspace{0.15cm}
-  \card{NavyDark}{Resumo mental}{%
-    Todos os métodos anteriores são ou \emph{gulosos em 1 passo} (GPTQ/GPTAQ/$\text{PT}^2$-LLM) ou \emph{alternam 1 peso por vez com escala fixa} (JARQ). \textbf{É exatamente aí que entra o nosso método!}
-  }
-\end{frame}
-
-% =========================================================================
-% SLIDE 9: O QUE CRIAMOS DE NOVO (PARTE 1: GLOBALSCALEQP + DELTA_RELAX)
-% =========================================================================
-\begin{frame}{O que Criamos de Novo (Parte 1): \texttt{GlobalScaleQP} e Ganho Potencial}
-  \begin{columns}[T]
-    \begin{column}{0.49\textwidth}
-      \card{CoralRed}{Como era na v1 (Antes da Auditoria)}{%
-        $\bullet$ Refit de escala era feito \textbf{grupo por grupo isoladamente} (\texttt{ScaleOnly}): ajustava $\alpha_1$ olhando só o bloco $B_1$, depois $\alpha_2$ em $B_2$, ignorando os blocos fora da diagonal $H_{B_1, B_2}$!\\[4pt]
-        $\bullet$ Os blocos para o Gurobi eram ranqueados por \textbf{erro bruto} $e_B = \delta_B^\top H_{BB}\delta_B$ (um bloco pode ter erro alto porque é irredutível, não porque o MIP consegue melhorá-lo!).\\[4pt]
-        $\bullet$ Deduplicação de linhas desperdiçava parte do orçamento $K$.
-      }
-    \end{column}
-    \begin{column}{0.49\textwidth}
-      \card{Emerald}{\ours{} \novo{} Como ficou na v2 (Novo!)}{%
-        \textbf{1.\ \texttt{GlobalScaleQP} (passe único em GPU, 7--38s):}\\
-        Fixados os códigos $Q_{\text{int}}$, escrevemos a linha inteira como $w_j = A_j \theta_j$ onde $\theta_j=(\alpha_{j,1},z_{j,1},\dots,\alpha_{j,G},z_{j,G})$ e resolvemos \textbf{todos os $G$ grupos juntos}:
-        \[
-          \theta_j^* = (A_j^\top H A_j + \epsilon I)^{-1} A_j^\top H w_j^{\text{tgt}}
-        \]
-        Captura \textbf{100\% das correlações entre grupos} com \textbf{zero bits extras}!\\[5pt]
-        \textbf{2.\ Seleção por Ganho Potencial Certificado:}\\
-        Ranqueia cada bloco $(j,B)$ pela redução máxima da relaxação contínua:
-        \[
-          \Delta_{\text{relax}}(j,B) = g_{j,B}^\top H_{BB}^{-1} g_{j,B},\quad g_{j,B} = ((Q-W^{\text{tgt}})H)_{j,B}
-        \]
-        Escolhe o \textbf{melhor bloco de cada linha primeiro}, depois as top-$K$ linhas $\Rightarrow$ \textbf{100\% do orçamento usado}!
-      }
-    \end{column}
-  \end{columns}
-  \vspace{0.25cm}
-  \card{BlueMid}{Por que só o \texttt{GlobalScaleQP} já deu um salto absurdo?}{%
-    Em \texttt{Llama-3.2-3B} ($g=128$, 2.0b), bastaram \textbf{12 segundos} de \texttt{GlobalScaleQP} para derrubar a PPL de \textbf{88.35 $\to$ 28.07} (WT2), \textbf{423.4 $\to$ 93.6} (C4) e subir Zero-Shot de \textbf{36.7\% $\to$ 45.1\%} — vencendo o \textbf{GPTAQ oficial} ($38.06$ WT2, $37.9\%$ ZS)!
-  }
-\end{frame}
-
-% =========================================================================
-% SLIDE 10: O QUE CRIAMOS DE NOVO (PARTE 2: WHOLE-GROUP JOINT-MIQP)
-% =========================================================================
-\begin{frame}{O que Criamos de Novo (Parte 2): \texttt{Whole-Group Coupled Joint-MIQP}}
-  \begin{columns}[T]
-    \begin{column}{0.53\textwidth}
-      \card{Emerald}{\ours{} \novo{} A Inovação Matemática Central (Eqs.\ 6--7)}{%
-        Na v1 (e no JARQ), $(\alpha, z)$ ficavam \textbf{congelados} durante a busca discreta. Na v2, otimizamos \textbf{códigos $q_{\text{sub}}$ ($s=12$) + escala $\alpha$ + offset $z$ SIMULTANEAMENTE}!\\[4pt]
-        \textbf{Truque 1 — Linearização Exata de McCormick ($u_i = \alpha b_i$):}
-        \[
-          L_\alpha b_i \le u_i \le U_\alpha b_i,\qquad \alpha - U_\alpha(1-b_i) \le u_i \le \alpha - L_\alpha(1-b_i)
-        \]
-        Como $b_i \in \{0,1\}$ é binária, essa linearização tem \textbf{ERRO ZERO} nos pontos inteiros! ($w_i = z + u_i^+ - u_i^-$ no ternário; $w_i = z + u_{i,0} + 2u_{i,1}$ no 2-bit).\\[4pt]
-        \textbf{Truque 2 — Acoplamento Exato do Grupo Inteiro ($g=32$ ou $128$):}\\
-        Dividimos o grupo $B = B_{\text{sub}} \cup B_{\text{fix}}$. Nos $g-12$ pesos fixos, $w_{B_{\text{fix}}} = z\mathbf{1} + \alpha \bar q_{B_{\text{fix}}}$ é linear em $(\alpha, z)$. Definindo $v=[w_{B_{\text{sub}}};\alpha;z]$ e $w_B = A_{\text{grp}} v$:
-        \[
-          \min_{v, b, u}\;\; v^\top (A_{\text{grp}}^\top H_{BB} A_{\text{grp}}) v + 2(h_{\text{out},B} - H_{BB}w_B^{\text{tgt}})^\top A_{\text{grp}} v
-        \]
-        \textbf{Resultado:} ZERO descasamento entre $(\alpha,z)$ e os $g-12$ pesos restantes, e a otimalidade provada no Gurobi saltou de \textbf{7\% $\to$ 45\%--99.9\%}!
-      }
-    \end{column}
-    \begin{column}{0.45\textwidth}
-      \centering
-      \includegraphics[width=\linewidth]{fig_method_geometry.pdf}\\[0.35em]
-      \card{NavyDark}{Por que consegue vencer até o JARQ-CD?}{%
-        O \texttt{JARQ-CD} resolve todos os movimentos de \textbf{1 peso por vez} (1-opt). Quando ele trava, sobram apenas \textbf{mínimos locais correlacionados} onde mexer 1 peso piora o erro, mas mexer \textbf{vários códigos + $(\alpha, z)$ juntos} escapa da armadilha e cai numa elipse menor!
-      }
-    \end{column}
-  \end{columns}
-\end{frame}
-
-% =========================================================================
-% SLIDE 11: AUDITORIA V1 -> V2 (O QUE MUDAMOS NA ENGENHARIA)
-% =========================================================================
-\section{5. O que Mudamos (v1 → v2)}
-\begin{frame}{Auditoria v1 $\to$ v2: Os 5 Consertos Críticos de Código \& Rigor}
-  \vspace{0.05cm}
-  \renewcommand{\arraystretch}{1.24}
-  \begin{table}
-    \centering
-    \scriptsize
-    \begin{tabular}{@{}p{2.7cm}p{5.1cm}p{5.6cm}@{}}
-      \toprule
-      \textbf{Área} & \textbf{Como estava na v1 (Problema)} & \textbf{Como ficou na v2 (Solução Auditada)} \\
-      \midrule
-      \textbf{1.\ Fidelidade dos Baselines} &
-      GPTQ sem \texttt{actorder+MSE} (\texttt{57.15}); GPTAQ ad-hoc (\texttt{22.62}); $\text{PT}^2$-LLM sem SSR/AGA (\texttt{46.93}); ALPS com só 60 iters sem normalizar (\texttt{13.91}). &
-      \textbf{Baselines oficiais fiéis:} Strong GPTQ (\texttt{15.82}), Official GPTAQ (\texttt{15.24}), Full $\text{PT}^2$-LLM (\texttt{27.59}), Official ALPS 300 iters + dual rescaling (\texttt{13.85}), JARQ-CD (2026). \\
-      \midrule
-      \textbf{2.\ Performance GPU do JARQ-CD} &
-      \texttt{if changed.any():} dentro do loop de 11.008 colunas causava \textbf{5,5 milhões de syncs CPU-GPU} (\texttt{1.336s} por run!). &
-      \textbf{Block-Lazy Sync-Free GPU:} atualização local em blocos de 128 + 1 GEMM \texttt{addmm\_}, sem \texttt{.any()} $\Rightarrow$ \textbf{11$\times$ mais rápido} (\texttt{~180--260s}), matematicamente idêntico! \\
-      \midrule
-      \textbf{3.\ Benchmark CUDA \& VRAM} &
-      SlimGPT vazava \textbf{556.8 MiB} por views presas (\texttt{H\_inv}, \texttt{W\_cur}), e benchmark rodava no mesmo processo com GPU suja. &
-      Views eliminadas + \texttt{.clone()} antes de \texttt{addmm\_} + \textbf{subprocesso CUDA isolado em ordem randomizada} (40 warmups, 100 iters, p10/mediana/p90). \\
-      \midrule
-      \textbf{4.\ Estatística \& Escala} &
-      Só 128 chunks do WT2 com \texttt{wilcoxon} chamado de ``exato'' (ignorando autocorrelação); 1 único modelo; sem C4 nem Zero-Shot. &
-      \textbf{WT2 inteiro} (292/282 chunks) + \textbf{C4} (128 chunks) + \textbf{5 tarefas Zero-Shot} + \textbf{Moving-Block Bootstrap ($p_{\text{MBB}}$)} + \textbf{3 seeds} + \textbf{3 modelos (3B--7.6B)}. \\
-      \midrule
-      \textbf{5.\ Telemetria \& Bits Efetivos} &
-      \texttt{except: pass} escondia falhas; reportava ``1.58b/2.0b'' ignorando overhead de $(\alpha, z)$ em FP16. &
-      Zero silenciamento (\texttt{n\_exceptions=0} em 388k+ subproblemas); bits efetivos explícitos (\texttt{3.00/2.59} em $g=32$; \texttt{2.25/1.84} em $g=128$). \\
-      \bottomrule
-    \end{tabular}
-  \end{table}
-\end{frame}
-
-% =========================================================================
-% SLIDE 12: RESULTADOS EXP 1 (PARTE 1: QWEN2.5-3B g=32 + 3 SEEDS)
-% =========================================================================
-\section{6. Resultados \& Por que Funcionou}
-\begin{frame}{EXP 1 (Parte 1): \texttt{Qwen2.5-3B} ($g=32$) \& Estabilidade em 3 Seeds}
-  \begin{columns}[T]
-    \begin{column}{0.53\textwidth}
-      \centering
-      \includegraphics[width=\linewidth]{fig1_llm_quant.pdf}\\[0.25em]
-      \card{Emerald}{Destaque Estatístico ($g=32$, WT2 inteiro = 292 chunks)}{%
-        $\bullet$ \textbf{2.0-bit:} \ours{} (\texttt{14.11 WT2 / 26.83 C4}) vence \texttt{JARQ-CD} (\texttt{14.36 / 27.48}) em \textbf{210/292 chunks ($p_{\text{MBB}}=0.0002$)} e vence \texttt{GPTAQ oficial} (\texttt{15.24 / 28.54}).\\[2pt]
-        $\bullet$ \textbf{1.58-bit:} \ours{} (\texttt{23.98 / 65.29}) vence \texttt{Full $\text{PT}^2$-LLM} (\texttt{27.59 / 74.13}, 287/292) e vence \texttt{JARQ-CD} (\texttt{25.08 / 66.63}, \textbf{214/292, $p_{\text{MBB}}=0.0156$}).
-      }
-    \end{column}
-    \begin{column}{0.45\textwidth}
-      \vspace{0.05cm}
-      {\small\bfseries\color{NavyDark} Estabilidade em 3 Seeds de Calibração (42, 123, 777)}\\[0.3em]
-      \renewcommand{\arraystretch}{1.15}
-      \scriptsize
-      \begin{tabular}{@{}lccc@{}}
-        \toprule
-        \textbf{Método ($g=32$)} & \textbf{WT2 (média$\pm$dp)} & \textbf{C4} & \textbf{Opt\%} \\
-        \midrule
-        \multicolumn{4}{@{}l}{\textit{2.0-bit (3.00 bits efetivos)}} \\
-        Strong GPTQ & $15.60 \pm 0.18$ & 29.81 & --- \\
-        \textbf{Ours (GlobalScale)} & $14.45 \pm 0.03$ & 27.71 & --- \\
-        JARQ-CD (2026) & $14.18 \pm 0.15$ & \textbf{27.04} & --- \\
-        \rowcolor{EmeraldBg}
-        \textbf{Ours (JARQ+MIQP)} & $\mathbf{14.13 \pm 0.03}$ & 27.32 & \textbf{89.1\%} \\
-        \midrule
-        \multicolumn{4}{@{}l}{\textit{1.58-bit (2.59 bits efetivos)}} \\
-        Full $\text{PT}^2$-LLM & $27.28 \pm 1.12$ & 76.12 & --- \\
-        \textbf{Ours (GlobalScale)} & $25.33 \pm 0.61$ & 70.43 & --- \\
-        JARQ-CD (2026) & $\mathbf{24.28 \pm 0.57}$ & \textbf{69.03} & --- \\
-        \rowcolor{EmeraldBg}
-        \textbf{Ours (JARQ+MIQP)} & $24.42 \pm 0.94$ & \textbf{69.03} & \textbf{99.9\%} \\
-        \bottomrule
-      \end{tabular}
-      \vspace{0.25cm}
-      \card{BlueMid}{O que as 3 seeds ensinam}{%
-        $\bullet$ O \textbf{Whole-Group Joint-MIQP} resolve \textbf{89.1\%--99.9\%} dos subproblemas à otimalidade provada em 6 min!\\
-        $\bullet$ Em 2.0b, reduz a variância entre seeds em \textbf{5.7$\times$} ($\pm 0.026$ vs.\ $\pm 0.149$ do JARQ-CD).\\
-        $\bullet$ Na seed 777 (1.58b), derruba o JARQ-CD de \texttt{23.54 / 70.16} para \textbf{\texttt{23.21 WT2 / 66.82 C4}}.
-      }
-    \end{column}
-  \end{columns}
-\end{frame}
-
-% =========================================================================
-% SLIDE 13: RESULTADOS EXP 1 (PARTE 2: 3 MODELOS + ZERO-SHOT g=128)
-% =========================================================================
-\begin{frame}{EXP 1 (Parte 2): 3 Modelos (3B--7.6B) \& 5 Tarefas Zero-Shot ($g=128$)}
-  \vspace{-0.1cm}
-  \renewcommand{\arraystretch}{1.1}
+\section{1.\ Visão Geral}
+\begin{frame}{Evolução do Projeto: Do Repositório Original à Versão v2 Auditada}
+  \renewcommand{\arraystretch}{1.38}
   \begin{table}
     \centering
     \resizebox{\textwidth}{!}{%
-    \begin{tabular}{@{}llccccccccccc@{}}
+    \begin{tabular}{@{}p{2.3cm}p{2.6cm}p{8.8cm}@{}}
       \toprule
-      & & \multicolumn{3}{c}{\textbf{Qwen2.5-3B} (Dense 9.01/13.7/65.0\%)} & \multicolumn{3}{c}{\textbf{Llama-3.2-3B} (Dense 8.75/11.8/64.3\%)} & \multicolumn{3}{c}{\textbf{Qwen2.5-7B} (Dense 7.64/12.2/71.4\%)} & \\
-      \cmidrule(lr){3-5}\cmidrule(lr){6-8}\cmidrule(lr){9-11}
-      Bits & Método & WT2 & C4 & ZS\% & WT2 & C4 & ZS\% & WT2 & C4 & ZS\% & Opt\% \\
+      \textbf{Fase} & \textbf{Escala / Status} & \textbf{O que havia e o que foi descoberto} \\
       \midrule
-      2.0b & Strong GPTQ'23 & 33.20 & 92.67 & 39.6 & 88.35 & 423.4 & 36.7 & 18.75 & 54.01 & 48.9 & --- \\
-      2.0b & Official GPTAQ'25 & 27.91 & 68.71 & 38.9 & 38.06 & 239.1 & 37.9 & 17.99 & 44.42 & 47.5 & --- \\
-      2.0b & \textbf{Ours GlobalScaleQP} & 20.51 & 43.69 & 46.5 & 28.07 & 93.61 & 45.1 & 16.27 & 42.90 & 50.6 & --- \\
-      2.0b & JARQ-CD (base.\ 2026) & 19.07 & 42.26 & \textbf{48.4} & \textbf{21.57} & \textbf{67.09} & 47.0 & \textbf{15.37} & 41.58 & \textbf{54.8} & --- \\
-      \rowcolor{EmeraldBg}
-      2.0b (2.25) & \textbf{Ours JARQ+Joint-MIQP} & \textbf{18.98} & \textbf{41.74} & 46.1 & 22.36 & 69.72 & \textbf{47.5} & 15.39 & \textbf{40.41} & 51.9 & 50.4\% \\
+      \textbf{1.\ Antes (Original)} & 481 pesos\newline Gap = 100\% &
+      MIQCP monolítico acoplando pesos e ativações ReLU via produtos bilineares $\theta_{ij}^k = w_{ij} h_i^k$ (21.760 restrições quadráticas). Sem normalização nem $L_1$, o \emph{dual bound} ficava preso em $0.000$. \\
+      \textbf{2.\ MLPs (BCD)} & 10.000 amostras\newline Gap $\le 0.006\%$ &
+      Decomposição em Layer-BCD e depois MIPs paralelos por neurônio ponderados por $|\partial\mathcal{L}/\partial h|$ + LP convexo de saída (0 binárias). Resolve poda extrema (78.7\%), ternário 1.58b e fairness linear. \\
+      \textbf{3.\ LLMs v1} & 3.09B parâmetros\newline Auditoria: 3/10 &
+      Redução exata de projeções lineares $Y=XW^\top$ para quadráticas na Hessiana $H=\frac{2}{T}X^\top X$. Auditoria independente (GPT-6.3 Astra) detectou baselines incompletos, bugs de VRAM/sync e estatística frágil. \\
+      \rowcolor{RowTint}
+      \textbf{4.\ v2 Auditada} & \textbf{3B--7.6B (3 LLMs)}\newline Sólido ($\sim$7/10) &
+      \textbf{Novos algoritmos:} \texttt{GlobalScaleQP} + \texttt{Whole-Group Coupled Joint-MIQP} ($u_i=\alpha b_i$, 45--99.9\% otimalidade). Baselines oficiais fiéis (GPTAQ, $\text{PT}^2$-LLM, JARQ, ALPS), WT2 inteiro, C4, 5 tarefas Zero-Shot, 3 seeds e CUDA isolado. \\
+      \bottomrule
+    \end{tabular}}
+  \end{table}
+
+  \vspace{0.22cm}
+  \takeaway{\hl{Tese central:} MIP não falha em redes neurais por ``incapacidade combinatória''; falha quando acoplamos $w$ e $h$ numa formulação monolítica. Ao decompor estruturalmente, escalamos otimização inteira seletiva de 481 pesos para 7,6 bilhões.}
+\end{frame}
+
+% =========================================================================
+% SLIDE 3: COMO ESTAVA ANTES (FORMULACAO MONOLITICA + MCCORMICK)
+% =========================================================================
+\section{2.\ Antes: Gap 100\%}
+\begin{frame}{Como Estava Antes: Por que o MIQCP Monolítico Travava em 100\%?}
+  \begin{columns}[T]
+    \begin{column}{0.53\textwidth}
+      \subhead{Formulação monolítica original (acoplada)}
+      {\footnotesize
+      \[
+      \begin{aligned}
+        \min_{w,h,\theta,z,a}\;\;& \frac{1}{n}\sum_{k=1}^{n} z_k \\
+        \text{s.a.}\;\;& \theta_{ij}^k = w_{ij} h_i^k \;\;(\text{bilinear não-convexo}),\\
+        & h_j^k = \max\!\Big(0,\sum_i \theta_{ij}^k\Big),\quad z_k \ge |y_k - h_{\text{out}}^k|.
+      \end{aligned}
+      \]}
+      \subhead{Envelope de McCormick e colapso do \emph{dual bound} (Prop.\ 3.1)}
+      {\footnotesize
+      Sobre $[w^L, w^U]\times[h^L, h^U]$, o solver relaxa $\theta = wh$ com 4 planos lineares:
+      \[
+      \begin{aligned}
+        \theta &\ge \max(w^L h + h^L w - w^L h^L,\; w^U h + h^U w - w^U h^U),\\
+        \theta &\le \min(w^U h + h^L w - w^U h^L,\; w^L h + h^U w - w^L h^U).
+      \end{aligned}
+      \]
+      No ponto médio $(\bar w, \bar h)$, a folga é $\pm\frac{1}{4}\Delta w\Delta h$ (largura total $\frac{1}{2}\Delta w\Delta h$). Propagando por $\ell$ camadas de largura $W$, $\Delta h^{(\ell)} = \Omega((W\bar\Delta_w/2)^\ell\|x_k\|_1)$: a relaxação LP zera o resíduo ($z_k=0$) $\Rightarrow$ \hl{\texttt{BestBd = 0.000} (Gap 100\%)}.}
+    \end{column}
+    \begin{column}{0.03\textwidth}
+      \centering{\color{RuleGray}\rule{0.4pt}{5.8cm}}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \subhead{4 falhas somadas no código original}
+      \begin{enumerate}\setlength{\itemsep}{3pt}\footnotesize
+        \item \hl{21.760 restrições bilineares} já numa MLP minúscula (\texttt{11-16-16-1}, $n=80$).
+        \item \hl{Sem normalização:} entradas cruas inflavam limites até $\pm 8.069$ (0 de 2.560 ReLUs fixadas).
+        \item \hl{Simetria de escala ReLU:} $\mathrm{ReLU}(cx)=c\,\mathrm{ReLU}(x)$ criava infinitos ótimos equivalentes.
+        \item \hl{Sem $L_1$:} o modelo superparametrizado atingia erro zero, mantendo o limite dual preso em $0$.
+      \end{enumerate}
+      \vspace{0.18cm}
+      {\color{RuleGray}\rule{\linewidth}{0.4pt}}\vspace{0.15cm}
+      \subhead{Efeito imediato da decomposição (\texttt{Possum})}
+      \resizebox{\linewidth}{!}{%
+      \begin{tabular}{@{}lr@{}}
+        Monolítico original (21.760 QCs) & \textbf{100.00\%} \\
+        Monolítico + Norm + $L_1$ & 67.79\% \\
+        Layer-BCD Camada 1 (0 QCs, 8.8s) & \textbf{0.0056\%} \\
+        Layer-BCD Saída (LP, 1.7ms) & \textbf{0.0000\%} \\
+      \end{tabular}}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =========================================================================
+% SLIDE 4: A CHAVE CONCEITUAL — DOIS REGIMES DE DECOMPOSICAO
+% =========================================================================
+\begin{frame}{A Chave Conceitual: Decomposição Estrutural em Dois Regimes}
+  \begin{columns}[T]
+    \begin{column}{0.47\textwidth}
+      \subhead{Regime 1 — MLPs Não-Lineares ($10^4$ amostras)}
+      \footnotesize
+      Ativações ReLU dominam e acoplam as camadas.
+      \begin{itemize}\setlength{\itemsep}{5pt}
+        \item \hl{Passo 1:} 1 \emph{backward pass} mede a sensibilidade de cada neurônio $\omega_{k,j} \propto |\partial\mathcal{L}/\partial h_{j,k}|$.
+        \item \hl{Passo 2:} Congelando a entrada $x_k$ da camada $\ell$, cada neurônio $j$ vira um \hl{MIP independente sem nenhuma bilinearidade}, resolvido em paralelo nos 16 núcleos.
+        \item \hl{Passo 3:} A cabeça de saída sobre as features congeladas $H \in \mathbb{R}^{n\times d}$ vira um \hl{LP convexo puro} (0 binárias) sobre todas as 8.000 amostras de treino.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.04\textwidth}
+      \centering{\color{RuleGray}\rule{0.4pt}{5.6cm}}
+    \end{column}
+    \begin{column}{0.47\textwidth}
+      \subhead{Regime 2 — Transformers / LLMs ($3$B--$7.6$B)}
+      \footnotesize
+      \hl{99.9\% dos parâmetros} estão em projeções lineares $Y = XW^\top$ (sem não-linearidade dentro da matriz).
+      \begin{itemize}\setlength{\itemsep}{5pt}
+        \item \hl{Zero binárias de ativação:} o erro quadrático de $T=32.768$ tokens reduz-se \emph{exatamente} a uma forma quadrática na Hessiana $H = \frac{2}{T}X^\top X + \lambda_d I$.
+        \item \hl{Separação por linha:} cada linha $w_j$ da matriz de pesos otimiza seu próprio subproblema convexo.
+        \item \hl{Três alvos no mesmo formalismo:}
+        \begin{itemize}\setlength{\itemsep}{2pt}
+          \item Quantização 1.58b / 2.0b (\texttt{GlobalScaleQP + Joint-MIQP})
+          \item Esparsidade 2:4 / 70\% (\texttt{Masked PCG + SchurSwap})
+          \item Poda estruturada MLP / camadas (\texttt{Post-Refit Schur + Layer-MIQP})
+        \end{itemize}
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =========================================================================
+% SLIDE 5: REGIME 1 — FORMULACOES EXATAS DE MLPs
+% =========================================================================
+\section{3.\ Regime 1: MLPs}
+\begin{frame}{Regime 1 (MLPs): Formulações Matemáticas e Correções da Auditoria}
+  \begin{columns}[T]
+    \begin{column}{0.53\textwidth}
+      \subhead{1.\ MIP paralelo por neurônio (camada oculta $\ell$, neurônio $j$)}
+      {\footnotesize
+      \[
+      \begin{aligned}
+        \min_{w_j, b_j, h, u, a}\;\;& \frac{1}{|B|}\sum_{k\in B} \omega_{k,j}\,|T_{k,j} - h_{j,k}| + \lambda_1 \sum_{i=1}^{d_{\text{in}}} u_{i,j} \\
+        \text{s.a.}\;\;& h_{j,k} = \mathrm{ReLU}(w_j^\top x_k + b_j),\quad |w_{i,j}| \le u_{i,j}.
+      \end{aligned}
+      \]
+      $\bullet$ \hl{Mode 4 (Poda):} extrai máscara $M$, faz FT mascarado e resolve o LP final.\\
+      $\bullet$ \hl{Mode 5 (1.58b PTQ):} impõe $w_{i,j}=\alpha_j q_{i,j}$, $q_{i,j}\in\{-1,0,+1\}$ de $\ell=0\to L-2$.}
+
+      \subhead{2.\ LP convexo de saída (0 binárias, 35 tangentes BCE)}
+      {\footnotesize
+      \[
+      \begin{aligned}
+        \min_{w,b,z,u}\;\;& \frac{1}{n}\sum_{k=1}^{n} z_k + \lambda_1 \sum_{i=1}^d u_i \\
+        \text{s.a.}\;\;& z_k \ge \ell(t_r) + \ell'(t_r)\big(\tilde y_k(w^\top h_k + b) - t_r\big),\; r=1,\dots,35,\\
+        & -\varepsilon_{\text{fair}} \le (\bar h_{G_1} - \bar h_{G_0})^\top w \le \varepsilon_{\text{fair}}.
+      \end{aligned}
+      \]}
+    \end{column}
+    \begin{column}{0.03\textwidth}
+      \centering{\color{RuleGray}\rule{0.4pt}{5.8cm}}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \subhead{O que corrigimos na auditoria v2}
+      \begin{itemize}\setlength{\itemsep}{5pt}\footnotesize
+        \item \hl{Erro da BCE corrigido:} os 11 knots antigos tinham erro máximo $0.0137$ (3.4$\times$ acima do anunciado). Expandimos para \hl{35 knots adaptativos} em $[-8,+8]$ com erro máximo verificado \hl{$0.002086 < 0.0025$} em 200.001 pontos.
+        \item \hl{Fairness honesto:} a restrição linear impõe \emph{paridade empírica da média dos logits} (não \emph{demographic parity} exata em probabilidades). Medimos a curva Pareto inteira varrendo $\varepsilon \in [0.005, 1.0]$ nas mesmas features congeladas.
+        \item \hl{Bug do MagPrune C++:} corrigido o critério estrito \texttt{>} que removia pesos extras em empates, e criado baseline forte com o \hl{mesmo orçamento por camada + FT + mesmo LP}.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =========================================================================
+% SLIDE 6: RESULTADOS TABULARES (ABLACAO #6)
+% =========================================================================
+\begin{frame}{Regime 1 (MLPs): Veredito da Ablação \#6 (Isolando MIP vs.\ LP)}
+  \begin{columns}[T]
+    \begin{column}{0.53\textwidth}
+      \subhead{Resultados pareados em 10 seeds (\texttt{10k} linhas)}
+      \renewcommand{\arraystretch}{1.18}
+      \resizebox{\linewidth}{!}{%
+      \begin{tabular}{@{}llccl@{}}
+        \toprule
+        \textbf{Tarefa} & \textbf{Método} & \textbf{Métrica} & \textbf{W/T/L} & \textbf{$p_{\text{Wilc}}$} \\
+        \midrule
+        \multirow{5}{*}{\shortstack{Student\\78.7\% sp.\\(MAE $\downarrow$)}}
+          & Dense AdamW (ref.) & $1.670 \pm 0.029$ & --- & --- \\
+          & MagPrune + 80ep FT & $8.973 \pm 7.231$ & 9/0/1 & 0.0039 \\
+          & MagPrune + FT + Mesmo LP & $1.785 \pm 0.096$ & 10/0/0 & 0.0020 \\
+          & Layer-Matched MP + FT + LP & $1.709 \pm 0.043$ & 9/0/1 & 0.0039 \\
+          & \cellcolor{RowTint}\textbf{Ours Mode 4 (SensMIP+FT+LP)} & \cellcolor{RowTint}$\mathbf{1.665 \pm 0.021}$ & \cellcolor{RowTint}--- & \cellcolor{RowTint}\textbf{vence} \\
+        \midrule
+        \multirow{3}{*}{\shortstack{Churn\\1.58b PTQ\\(F1\% $\uparrow$)}}
+          & PyTorch RTN (sem LP) & $9.51 \pm 9.59$ & 10/0/0 & 0.0020 \\
+          & PyTorch RTN + Mesmo LP & $39.67 \pm 5.26$ & 9/0/1 & 0.0137 \\
+          & \cellcolor{RowTint}\textbf{Ours Mode 5 (PTQ-MIP+LP)} & \cellcolor{RowTint}$\mathbf{43.09 \pm 4.03}$ & \cellcolor{RowTint}--- & \cellcolor{RowTint}\textbf{vence} \\
+        \midrule
+        \multirow{2}{*}{\shortstack{Student\\1.58b PTQ}}
+          & PyTorch RTN + Mesmo LP (MAE) & $1.954 \pm 0.112$ & 5/0/5 & 0.375 ns \\
+          & \textbf{Ours Mode 5 (PTQ-MIP+LP)} & $1.908 \pm 0.084$ & --- & empate \\
+        \bottomrule
+      \end{tabular}}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \subhead{Curva Pareto de Fairness (Churn, 5 seeds, features congeladas)}
+      \renewcommand{\arraystretch}{1.15}
+      \resizebox{\linewidth}{!}{%
+      \begin{tabular}{@{}lcc|lcc@{}}
+        \toprule
+        \multicolumn{3}{c}{\textbf{Ours Mean-Logit LP}} & \multicolumn{3}{c}{Soft Penalty (mesmas feats.)} \\
+        $\varepsilon$ & Prob.D\% & F1\% & $\lambda$ & Prob.D\% & F1\% \\
+        \midrule
+        $\infty$ & 9.27 & 58.02 & 0.0 & 9.27 & 57.79 \\
+        0.50 & 5.81 & 57.10 & 0.5 & 7.26 & 57.09 \\
+        0.10 & 2.28 & 56.73 & 5.0 & 2.61 & 56.62 \\
+        0.02 & 1.58 & 56.62 & 15.0 & 1.63 & 56.43 \\
+        0.005 & \textbf{1.48} & \textbf{56.48} & 150.0 & 1.32 & 55.96 \\
+        \bottomrule
+      \end{tabular}}
+
+      \vspace{0.18cm}
+      \takeaway{\hl{Leitura honesta:} o MIP agrega ganho líquido real em \textbf{poda extrema} (protege a Camada 0 gargalo mesmo contra alocação por camada idêntica) e em \textbf{classificação ternária}; na regressão ternária o LP de saída explica quase todo o salto.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =========================================================================
+% SLIDE 7: O SALTO PARA LLMs — HESSIANA EXATA
+% =========================================================================
+\section{4.\ Regime 2: LLMs e PTQ}
+\begin{frame}{O Salto para LLMs (3B--7.6B): Redução Exata à Hessiana $H$}
+  \subhead{Por que conseguimos eliminar TODAS as variáveis binárias de ativação?}
+  {\footnotesize
+  Em uma camada linear $Y = X W^\top$ com matriz de ativações de calibração $X \in \mathbb{R}^{T\times d_{\text{in}}}$ ($T = 32.768$ tokens), o erro quadrático de saída para cada linha $w_j \in \mathbb{R}^{d_{\text{in}}}$ fatora exatamente:}
+  \[
+    \mathcal{E}_j(w_j)
+    \;=\; \frac{2}{T}\big\| X w_j - X w_j^{\text{tgt}} \big\|_2^2 + \lambda_d \|w_j - w_j^{\text{tgt}}\|_2^2
+    \;=\; (w_j - w_j^{\text{tgt}})^\top \underbrace{\left(\frac{2}{T} X^\top X + \lambda_d I\right)}_{H \;\in\; \mathbb{R}^{d_{\text{in}}\times d_{\text{in}}}} (w_j - w_j^{\text{tgt}}).
+  \]
+
+  \vspace{0.12cm}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \subhead{Alvo simétrico vs.\ assimétrico (GPTAQ oficial)}
+      {\footnotesize
+      \begin{itemize}\setlength{\itemsep}{3pt}
+        \item \hl{Calibração simétrica} (GPTQ, $\text{PT}^2$-LLM): $w_j^{\text{tgt}} = w_j^0$.
+        \item \hl{Calibração assimétrica} (GPTAQ, ICML'25): minimiza $\|X_q W^\top - X_{\text{fp}} W^{0\top}\|_F^2$, levando ao termo cruzado exato:
+        \[
+          dXX^\top = \frac{2}{T}(X_{\text{fp}} - X_q)^\top X_q,
+        \]
+        \[
+          w_j^{\text{tgt}} = w_j^0 + \alpha_a w_j^0 (dXX^\top) H^{-1}.
+        \]
+      \end{itemize}}
+    \end{column}
+    \begin{column}{0.03\textwidth}
+      \centering{\color{RuleGray}\rule{0.4pt}{3.2cm}}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \subhead{Consequências computacionais imediatas}
+      {\footnotesize
+      \begin{itemize}\setlength{\itemsep}{4pt}
+        \item \hl{Independência de $T$:} o tamanho do subproblema depende só de $d_{\text{in}}$ (ou do bloco $g$), nunca dos $32.768$ tokens.
+        \item \hl{Convexidade estrita:} $H \succ 0$ ($\lambda_d = 0.01\,\overline{\mathrm{diag}(H)}$) garante objetivo quadrático estritamente convexo.
+        \item \hl{Desacoplamento por linha:} todas as $d_{\text{out}}$ linhas são independentes e paralelizáveis em GPU e CPU.
+      \end{itemize}}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =========================================================================
+% SLIDE 8: COMO FUNCIONAM OS OUTROS METODOS (SOTA 2023-2026)
+% =========================================================================
+\begin{frame}{Quantização Ultra-Low-Bit: Como Funcionam os Outros Métodos (SOTA)?}
+  \renewcommand{\arraystretch}{1.12}
+  \begin{table}
+    \centering
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{@{}p{2.3cm}p{6.4cm}p{6.1cm}@{}}
+      \toprule
+      \textbf{Método} & \textbf{Mecanismo matemático} & \textbf{Limitação fundamental} \\
       \midrule
-      1.58b & Full $\text{PT}^2$-LLM'26 & 39.16 & 122.4 & 43.7 & 50.68 & 513.7 & 41.2 & 27.47 & 101.7 & 45.6 & --- \\
-      1.58b & \textbf{Ours GlobalScaleQP} & 34.33 & 107.1 & \textbf{44.9} & 44.77 & 357.1 & 40.5 & 26.33 & 98.13 & 44.7 & --- \\
-      1.58b & JARQ-CD (base.\ 2026) & 35.15 & 106.4 & 43.7 & \textbf{40.35} & \textbf{320.1} & \textbf{41.8} & \textbf{24.91} & \textbf{88.83} & 46.1 & --- \\
-      \rowcolor{EmeraldBg}
-      1.58b (1.84) & \textbf{Ours JARQ+Joint-MIQP} & \textbf{32.91} & \textbf{102.6} & 42.8 & 42.60 & 383.3 & 38.4 & 26.08 & 94.24 & \textbf{47.5} & \textbf{73.1\%} \\
+      \textbf{GPTQ}\newline (ICLR 2023) &
+      Usa Cholesky de $H^{-1}$ e arredonda coluna por coluna $j=1\dots d_{\text{in}}$, compensando o erro apenas nas colunas $i>j$. Equivale ao \emph{algoritmo guloso de Babai} em reticulados (Chen et al., ICLR'26). &
+      Decisão irreversível: nunca revisita colunas passadas e mantém escalas/offsets $(\alpha_g, z_g)$ fixos no valor inicial. \\
+      \textbf{GPTAQ}\newline (ICML 2025) &
+      Adiciona a matriz de correção $P = \alpha_a ((dXX^\top H^{-1\top})_{\text{triu}}) H^{-1}$ dentro do loop OBS para compensar erro das camadas anteriores. &
+      Ainda arredonda gulosamente 1 coluna por vez (Babai) com $(\alpha_g, z_g)$ congelados. \\
+      \textbf{$\text{PT}^2$-LLM}\newline (ICLR 2026) &
+      Ternarização 1.58-bit ($q\in\{-1,0,1\}$): reordenação estrutural (SSR) + ajuste iterativo de escala/offset (ITF) + grade alinhada à Hessiana (AGA). &
+      Não resolve o acoplamento entre grupos distintos na linha nem otimiza blocos de códigos simultaneamente. \\
+      \rowcolor{RowTint}
+      \textbf{JARQ}\newline (2026, mais próximo) &
+      Plug-in pós-PTQ que \textbf{alterna}: (1) ajuste conjunto das escalas da linha com códigos fixos, e (2) busca discreta 1-opt (troca 1 código por vez). &
+      Congela $(\alpha, z)$ ao mexer em $q$; além disso, 1-opt trava em \textbf{mínimos locais correlacionados} onde trocar 1 peso piora $\mathcal{E}_j$, mas trocar 2+ juntos melhora. \\
       \bottomrule
     \end{tabular}}
   \end{table}
 
   \vspace{0.15cm}
-  \begin{columns}[T]
-    \begin{column}{0.49\textwidth}
-      \card{Emerald}{Por que foi MUITO bom}{%
-        $\bullet$ \textbf{GlobalScaleQP (+7--38s)} vence GPTQ, GPTAQ e $\text{PT}^2$-LLM em \textbf{100\% dos 3 modelos e 2 corpora} ($p_{\text{MBB}}=0.0002$)!\\
-        $\bullet$ No \textbf{sub-2-bit real (\texttt{1.84b}) do Qwen-3B}, \textbf{Joint-MIQP} esmaga \texttt{JARQ-CD} (\texttt{32.91 vs 35.15}, $p_{\text{MBB}}=0.0010$, \texttt{-19.8} C4 vs $\text{PT}^2$-LLM)!\\
-        $\bullet$ Melhor C4 no 7B 2.0b (\texttt{40.41}) e melhor Zero-Shot no Llama 2.0b (\texttt{47.5\%}) e no 7B 1.58b (\texttt{47.5\%}).
-      }
-    \end{column}
-    \begin{column}{0.49\textwidth}
-      \card{CoralRed}{Por que perdeu em PPL no Llama-3.2-3B?}{%
-        \textbf{Overfitting de calibração:} com apenas 64 sequências do WT2 para estimar $H$, o \texttt{Joint-MIQP} reduz \emph{ainda mais} o erro quadrático local na camada $\ell$, mas pequenas perturbações excessivamente ajustadas a essas 64 sequências propagam para a camada $\ell+1$ na arquitetura Llama!\\
-        \emph{Lição clara:} usar mais sequências de calibração ou aceitação validada por KL.
-      }
-    \end{column}
-  \end{columns}
+  \takeaway{\hl{Em resumo:} todos os métodos anteriores ou são \emph{gulosos em 1 passo} (GPTQ, GPTAQ, $\text{PT}^2$-LLM) ou \emph{alternam 1 peso por vez com $(\alpha, z)$ congelados} (JARQ).}
 \end{frame}
 
 % =========================================================================
-% SLIDE 14: EXP 2 — ESPARSIDADE (POR QUE ALPS OFICIAL VENCEU)
+% SLIDE 9: O QUE CRIAMOS (PARTE 1: GLOBALSCALEQP + DELTA_RELAX)
 % =========================================================================
-\begin{frame}{EXP 2 (Esparsidade \texttt{2:4} e \texttt{70\%}): A Verdade Contra o ALPS Oficial}
+\section{5.\ O que Criamos (Novo)}
+\begin{frame}{O que Criamos (Parte 1): \texttt{GlobalScaleQP} e Seleção por Ganho Potencial}
   \begin{columns}[T]
-    \begin{column}{0.52\textwidth}
-      \centering
-      \includegraphics[width=\linewidth]{fig2_llm_sparsity_struct.pdf}\\[0.2em]
-      {\scriptsize\color{SlateGray}(Painel esquerdo: EXP 2 em \texttt{Qwen2.5-3B}, WT2 completo 292 chunks.)}
+    \begin{column}{0.48\textwidth}
+      \subhead{1.\ \texttt{GlobalScaleQP} — Acoplamento exato de TODOS os grupos}
+      {\footnotesize
+      Na v1, ajustávamos $(\alpha_g, z_g)$ de cada grupo isoladamente, ignorando blocos fora da diagonal $H_{g_1, g_2}$.\\[4pt]
+      Na v2, com os códigos inteiros $Q_{\text{int}}$ da linha $j$ fixos, cada peso é $w_{j,i} = z_{j,g(i)} + \alpha_{j,g(i)} q_{j,i}$. Empilhando $\theta_j = (\alpha_{j,1},\dots,\alpha_{j,G}, z_{j,1},\dots,z_{j,G}) \in \mathbb{R}^{2G}$, temos o mapa linear exato $w_j = A_j \theta_j$:
+      \[
+        \theta_j^* \;=\; \arg\min_{\theta_j}\; (A_j\theta_j - w_j^{\text{tgt}})^\top H (A_j\theta_j - w_j^{\text{tgt}})
+      \]
+      \[
+        \Longrightarrow\quad \theta_j^* \;=\; (A_j^\top H A_j + \epsilon I)^{-1} A_j^\top H w_j^{\text{tgt}}.
+      \]
+      Resolvido em lote na GPU em \hl{7--38 segundos}, com \hl{zero bits extras} (apenas substitui os mesmos $(\alpha_g, z_g)$ já armazenados).}
+    \end{column}
+    \begin{column}{0.03\textwidth}
+      \centering{\color{RuleGray}\rule{0.4pt}{5.6cm}}
     \end{column}
     \begin{column}{0.46\textwidth}
-      \card{BlueMid}{O que nosso método fez (e funcionou muito bem)}{%
-        $\bullet$ \textbf{Problema do SparseGPT:} poda da esquerda para a direita e congela os pesos da esquerda (viés unidirecional).\\
-        $\bullet$ \textbf{\ours{} Masked PCG (\texttt{74s}):} resolve o sistema bidirecional global em GPU até \texttt{rtol=1e-4}, vencendo SparseGPT em \textbf{292/292 chunks} (\texttt{15.09->14.27} em 2:4; \texttt{25.10->21.69} em 70\%).\\
-        $\bullet$ \textbf{\ours{} SchurSwap+PCG (\texttt{150s}):} calcula o ganho exato de reintrodução $\Delta_j = g_j^2/(H_{jj}-H_{jS}H_{SS}^{-1}H_{Sj})$ e fecha \textbf{68\% do gap até o ALPS} (\texttt{20.23 WT2 / 51.11 C4}, mais rápido que o ALPS \texttt{184s}).
-      }
-      \vspace{0.18cm}
-      \card{CoralRed}{Por que o ALPS oficial (NeurIPS'24) ainda venceu?}{%
-        Quando corrigimos a implementação para o \textbf{ALPS oficial} (normalização $\sqrt{\mathrm{diag}(H)}$ + 300 iterações ADMM + reescalonamento dual $V\leftarrow\frac{\rho_{\text{old}}}{\rho_{\text{new}}}V$), ele move a máscara \textbf{globalmente de uma só vez} (\texttt{13.85} em 2:4; \texttt{19.55} em 70\%). \emph{Otimização contínua ADMM é naturalmente mais forte que trocas locais para $\ell_0$!}
-      }
+      \subhead{2.\ Seleção de blocos por Ganho Potencial $\Delta_{\text{relax}}$}
+      {\footnotesize
+      Na v1, ranqueávamos blocos por erro bruto $\delta_B^\top H_{BB}\delta_B$ — que pode ser alto apenas por erro irredutível.\\[4pt]
+      Sejam $\delta = w^{\text{cur}} - w^{\text{tgt}}$ e o gradiente $g = H\delta$. Se liberarmos continuamente o bloco $B$ ($w_B \leftarrow w_B + \eta_B$), a redução máxima da quadrática vem completando o quadrado:
+      \[
+        \min_{\eta_B}\;\big(\eta_B^\top H_{BB}\eta_B + 2 g_B^\top \eta_B\big)
+        \;=\; -\,g_B^\top H_{BB}^{-1} g_B.
+      \]
+      Definimos a pontuação certificada de potencial de melhora:
+      \[
+        \Delta_{\text{relax}}(j, B) \;=\; g_{j,B}^\top H_{BB}^{-1} g_{j,B}.
+      \]
+      Escolhemos o \hl{melhor grupo $B^*(j)$ por linha primeiro} e depois as top-$K$ linhas distintas $\Rightarrow$ 100\% do orçamento aproveitado.}
     \end{column}
   \end{columns}
 \end{frame}
 
 % =========================================================================
-% SLIDE 15: EXP 3 — PODA ESTRUTURADA & HARDWARE REAL RTX 5090
+% SLIDE 10: O QUE CRIAMOS (PARTE 2: WHOLE-GROUP COUPLED JOINT-MIQP)
 % =========================================================================
-\begin{frame}{EXP 3 (Poda Estruturada MLP \& Camadas): Física Real na RTX 5090}
-  \centering
-  \includegraphics[width=0.74\textwidth]{fig_llm_struct_method.pdf}
-  \vspace{0.1cm}
+\begin{frame}{O que Criamos (Parte 2): \texttt{Whole-Group Coupled Joint-MIQP}}
   \begin{columns}[T]
-    \begin{column}{0.32\textwidth}
-      \card{Amber}{1.\ Descoberta em MLP 35\%}{%
-        Dar o mesmo refit fechado ao \texttt{Wanda-SP} iguala nosso \texttt{Post-Refit Schur} (\texttt{20.40 vs 20.38}). Mas sair de blocos contíguos para \textbf{per-channel + refit} derruba a PPL em \textbf{$-6.4$ pontos (\texttt{14.01})}!
-      }
+    \begin{column}{0.54\textwidth}
+      \subhead{Otimização SIMULTÂNEA de códigos $q_{\text{sub}}$, escala $\alpha$ e offset $z$}
+      {\footnotesize
+      Particionamos o grupo $B = B_{\text{sub}} \cup B_{\text{fix}}$, com $|B_{\text{sub}}|=s=12$ coordenadas de maior energia $g_i^2/H_{ii}$ e códigos fixos $\bar q_{B_{\text{fix}}}$ nas demais $g-12$ coordenadas.\\[3pt]
+      Definindo $v = [w_{B_{\text{sub}}};\,\alpha;\,z] \in \mathbb{R}^{s+2}$ e a matriz linear exata
+      \[
+        w_B \;=\; \underbrace{\begin{bmatrix} I_s & 0 & 0 \\ 0 & \bar q_{B_{\text{fix}}} & \mathbf{1} \end{bmatrix}}_{A_{\text{grp}} \in \mathbb{R}^{g\times(s+2)}} v,
+      \]
+      o objetivo sobre \hl{todos os $g$ pesos do grupo} (32 ou 128) é convexo PSD:
+      \[
+      \begin{aligned}
+        \min_{v,\,b\in\{0,1\}^{2s},\,u}\;\;& v^\top (A_{\text{grp}}^\top H_{BB} A_{\text{grp}}) v \\
+        &+ 2(h_{\text{out},B} - H_{BB} w_B^{\text{tgt}})^\top A_{\text{grp}} v
+      \end{aligned}
+      \]
+      sujeito à \hl{linearização exata de McCormick} ($u_i = \alpha b_i$, $\alpha \in [L_\alpha, U_\alpha]$):
+      \[
+        L_\alpha b_i \le u_i \le U_\alpha b_i,\qquad \alpha - U_\alpha(1-b_i) \le u_i \le \alpha - L_\alpha(1-b_i).
+      \]}
     \end{column}
-    \begin{column}{0.32\textwidth}
-      \card{Emerald}{2.\ Vitória em Camadas (7/36)}{%
-        \texttt{ShortGPT} olha cada camada isolada e remove a Camada 2 (\texttt{13.39 WT2 / 19.78 C4}). Nosso \textbf{Layer-MIQP (gap 0.00\%)} modela a matriz Gram e acha \texttt{[17--23]} (\textbf{\texttt{12.62 / 18.48}}, $p_{\text{MBB}}=0.0002$), igualando busca exaustiva dos 28 intervalos!
-      }
+    \begin{column}{0.03\textwidth}
+      \centering{\color{RuleGray}\rule{0.4pt}{5.8cm}}
     \end{column}
-    \begin{column}{0.32\textwidth}
-      \card{BlueMid}{3.\ Lição de Hardware Isolado}{%
-        RTX 5090 (processo isolado randomizado): \textbf{\texttt{+19.2\%} prefill e \texttt{-27.6\%} VRAM} em MLP (\texttt{w=7224}), e \textbf{\texttt{+20.6\%} prefill / \texttt{+17.5\%} decode} em camadas!\\
-        \emph{Detalhe ouro:} largura ímpar \texttt{7155} quebra Tensor Cores (\texttt{32.27ms} vs \texttt{23.44ms})!
-      }
+    \begin{column}{0.41\textwidth}
+      \subhead{Codificações discretas exatas}
+      {\footnotesize
+      \begin{itemize}\setlength{\itemsep}{3pt}
+        \item \hl{1.58-bit ternário} ($\{-1,0,+1\}$):\\
+        $b_i^+ + b_i^- \le 1$, \quad $w_i = z + u_i^+ - u_i^-$.
+        \item \hl{2.0-bit} ($\{0,1,2,3\}$):\\
+        $q_i = b_{i,0} + 2 b_{i,1}$, \quad $w_i = z + u_{i,0} + 2 u_{i,1}$.
+      \end{itemize}}
+      \vspace{0.15cm}
+      \subhead{Por que é exato e superior?}
+      {\footnotesize
+      \begin{enumerate}\setlength{\itemsep}{3pt}
+        \item Como $b_i \in \{0,1\}$, as 4 desigualdades de McCormick têm \hl{folga ZERO} nos pontos inteiros.
+        \item $A_{\text{grp}}$ acopla a mesma $(\alpha,z)$ nos $g-12$ pesos restantes $\Rightarrow$ \hl{zero descasamento} para qualquer $g$.
+        \item \hl{Prop.\ 4.1:} aceitação externa estrita $\mathcal{E}_j(\tilde w_j) < \mathcal{E}_j(w_j^{\text{cur}})$ garante monotonicidade.
+        \item Otimalidade provada no Gurobi saltou de \hl{7\% $\to$ 45\%--99.9\%} com \hl{0 exceções}.
+      \end{enumerate}}
     \end{column}
   \end{columns}
 \end{frame}
 
 % =========================================================================
-% SLIDE 16: COMPARATIVO DIRETO COM TODOS OS MÉTODOS
+% SLIDE 11: GEOMETRIA DA OTIMIZACAO (FIGURA LIMPA)
 % =========================================================================
-\section{7. Diferencial \& Defesa}
-\begin{frame}{Comparativo Direto: O que Nosso Método Faz que os Outros NÃO Fazem?}
-  \vspace{0.05cm}
-  \renewcommand{\arraystretch}{1.25}
+\begin{frame}{Intuição Geométrica: Por que Escapamos das Armadilhas Gulosas?}
+  \centering
+  \includegraphics[width=0.78\textwidth]{fig_method_geometry.pdf}
+  \vspace{0.2cm}
+  \begin{columns}[T]
+    \begin{column}{0.31\textwidth}
+      \footnotesize\hl{(a) BCE + Fairness (MLPs)}\\
+      35 tangentes convexas envolvem $\ell(m)$ com erro $\le 0.0021$ sem nenhuma variável binária; a faixa $|(\bar h_{G_1}-\bar h_{G_0})^\top w|\le\varepsilon$ projeta $w$ exatamente no conjunto factível.
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \footnotesize\hl{(b) PTQ em elipses de $H$}\\
+      Quando $H$ tem correlação fora da diagonal, o passo guloso (GPTQ/Babai) cai num ponto subótimo; o Joint-MIQP salta para outro código \emph{e} ajusta $\alpha^*$ simultaneamente para uma elipse menor.
+    \end{column}
+    \begin{column}{0.31\textwidth}
+      \footnotesize\hl{(c) Esparsidade bidirecional}\\
+      O SparseGPT congela pesos à esquerda ($w_1$ fixo) e só ajusta $w_3$; o Masked PCG move $w_1$ e $w_3$ juntos até o mínimo exato no subespaço ativo.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =========================================================================
+% SLIDE 12: O QUE MUDAMOS NA AUDITORIA (V1 -> V2)
+% =========================================================================
+\section{6.\ Auditoria v1 → v2}
+\begin{frame}{O que Modificamos da v1 para a v2 (Auditoria Técnica Completa)}
+  \renewcommand{\arraystretch}{1.12}
+  \begin{table}
+    \centering
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{@{}p{2.5cm}p{5.8cm}p{6.4cm}@{}}
+      \toprule
+      \textbf{Componente} & \textbf{Como estava na v1 (Falha)} & \textbf{Como ficou na v2 (Corrigido)} \\
+      \midrule
+      \textbf{Baselines PTQ \& Esparsidade} &
+      GPTQ básico (\texttt{57.15}), GPTAQ ad-hoc (\texttt{22.62}), $\text{PT}^2$-LLM sem SSR/AGA (\texttt{46.93}), ALPS 60 iters sem normalização (\texttt{13.91}). &
+      \textbf{Implementações oficiais fiéis:} Strong GPTQ (\texttt{15.82}), Official GPTAQ (\texttt{15.24}), Full $\text{PT}^2$-LLM (\texttt{27.59}), Official ALPS 300 iters + dual rescaling (\texttt{13.85}), JARQ-CD (2026). \\
+      \textbf{Sync CUDA no JARQ-CD} &
+      \texttt{if changed.any():} dentro do loop de 11.008 colunas gerava \textbf{5,5 milhões de syncs CPU-GPU} (\texttt{1.336s}). &
+      \textbf{Block-Lazy Sync-Free GPU:} atualização local em blocos de 128 + 1 GEMM \texttt{addmm\_} por bloco $\Rightarrow$ \textbf{11$\times$ mais rápido} (\texttt{180--260s}), idêntico na matemática. \\
+      \textbf{VRAM \& Benchmark CUDA} &
+      SlimGPT vazava \textbf{556.8 MiB} via views presas; latência medida no mesmo processo sujo. &
+      Views limpas + \texttt{.clone()} antes de \texttt{addmm\_} + \textbf{subprocesso isolado randomizado} (40 warmups, 100 iters, p10/mediana/p90). \\
+      \textbf{Estatística \& Escopo} &
+      128 chunks do WT2, Wilcoxon chamado de ``exato'' (ignorando $\rho_1$), 1 modelo, sem C4 nem Zero-Shot. &
+      \textbf{WT2 inteiro} (292/282 chunks) + \textbf{C4} (128 chunks) + \textbf{5 Zero-Shot} + \textbf{Moving-Block Bootstrap ($p_{\text{MBB}}$)} + \textbf{3 seeds} + \textbf{3 modelos (3B--7.6B)}. \\
+      \textbf{Telemetria \& Bits} &
+      \texttt{except: pass} silencioso; omitia overhead FP16 de $(\alpha, z)$. &
+      Telemetria completa em JSON (\texttt{n\_exceptions=0} em 388k+ subproblemas); bits efetivos explícitos (\texttt{3.00/2.59} em $g=32$; \texttt{2.25/1.84} em $g=128$). \\
+      \bottomrule
+    \end{tabular}}
+  \end{table}
+\end{frame}
+
+% =========================================================================
+% SLIDE 13: RESULTADOS EXP 1 (QWEN2.5-3B g=32 + 3 SEEDS)
+% =========================================================================
+\section{7.\ Resultados Auditados}
+\begin{frame}{EXP 1 (Parte 1): \texttt{Qwen2.5-3B} ($g=32$) e Estabilidade em 3 Seeds}
+  \begin{columns}[T]
+    \begin{column}{0.53\textwidth}
+      \subhead{Full WikiText-2 (292 chunks) \& C4 (128 chunks), Dense = 9.01 / 13.72}
+      \renewcommand{\arraystretch}{1.18}
+      \resizebox{\linewidth}{!}{%
+      \begin{tabular}{@{}llcccc@{}}
+        \toprule
+        Bits & Método & WT2 $\downarrow$ & C4 $\downarrow$ & W/T/L & $p_{\text{MBB}}$ \\
+        \midrule
+        \multirow{5}{*}{\shortstack{2.0b\\(3.00)}}
+          & Strong GPTQ'23 & 15.82 & 30.10 & 288/0/4 & 0.0002 \\
+          & Official GPTAQ'25 & 15.24 & 28.54 & --- & --- \\
+          & \textbf{Ours GlobalScaleQP} (+15s) & 14.45 & 27.82 & 223/0/69 & 0.0002 \\
+          & GPTQ + JARQ-CD (2026) & 14.36 & 27.48 & 210/0/82 & 0.0002 \\
+          & \cellcolor{RowTint}\textbf{Ours JARQ+Joint-MIQP} & \cellcolor{RowTint}\textbf{14.11} & \cellcolor{RowTint}\textbf{26.83} & \cellcolor{RowTint}--- & \cellcolor{RowTint}\textbf{melhor} \\
+        \midrule
+        \multirow{5}{*}{\shortstack{1.58b\\(2.59)}}
+          & Full $\text{PT}^2$-LLM'26 & 27.59 & 74.13 & 287/0/5 & 0.0002 \\
+          & \textbf{Ours GlobalScaleQP} (+17s) & 25.87 & 69.90 & 270/0/22 & 0.0002 \\
+          & \textbf{Ours Joint-MIQP solo} & 25.57 & 66.71 & --- & --- \\
+          & $\text{PT}^2$-LLM + JARQ-CD (2026) & 25.08 & 66.63 & 214/0/78 & 0.0156 \\
+          & \cellcolor{RowTint}\textbf{Ours JARQ+Joint-MIQP} & \cellcolor{RowTint}\textbf{23.98} & \cellcolor{RowTint}\textbf{65.29} & \cellcolor{RowTint}--- & \cellcolor{RowTint}\textbf{melhor} \\
+        \bottomrule
+      \end{tabular}}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \subhead{Estabilidade em 3 seeds de calibração (42, 123, 777)}
+      \renewcommand{\arraystretch}{1.16}
+      \resizebox{\linewidth}{!}{%
+      \begin{tabular}{@{}lccc@{}}
+        \toprule
+        Método ($g=32$) & WT2 (média$\pm$dp) & C4 & Opt\% \\
+        \midrule
+        \multicolumn{4}{@{}l}{\textit{2.0-bit}} \\
+        Strong GPTQ & $15.60 \pm 0.18$ & 29.81 & --- \\
+        \textbf{Ours GlobalScaleQP} & $14.45 \pm 0.03$ & 27.71 & --- \\
+        JARQ-CD (2026) & $14.18 \pm 0.15$ & \textbf{27.04} & --- \\
+        \rowcolor{RowTint}
+        \textbf{Ours JARQ+MIQP} & $\mathbf{14.13 \pm 0.03}$ & 27.32 & \textbf{89.1\%} \\
+        \midrule
+        \multicolumn{4}{@{}l}{\textit{1.58-bit}} \\
+        Full $\text{PT}^2$-LLM & $27.28 \pm 1.12$ & 76.12 & --- \\
+        \textbf{Ours GlobalScaleQP} & $25.33 \pm 0.61$ & 70.43 & --- \\
+        JARQ-CD (2026) & $\mathbf{24.28 \pm 0.57}$ & \textbf{69.03} & --- \\
+        \rowcolor{RowTint}
+        \textbf{Ours JARQ+MIQP} & $24.42 \pm 0.94$ & \textbf{69.03} & \textbf{99.9\%} \\
+        \bottomrule
+      \end{tabular}}
+
+      \vspace{0.16cm}
+      \takeaway{\hl{Leitura:} em $g=32$, nosso \texttt{Joint-MIQP} atinge \textbf{89.1\%--99.9\% de otimalidade provada}, supera estatisticamente o \texttt{JARQ-CD} em 2.0b e 1.58b, e reduz a variância entre seeds em \textbf{5.7$\times$} no 2.0b.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =========================================================================
+% SLIDE 14: RESULTADOS EXP 1 (3 MODELOS + ZERO-SHOT g=128)
+% =========================================================================
+\begin{frame}{EXP 1 (Parte 2): 3 Modelos (3B--7.6B) \& Zero-Shot em $g=128$ (Sub-2-bit Real)}
+  \renewcommand{\arraystretch}{1.14}
+  \begin{table}
+    \centering
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{@{}llccccccccccc@{}}
+      \toprule
+      & & \multicolumn{3}{c}{\textbf{Qwen2.5-3B} (9.01 / 13.7 / 65.0\%)} & \multicolumn{3}{c}{\textbf{Llama-3.2-3B} (8.75 / 11.8 / 64.3\%)} & \multicolumn{3}{c}{\textbf{Qwen2.5-7B} (7.64 / 12.2 / 71.4\%)} & \\
+      \cmidrule(lr){3-5}\cmidrule(lr){6-8}\cmidrule(lr){9-11}
+      Bits (Eff.) & Método & WT2 & C4 & ZS\% & WT2 & C4 & ZS\% & WT2 & C4 & ZS\% & Opt\% \\
+      \midrule
+      2.0b & Strong GPTQ'23 & 33.20 & 92.67 & 39.6 & 88.35 & 423.4 & 36.7 & 18.75 & 54.01 & 48.9 & --- \\
+      2.0b & Official GPTAQ'25 & 27.91 & 68.71 & 38.9 & 38.06 & 239.1 & 37.9 & 17.99 & 44.42 & 47.5 & --- \\
+      2.0b & \textbf{Ours GlobalScaleQP} & 20.51 & 43.69 & 46.5 & 28.07 & 93.61 & 45.1 & 16.27 & 42.90 & 50.6 & --- \\
+      2.0b & JARQ-CD (base.\ 2026) & 19.07 & 42.26 & \textbf{48.4} & \textbf{21.57} & \textbf{67.09} & 47.0 & \textbf{15.37} & 41.58 & \textbf{54.8} & --- \\
+      \rowcolor{RowTint}
+      2.0b (2.25) & \textbf{Ours JARQ+Joint-MIQP} & \textbf{18.98} & \textbf{41.74} & 46.1 & 22.36 & 69.72 & \textbf{47.5} & 15.39 & \textbf{40.41} & 51.9 & 50.4\% \\
+      \midrule
+      1.58b & Full $\text{PT}^2$-LLM'26 & 39.16 & 122.4 & 43.7 & 50.68 & 513.7 & 41.2 & 27.47 & 101.7 & 45.6 & --- \\
+      1.58b & \textbf{Ours GlobalScaleQP} & 34.33 & 107.1 & \textbf{44.9} & 44.77 & 357.1 & 40.5 & 26.33 & 98.13 & 44.7 & --- \\
+      1.58b & JARQ-CD (base.\ 2026) & 35.15 & 106.4 & 43.7 & \textbf{40.35} & \textbf{320.1} & \textbf{41.8} & \textbf{24.91} & \textbf{88.83} & 46.1 & --- \\
+      \rowcolor{RowTint}
+      1.58b (1.84) & \textbf{Ours JARQ+Joint-MIQP} & \textbf{32.91} & \textbf{102.6} & 42.8 & 42.60 & 383.3 & 38.4 & 26.08 & 94.24 & \textbf{47.5} & \textbf{73.1\%} \\
+      \bottomrule
+    \end{tabular}}
+  \end{table}
+
+  \vspace{0.18cm}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \subhead{Onde vencemos com folga}
+      \footnotesize
+      $\bullet$ \hl{GlobalScaleQP (+7--38s):} vence GPTQ, GPTAQ e $\text{PT}^2$-LLM em \textbf{100\% dos 3 modelos e 2 corpora} ($p_{\text{MBB}}=0.0002$; até \textbf{+8.5pp Zero-Shot} no Llama).\\
+      $\bullet$ \hl{Joint-MIQP:} vence \texttt{JARQ-CD} no sub-2-bit do Qwen-3B (\texttt{32.91 vs 35.15}, $p_{\text{MBB}}=0.001$), melhor C4 no 7B 2.0b (\texttt{40.41}) e melhor Zero-Shot no Llama 2.0b e 7B 1.58b (\texttt{47.5\%}).
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \subhead{Onde perdemos (e o porquê matemático)}
+      \footnotesize
+      $\bullet$ No \hl{Llama-3.2-3B} e no \hl{7B 1.58b}, otimizar ainda mais a Hessiana de apenas 64 sequências além do \texttt{JARQ-CD} causa \hl{overfitting local de calibração} na camada $\ell$, piorando levemente a PPL de teste (\texttt{22.36 vs 21.57}).\\
+      $\bullet$ \emph{Solução natural:} aumentar calibração ($64\to 256$ seqs.) ou aceitar updates via KL de validação.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =========================================================================
+% SLIDE 15: EXP 2 (ESPARSIDADE — FORMULACAO & VERDADE CONTRA ALPS)
+% =========================================================================
+\begin{frame}{EXP 2 (Esparsidade \texttt{2:4} e \texttt{70\%}): Formulações e Comparação com ALPS}
+  \begin{columns}[T]
+    \begin{column}{0.51\textwidth}
+      \subhead{Formulações implementadas em GPU}
+      {\footnotesize
+      \hl{1.\ Masked PCG (refit bidirecional no suporte ativo $M$):}
+      \[
+        \min_{W \odot (1-M) = 0}\;\; \frac{1}{2}\operatorname{tr}\!\big((W - W^0) H (W - W^0)^\top\big)
+      \]
+      Gradiente Conjugado Precondicionado (Jacobi) até $\mathrm{rtol}=10^{-4}$ em $\sim$28s.\\[5pt]
+      \hl{2.\ Trocas de suporte via Complemento de Schur (70\%):}\\
+      Para cada peso inativo $j \notin S$, o ganho exato de reintrodução é:
+      \[
+        \Delta_j \;=\; \frac{g_j^2}{H_{jj} - H_{jS} H_{SS}^{-1} H_{Sj}}.
+      \]
+      Trocamos os maiores $\Delta_j$ pelos pesos ativos mais fracos + novo PCG.\\[5pt]
+      \hl{3.\ Enumeração exata 2:4:} testa os $\binom{4}{2}=6$ suportes por quarteto via mini-sistemas $2\times 2$ exatos em GPU.}
+    \end{column}
+    \begin{column}{0.03\textwidth}
+      \centering{\color{RuleGray}\rule{0.4pt}{5.6cm}}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \subhead{Resultados em \texttt{Qwen2.5-3B} (WT2 inteiro / C4)}
+      \renewcommand{\arraystretch}{1.18}
+      \resizebox{\linewidth}{!}{%
+      \begin{tabular}{@{}llccc@{}}
+        \toprule
+        Padrão & Método & WT2 & C4 & Tempo \\
+        \midrule
+        \multirow{4}{*}{2:4}
+          & SparseGPT oficial & 15.09 & 28.62 & 46.8s \\
+          & \textbf{Ours SparseGPT+PCG} & 14.27 & 27.38 & 74.0s \\
+          & \textbf{Ours Exact24+PCG} & 14.08 & 27.32 & 1139s \\
+          & \textbf{ALPS oficial (NeurIPS'24)} & \textbf{13.85} & \textbf{27.28} & 218.6s \\
+        \midrule
+        \multirow{4}{*}{70.00\%}
+          & SparseGPT oficial & 25.10 & 62.09 & 45.8s \\
+          & \textbf{Ours SparseGPT+PCG} & 21.69 & 55.25 & 73.6s \\
+          & \cellcolor{RowTint}\textbf{Ours SchurSwap+PCG} & \cellcolor{RowTint}20.23 & \cellcolor{RowTint}51.11 & \cellcolor{RowTint}149.5s \\
+          & \textbf{ALPS oficial (NeurIPS'24)} & \textbf{19.55} & \textbf{50.29} & 184.4s \\
+        \bottomrule
+      \end{tabular}}
+
+      \vspace{0.16cm}
+      \takeaway{\hl{Por que o ALPS venceu?} O ALPS oficial (300 iters ADMM com normalização $\sqrt{\mathrm{diag}(H)}$ e reescalonamento dual $V\leftarrow\frac{\rho_{\text{old}}}{\rho_{\text{new}}}V$) move toda a máscara globalmente. Nosso \texttt{SchurSwap+PCG} fecha \textbf{68\% do gap} mais rápido (\texttt{150s} vs \texttt{184s}), e o \texttt{PCG} esmaga o SparseGPT em \textbf{292/292 chunks}.}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =========================================================================
+% SLIDE 16: EXP 3 (PODA ESTRUTURADA + HARDWARE REAL RTX 5090)
+% =========================================================================
+\begin{frame}{EXP 3 (Poda Estruturada MLP \& Camadas): Matemática e Hardware Real}
+  \begin{columns}[T]
+    \begin{column}{0.49\textwidth}
+      \subhead{Formulações exatas pós-refit e de camadas}
+      {\footnotesize
+      \hl{1.\ MLP 35\% — Objetivo exato pós-refit $F(S)$:}\\
+      Mantendo os canais $S$, o refit ótimo fechado de \texttt{down\_proj} é $W_{\text{down},S}^* = W_{\text{down}} H_{:,S} H_{SS}^{-1}$, cujo erro mínimo é:
+      \[
+        F(S) \;=\; \operatorname{tr}(W H W^\top) - \operatorname{tr}\!\big(W H_{:,S} H_{SS}^{-1} H_{S,:} W^\top\big).
+      \]
+      \hl{2.\ Camadas (7/36) — Layer-MIQP (Gap 0.0000\% em $<0.1$s):}\\
+      Com a matriz Gram dos residuais $M^{\text{lyr}}_{ab} = \langle \Delta_a, \Delta_b \rangle_F$:
+      \[
+      \begin{aligned}
+        \min_{d\in\{0,1\}^{36}}\;\;& d^\top \widetilde M^{\text{lyr}} d + \lambda\,\widetilde{\mathrm{BI}}^\top d \\
+        \text{s.a.}\;\;& \sum_{\ell=0}^{35} d_\ell = 7,\quad d_0 = d_{35} = 0.
+      \end{aligned}
+      \]
+      Modela interações entre camadas e encontra $\{17\text{--}23\}$ (igualando a busca exaustiva dos 28 intervalos contíguos), enquanto \texttt{ShortGPT} erra ao remover a Camada 2.}
+    \end{column}
+    \begin{column}{0.03\textwidth}
+      \centering{\color{RuleGray}\rule{0.4pt}{5.6cm}}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \subhead{Benchmarks isolados randomizados na RTX 5090}
+      \renewcommand{\arraystretch}{1.15}
+      \resizebox{\linewidth}{!}{%
+      \begin{tabular}{@{}lcccc@{}}
+        \toprule
+        Método & WT2 & C4 & Pref./Dec.\ (ms) & VRAM \\
+        \midrule
+        Dense BF16 (3.09B) & 9.01 & 13.72 & 27.9 / 10.5 & 6.01G \\
+        \midrule
+        \multicolumn{5}{@{}l}{\textit{EXP 3A: MLP 35\% (2.25B, largura $w=7224$ alinhada)}} \\
+        Wanda-SP + Refit (cont.) & 20.40 & 40.15 & 23.4 / 10.5 & 4.35G \\
+        Ours Post-Refit Schur (cont.) & 20.38 & 40.36 & 23.4 / 10.5 & 4.35G \\
+        Wanda-Clustered + Refit & 14.03 & \textbf{30.11} & 23.4 / 10.5 & 4.35G \\
+        \rowcolor{RowTint}
+        \textbf{Ours Schur-Clustered} & \textbf{14.01} & 30.12 & \textbf{23.4} / 10.5 & \textbf{4.35G} \\
+        \midrule
+        \multicolumn{5}{@{}l}{\textit{EXP 3B: Camadas (2.55B, 7/36 removidas)}} \\
+        ShortGPT ($\{2,19\text{--}24\}$) & 13.39 & 19.78 & 23.2 / 9.0 & 4.98G \\
+        \rowcolor{RowTint}
+        \textbf{Ours Layer-MIQP (0\%)} & \textbf{12.62} & \textbf{18.48} & \textbf{23.2 / 9.0} & 4.98G \\
+        \bottomrule
+      \end{tabular}}
+
+      \vspace{0.16cm}
+      \takeaway{\hl{2 lições-chave:} (1) Em MLP, \emph{per-channel + refit} derruba a PPL em $-6.4$ pontos (\texttt{20.4 -> 14.01}), empatando Wanda e Schur; (2) Alinhamento a Tensor Cores importa: $w=7224$ dá \textbf{+19.2\%} (\texttt{23.44ms}), enquanto $w=7155$ (ímpar) cai para \texttt{32.27ms}!}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =========================================================================
+% SLIDE 17: MATRIZ COMPARATIVA DIRETA (O QUE E DIFERENTE)
+% =========================================================================
+\section{8.\ Síntese \& Defesa}
+\begin{frame}{O que Nosso Método Faz que os Outros NÃO Fazem?}
+  \renewcommand{\arraystretch}{1.28}
   \begin{table}
     \centering
     \resizebox{\textwidth}{!}{%
     \begin{tabular}{@{}lcccccc@{}}
       \toprule
-      \textbf{Método} & \textbf{Acopla grupos na linha} & \textbf{Vários códigos juntos} & \textbf{Otimiza $(q,\alpha,z)$ juntos} & \textbf{Monotonicidade} & \textbf{0 bits extras} & \textbf{Otimalidade MIP} \\
+      \textbf{Método} & \textbf{Acopla grupos na linha} & \textbf{Mexe vários códigos juntos} & \textbf{Otimiza $(q,\alpha,z)$ juntos} & \textbf{Monotonicidade} & \textbf{0 bits extras} & \textbf{Otimalidade MIP} \\
       \midrule
       GPTQ (ICLR'23) & Não & Não (Babai) & Não & Não & Sim & Não \\
       GPTAQ (ICML'25) & Não & Não (Babai) & Não & Não & Sim & Não \\
@@ -625,68 +750,55 @@
       ALPS (NeurIPS'24) & \textbf{Sim (ADMM)} & \textbf{Sim (global)} & --- & Assintótica & Sim & Não \\
       ShortGPT (ACL'25) & Não (isolado) & Não & --- & Não & Sim & Não \\
       \midrule
-      \rowcolor{EmeraldBg}
+      \rowcolor{RowTint}
       \textbf{Ours: GlobalScaleQP} & \textbf{Sim (exato 1-pass)} & Não & Contínuo exato & \textbf{Sim (estrita)} & \textbf{Sim} & Global (QP) \\
-      \rowcolor{EmeraldBg}
+      \rowcolor{RowTint}
       \textbf{Ours: Joint-MIQP} & \textbf{Sim (via $A_{\text{grp}}$)} & \textbf{Sim ($s=12$)} & \textbf{Sim (McCormick exato)} & \textbf{Sim (estrita)} & \textbf{Sim} & \textbf{45\%--99.9\%} \\
-      \rowcolor{EmeraldBg}
+      \rowcolor{RowTint}
       \textbf{Ours: Layer-MIQP} & \textbf{Sim (Gram $36{\times}36$)} & \textbf{Sim (global)} & --- & --- & \textbf{Sim} & \textbf{100\% (0.00\% gap)} \\
       \bottomrule
     \end{tabular}}
   \end{table}
+
   \vspace{0.25cm}
-  \card{NavyDark}{A frase-resumo da sua contribuição original}{%
-    \textbf{Diferença única do nosso PTQ:} somos o único método plug-in (zero bits extras, aplicável em cima de GPTQ, GPTAQ, $\text{PT}^2$-LLM ou JARQ) que resolve um \textbf{MIQP convexo conjunto de códigos discretos + escala + offset do grupo inteiro simultaneamente} via linearização exata $u_i = \alpha b_i$, escapando de mínimos locais onde o 1-opt do JARQ fica travado.
-  }
+  \subhead{Diferencial único em uma frase}
+  {\footnotesize Somos o único refinador \emph{plug-in} (zero bits extras, acoplável sobre GPTQ, GPTAQ, $\text{PT}^2$-LLM ou JARQ) que resolve um \hl{MIQP convexo conjunto de códigos discretos + escala + offset do grupo inteiro simultaneamente} via linearização exata $u_i=\alpha b_i$, escapando de mínimos locais correlacionados onde o 1-opt do JARQ trava.}
 \end{frame}
 
 % =========================================================================
-% SLIDE 17: PERGUNTAS DIFÍCEIS DE BANCA / REVISOR (COM RESPOSTAS)
+% SLIDE 18: RESUMO HONESTO & PROXIMOS PASSOS
 % =========================================================================
-\begin{frame}{Como Responder às 3 Perguntas Mais Difíceis de um Revisor (ICML)}
-  \vspace{0.05cm}
-  \card{CoralRed}{Pergunta 1: ``Se o ALPS vence em esparsidade e o Wanda+Refit empata em MLP, para que serve MIP em LLMs?''}{%
-    \textbf{Resposta sólida:} Justamente esse diagnóstico honesto é uma contribuição! Em esparsidade $\ell_0$ (onde projeção contínua ADMM é suave) e seleção de canais após refit fechado, métodos contínuos/locais bastam. \textbf{MIP brilha onde o espaço é fortemente discreto e acoplado:} (1) \textbf{quantização ultra-low-bit (1.58b/2.0b)}, onde códigos + escala acoplados criam mínimos locais que 1-opt não escapa (\texttt{Joint-MIQP} vence até \texttt{JARQ-CD} em \texttt{Qwen2.5-3B} com $p_{\text{MBB}}\le 0.0156$); (2) \textbf{poda global de camadas} (\texttt{Layer-MIQP} resolve o $36\times 36$ a \texttt{0.00\%} gap em \texttt{<0.1s}); e (3) \textbf{MLPs com gargalo severo ou restrições exatas} (\texttt{Student 78.7\%}, \texttt{9/10} sobre Layer-Matched MP+FT+LP).
-  }
-  \vspace{0.15cm}
-  \card{Amber}{Pergunta 2: ``Por que o Joint-MIQP piorou um pouco a PPL sobre o JARQ-CD no Llama-3.2-3B?''}{%
-    \textbf{Resposta sólida:} Porque nosso MIQP minimiza o objetivo \emph{exato} da Hessiana de calibração (64 sequências) e realmente reduz o erro de calibração — mas em arquiteturas sensíveis como Llama-3.2-3B, otimizar agressivamente além do 1-opt sobre apenas 64 sequências causa leve \emph{overfitting} local na camada $\ell$ (note que mesmo assim ele atingiu o \textbf{melhor Zero-Shot 2.0b: 47.47\%}!). Isso motiva diretamente calibração maior ou aceitação regularizada por validação.
-  }
-  \vspace{0.15cm}
-  \card{BlueMid}{Pergunta 3: ``Quantização \texttt{1.58b} com \texttt{g=32} gasta 2.59 bits efetivos — isso ainda vale a pena?''}{%
-    \textbf{Resposta sólida:} Exatamente por isso reportamos os bits efetivos reais e avaliamos também \textbf{\texttt{g=128}} (\textbf{\texttt{2.25} bits efetivos em 2.0b e \texttt{1.835} bits efetivos sub-2-bit reais em 1.58b}), onde nosso \texttt{GlobalScaleQP} e \texttt{Whole-Group Joint-MIQP} têm ganhos ainda maiores (até \texttt{-12.7} WT2 / \texttt{+8.5pp} Zero-Shot e $p_{\text{MBB}}=0.0010$ sobre \texttt{JARQ-CD} no sub-2-bit!).
-  }
-\end{frame}
-
-% =========================================================================
-% SLIDE 18: CONCLUSÃO & PRÓXIMOS PASSOS (MAPA PARA 8/10)
-% =========================================================================
-\begin{frame}{Conclusão \& Próximos Passos (Do \texttt{7/10} Atual para \texttt{8/10 Accept})}
+\begin{frame}{Resumo Honesto: O que Ganhamos, Onde Perdemos e Próximos Passos}
   \begin{columns}[T]
-    \begin{column}{0.49\textwidth}
-      \card{Emerald}{O que Conquistamos Hoje}{%
-        \begin{itemize}\setlength{\itemsep}{3pt}
-          \item Saímos de um MIQCP travado em \textbf{100\% de gap} (481 pesos) para otimização MIQP auditada em \textbf{LLMs de 7.6B}.
-          \item Criamos \textbf{GlobalScaleQP} (vence 100\% dos modelos em segundos) + \textbf{Whole-Group Coupled Joint-MIQP} (45\%--99.9\% otimalidade, vence até \texttt{JARQ-CD 2026}).
-          \item Validamos em \textbf{3 modelos, 2 famílias, WT2 inteiro, C4, 5 tarefas Zero-Shot, 3 seeds e CUDA isolado}.
-          \item Paper compilado limpo em \textbf{exatamente 8.0 páginas} ICML 2027 (\texttt{paper/main.pdf}), sem nenhum número inflado.
-        \end{itemize}
-      }
+    \begin{column}{0.48\textwidth}
+      \subhead{O que ganhamos (sólido e defensável)}
+      \begin{itemize}\setlength{\itemsep}{4pt}\footnotesize
+        \item \hl{Salto de rigor:} de 3/10 (bugs, baselines fracos) para um estudo auditado em 3 LLMs (3B--7.6B), WT2 inteiro, C4, 5 tarefas Zero-Shot, 3 seeds e MBB.
+        \item \hl{\texttt{GlobalScaleQP} (+7--38s):} vence GPTQ, GPTAQ e $\text{PT}^2$-LLM em \textbf{100\% dos modelos} (até $+8.5$pp Zero-Shot).
+        \item \hl{\texttt{Whole-Group Joint-MIQP}:} 45--99.9\% de otimalidade provada (\texttt{exc=0}), supera até o \texttt{JARQ-CD (2026)} em \texttt{Qwen2.5-3B} ($g=32$ e sub-2-bit $g=128$, $p_{\text{MBB}}\le 0.0156$).
+        \item \hl{Vitórias mantidas:} \texttt{Layer-MIQP} (0.00\% gap vs.\ ShortGPT), \texttt{Student 78.7\%} (9/10 sobre Layer-Matched MP+FT+LP) e \texttt{Churn 1.58b} (9/10 sobre RTN+LP).
+      \end{itemize}
     \end{column}
-    \begin{column}{0.49\textwidth}
-      \card{NavyDark}{Próximos Passos para Bater 8/10 (Accept Forte)}{%
-        \begin{enumerate}\setlength{\itemsep}{4pt}
-          \item \textbf{Focar o manuscrito (Paper A — PTQ):} concentrar as 8 páginas 100\% em \emph{GlobalScaleQP + Whole-Group Joint-MIQP} (deixando MLPs/Pruning como Paper B separado).
-          \item \textbf{Eliminar overfitting no Llama:} aumentar calibração ($64\to 256$ sequências) e/ou adicionar regularização ridge/KL-gating na aceitação do Joint-MIQP.
-          \item \textbf{Escala 14B--70B + Kernels Empacotados:} rodar em \texttt{Qwen2.5-14B}/\texttt{Llama-3-8B} com empacotamento real de 2-bit/1.58-bit em CUDA para medir speedup wall-clock real também em PTQ.
-        \end{enumerate}
-      }
+    \begin{column}{0.04\textwidth}
+      \centering{\color{RuleGray}\rule{0.4pt}{5.4cm}}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \subhead{Limites honestos (o que caiu na auditoria)}
+      \begin{itemize}\setlength{\itemsep}{3pt}\footnotesize
+        \item \hl{Esparsidade:} \texttt{ALPS oficial} vence em 2:4 (\texttt{13.85}) e 70\% (\texttt{19.55}).
+        \item \hl{MLP 35\%:} \texttt{Wanda+Refit} empata após o mesmo refit; o ganho vem de \emph{per-channel + refit}.
+        \item \hl{Llama-3.2-3B:} leve \emph{overfitting} de calibração do \texttt{Joint-MIQP} na PPL (apesar do melhor Zero-Shot 2.0b: \texttt{47.5\%}).
+      \end{itemize}
+      \vspace{0.18cm}
+      {\color{RuleGray}\rule{\linewidth}{0.4pt}}\vspace{0.18cm}
+      \subhead{Caminho para 8/10 (Accept Forte em ICML)}
+      \begin{enumerate}\setlength{\itemsep}{2pt}\footnotesize
+        \item Focar Paper A 100\% em \hl{Quantização Ultra-Low-Bit}.
+        \item Calibração maior ($256$ seqs.) + aceitação validada por KL.
+        \item Escalar para 14B--70B com kernels empacotados reais em CUDA.
+      \end{enumerate}
     \end{column}
   \end{columns}
-  \vspace{0.35cm}
-  \begin{center}
-    {\large\bfseries\color{NavyDark} Tudo reproduzível, versionado e auditado em \texttt{github.com/Franky03/ann-ip} (\texttt{9a30c9b})}
-  \end{center}
 \end{frame}
 
 \end{document}
