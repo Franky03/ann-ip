@@ -3,7 +3,10 @@ Clean 3-split data loading (Calibration / Held-Out Validation / Frozen Test)
 with true seeded non-overlapping sampling and exact linear + full-model bit accounting.
 """
 
+import gzip
+import json
 import math
+from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
 import numpy as np
@@ -100,6 +103,12 @@ def load_wt2_splits(
     }
 
 
+LOCAL_C4_CACHE = {
+    "train": Path("/home/kaiky/ann-ip/ptq_icml/cache/c4-train.00000-of-01024.json.gz"),
+    "validation": Path("/home/kaiky/ann-ip/ptq_icml/cache/c4-validation.00000-of-00008.json.gz"),
+}
+
+
 def _stream_c4_tokens(
     tok,
     split: str,
@@ -107,22 +116,43 @@ def _stream_c4_tokens(
     skip_docs: int = 0,
     min_chars: int = 150,
 ) -> torch.Tensor:
-    """Deterministic streaming token collector from allenai/c4 with explicit document skip."""
-    ds = load_dataset("allenai/c4", "en", split=split, streaming=True)
+    """
+    Deterministic token collector from allenai/c4 with explicit document skip.
+    Reads 100% offline from local cached first shard (byte-for-byte identical to HF streaming!)
+    when present, avoiding HF Hub 429 rate limits permanently.
+    """
     buf: List[int] = []
     seen_valid = 0
-    for row in ds:
-        txt = row.get("text", "")
-        if len(txt) < min_chars:
-            continue
-        if seen_valid < skip_docs:
+    local_path = LOCAL_C4_CACHE.get(split)
+    if local_path is not None and local_path.exists() and local_path.stat().st_size > 1024:
+        with gzip.open(local_path, "rt", encoding="utf-8") as f:
+            for line in f:
+                row = json.loads(line)
+                txt = row.get("text", "")
+                if len(txt) < min_chars:
+                    continue
+                if seen_valid < skip_docs:
+                    seen_valid += 1
+                    continue
+                ids = tok(txt, add_special_tokens=False).input_ids
+                buf.extend(ids)
+                seen_valid += 1
+                if len(buf) >= target_tokens:
+                    break
+    else:
+        ds = load_dataset("allenai/c4", "en", split=split, streaming=True)
+        for row in ds:
+            txt = row.get("text", "")
+            if len(txt) < min_chars:
+                continue
+            if seen_valid < skip_docs:
+                seen_valid += 1
+                continue
+            ids = tok(txt, add_special_tokens=False).input_ids
+            buf.extend(ids)
             seen_valid += 1
-            continue
-        ids = tok(txt, add_special_tokens=False).input_ids
-        buf.extend(ids)
-        seen_valid += 1
-        if len(buf) >= target_tokens:
-            break
+            if len(buf) >= target_tokens:
+                break
     if len(buf) < target_tokens:
         raise RuntimeError(f"C4 split={split} yielded only {len(buf)} < {target_tokens} tokens.")
     return torch.tensor(buf[:target_tokens], dtype=torch.long)
