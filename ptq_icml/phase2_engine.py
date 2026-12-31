@@ -716,6 +716,7 @@ def gated_multicode_refine(
                 val_help_rej += 1
 
     if n_acc > 0:
+        torch.cuda.empty_cache()
         Q, Sc_c, Zp_c, _ = global_scale_qp(W, Q, Qi, Sc_c, Zp_c, H, group_size, use_offset=True)
 
     return Q, Qi, Sc_c, Zp_c, {
@@ -942,8 +943,11 @@ def run_quant_config(
                     H_c_p = H_c_in[perm][:, perm]
                     H_v_p = H_v_in[perm][:, perm]
                     mu_p = mu_in[perm]
-                    # UNDAMPED fold Hessians permuted! (Fixes Astra's damping catch!)
+                    # UNDAMPED fold Hessians permuted! Free unpermuted copies immediately to save ~8 GB VRAM on down_proj!
                     H_f_c_p = H_f_in[:, perm][:, :, perm].contiguous() if H_f_in is not None else None
+                    del H_f_in
+                    H_f_d[name] = None
+                    torch.cuda.empty_cache()
 
                     gs = agg["gate_summary"]
                     k_proj = top_rows if ("o_proj" in name or "down_proj" in name) else max(top_rows // 2, 60)
@@ -1042,7 +1046,8 @@ def run_quant_config(
                     agg["E_heldout_bf16"] += eval_hessian_loss(Q_bf16.to(torch.float64), W0, H_v)
                     mod.weight.data.copy_(Q_bf16)
 
-                    del W0, W_in, H_c_in, H_v_in, H_f_in, H_f_c_p, st, W_p, H_p, Q_p, Qi_p, Sc, Zp, Q_unp, Q_final
+                    del W0, W_in, H_c_in, H_v_in, H_f_c_p, st, W_p, H_p, Q_p, Qi_p, Sc, Zp, Q_unp, Q_final
+                    torch.cuda.empty_cache()
 
                 del H_c_d, mu_d, H_v_d, H_f_d
                 torch.cuda.empty_cache()
