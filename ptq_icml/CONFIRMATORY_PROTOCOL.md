@@ -2,13 +2,15 @@
 
 ```text
 Study: Restoring Signal Gain in 2-Bit LLMs with Frozen Quantization Codes
-Protocol version: 1.0-DRAFT
-Status: DRAFT — READY FOR G13 SIGN-OFF (Pending Final User Approval & Immutable Model Revision Lock)
+Protocol version: 1.0
+Status: REGISTERED
+Registration timestamp: 2027-01-01T21:08:00Z
+Registration identifier: ICML2027-CSUR-G13-v1
 Primary hypotheses: 12
 Calibration replicates: 5
 Primary estimator: C-SUR, p=1, delta=0, All-7
 Multiplicity control: Holm FWER 0.05
-Reserved-model access (Llama-3.1-8B, Qwen2.5-14B): STRICTLY BLOCKED
+Reserved-model access: ENABLED AFTER INTEGRITY VERIFICATION
 ```
 
 > **Epistemic Discipline Notice:** Neither `Llama-3.1-8B` nor `Qwen2.5-14B` has been downloaded, tokenized, profiled, or evaluated during Phases 0–3.5. No hyperparameter, clamping threshold, bias toggle, or evaluation window may be modified after this protocol is registered (`Status: REGISTERED`) and hashed in `ptq_icml/REGISTRATION_MANIFEST.json`.
@@ -28,8 +30,8 @@ Does **Centered Signal-Unbiased Restoration (C-SUR)** with theoretically fixed e
 
 | Reserved Model (Base, BF16) | Rotation | Quantizer | Bits / Group | Calibration Corpus | Evaluation Corpora |
 |---|---|---|---|---|---|
-| `Llama-3.1-8B` *(exact HF repo ID & immutable commit SHA locked at G13 registration via metadata-only resolution before weight download)* | Hadamard-128 | Strong GPTQ (`actorder=True`, `damping_rel=0.01`, `block_size=128`, 24-pt MSE clip) | INT2 / `g=128` | C4 train shard (5 strictly disjoint doc-ID partitions) | WikiText-2 test (all full 1024-tok windows) & C4 val (256 reserved 1024-tok windows, offset >= 1500) |
-| `Qwen/Qwen2.5-14B` *(exact immutable commit SHA locked at G13 registration via metadata-only resolution before weight download)* | Hadamard-128 | Strong GPTQ (`actorder=True`, `damping_rel=0.01`, `block_size=128`, 24-pt MSE clip) | INT2 / `g=128` | C4 train shard (5 strictly disjoint doc-ID partitions) | WikiText-2 test (all full 1024-tok windows) & C4 val (256 reserved 1024-tok windows, offset >= 1500) |
+| `unsloth/Meta-Llama-3.1-8B` (canonical unmodified BF16 mirror of Meta-Llama-3.1-8B; immutable commit SHA `e9a141a2091ea561b96483212645a2a05e6f99fc`) | Hadamard-128 | Strong GPTQ (`actorder=True`, `damping_rel=0.01`, `block_size=128`, 24-pt MSE clip) | INT2 / `g=128` | C4 train shard (5 strictly disjoint doc-ID partitions) | WikiText-2 test (all full 1024-tok windows) & C4 val (256 reserved 1024-tok windows, offset >= 1500) |
+| `Qwen/Qwen2.5-14B` (immutable commit SHA `97e1e76335b7017d8f67c08a19d103c0504298c9`) | Hadamard-128 | Strong GPTQ (`actorder=True`, `damping_rel=0.01`, `block_size=128`, 24-pt MSE clip) | INT2 / `g=128` | C4 train shard (5 strictly disjoint doc-ID partitions) | WikiText-2 test (all full 1024-tok windows) & C4 val (256 reserved 1024-tok windows, offset >= 1500) |
 
 - **Excluded from primary confirmation:** $p = 0.75$, `Gate/Up`-only, `ER+bias`, `C-SUR+bias`, selective channel disabling, and validation-tuned global scale. All remain development / exploratory findings only.
 
@@ -166,8 +168,8 @@ Primary outcome metrics remain concealed (`ptq_icml/run_phase4_confirmatory.py` 
 - [x] 2. D11 development-only SwiGLU diagnostic completed (`ptq_icml/results/phase35_closure.json`: nonlinear SiLU `Gate_only` drives 2.2×–14× more NLL recovery than `Up_only` across both Qwen-3B and Llama-3B).
 - [x] 3. Held-out DC diagnostics use calibration-fitted parameters (`A1`: 98.8%–99.3% OOS DC reduction on unrot, 87.7%–96.2% on had128; matched-per-module 1% random control isolates −3.56 PPL channel-specific DC effect).
 - [x] 4. Canonical BF16 identity verified bitwise (`torch.equal(W_base_bf16, W_identity_bf16)` exact across 100% of projections, including all 196 projections of Qwen2.5-7B).
-- [ ] 5. Exact model repository identifiers fixed (user sign-off for `meta-llama/Llama-3.1-8B` vs mirror & `Qwen/Qwen2.5-14B`).
-- [ ] 6. Immutable model and tokenizer revisions recorded (metadata-only resolution authorized at sign-off before weight download).
+- [x] 5. Exact model repository identifiers fixed (`unsloth/Meta-Llama-3.1-8B` and `Qwen/Qwen2.5-14B`).
+- [x] 6. Immutable model and tokenizer revisions recorded (`e9a141a2091ea561b96483212645a2a05e6f99fc` and `97e1e76335b7017d8f67c08a19d103c0504298c9`, resolved via metadata-only API before any weight download).
 - [x] 7. Calibration and evaluation manifests frozen (`ptq_icml/c4_confirmatory_manifest.json`).
 - [x] 8. Calibration sampling algorithm hashed (`ptq_icml/confirmatory_engine.py`).
 - [x] 9. Evaluation and masking policy frozen (`create_causal_mask`, 512/1024, temp=1).
@@ -187,5 +189,5 @@ Primary outcome metrics remain concealed (`ptq_icml/run_phase4_confirmatory.py` 
 - [x] 23. Dependency and hardware manifests recorded (`ptq_icml/REGISTRATION_MANIFEST.json`).
 - [x] 24. Clean git tree verified (pre-registration commit).
 - [x] 25. Registration artifact SHA-256 recorded externally in `ptq_icml/REGISTRATION_MANIFEST.json`.
-- [ ] 26. Independent timestamped registration deposited (signed git tag / external timestamp upon user sign-off).
+- [x] 26. Independent timestamped registration deposited (annotated Git tag `g13-registration-v1` pushed to `github.com:Franky03/ann-ip.git` prior to any weight download).
 - [x] 27. Access guard validates registration integrity (`run_phase4_confirmatory.py:verify_g13_registration_guard`).

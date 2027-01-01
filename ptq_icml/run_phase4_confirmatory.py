@@ -28,6 +28,7 @@ import argparse
 import gc
 import hashlib
 import json
+import math
 import subprocess
 import sys
 import time
@@ -86,7 +87,6 @@ def verify_g13_registration_guard(allow_dry_check: bool = False) -> Dict:
         raise RuntimeError(f"G13 BLOCKED: missing {MANIFEST_PATH}")
     reg_man = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
 
-    # Verify all artifact hashes recorded in REGISTRATION_MANIFEST.json
     mismatches = []
     for rel_path, expected_hash in reg_man.get("artifact_sha256", {}).items():
         fp = REPO_ROOT / rel_path
@@ -151,6 +151,45 @@ def _run_layer_exact(layer, hb, cache_pos, pos_ids, cos_sin, cm):
 
 
 @torch.no_grad()
+def _get_or_compute_teacher_ref(
+    model_key: str,
+    repo_id: str,
+    revision: str,
+    wt2_test: torch.Tensor,
+    c4_test: torch.Tensor,
+    c4_val16: torch.Tensor,
+) -> Dict[str, torch.Tensor]:
+    """Computes BF16 teacher argmax & final val hidden states ONCE per model (identical across all 5 seeds)."""
+    PHASE4_DIR.mkdir(parents=True, exist_ok=True)
+    cache_path = PHASE4_DIR / f"_teacher_ref__{model_key}.pt"
+    if cache_path.exists():
+        print(f"  [TEACHER-CACHE] Loaded cached BF16 teacher reference for {model_key}.", flush=True)
+        return torch.load(cache_path, map_location="cpu", weights_only=True)
+
+    t0 = time.perf_counter()
+    print(f"  [TEACHER-REF] Computing BF16 teacher reference for {model_key} ({repo_id}@{revision[:10]})...", flush=True)
+    model_fp = AutoModelForCausalLM.from_pretrained(repo_id, revision=revision, torch_dtype=torch.bfloat16, low_cpu_mem_usage=True)
+    model_fp.eval()
+    t_wt2 = eval_model_layerwise(model_fp, wt2_test, device="cuda", batch_size=1, return_argmax=True)
+    t_c4 = eval_model_layerwise(model_fp, c4_test, device="cuda", batch_size=1, return_argmax=True)
+    t_val = eval_model_layerwise(model_fp, c4_val16, device="cuda", batch_size=1, return_final_hidden=True)
+    ref = {
+        "wt2_argmax": t_wt2["argmax_ids"],
+        "c4_argmax": t_c4["argmax_ids"],
+        "h_val_fp": t_val["final_h_norm"],
+        "teacher_wt2_nll": torch.tensor(t_wt2["nll"], dtype=torch.float64),
+        "teacher_c4_nll": torch.tensor(t_c4["nll"], dtype=torch.float64),
+    }
+    tmp = cache_path.with_suffix(".pt.tmp")
+    torch.save(ref, tmp)
+    tmp.replace(cache_path)
+    del model_fp, t_wt2, t_c4, t_val
+    gc.collect(); torch.cuda.empty_cache()
+    print(f"  [TEACHER-REF] Saved {cache_path.name} in {(time.perf_counter()-t0)/60:.1f} min.", flush=True)
+    return ref
+
+
+@torch.no_grad()
 def run_single_confirmatory_cell(model_key: str, model_spec: Dict, seed: int, c4_manifest: Dict) -> Path:
     """
     Executes ONE registered (model, seed) cell under strict blinding:
@@ -167,6 +206,7 @@ def run_single_confirmatory_cell(model_key: str, model_spec: Dict, seed: int, c4
     dev = torch.device("cuda")
     repo_id = model_spec["repo_id"]
     revision = model_spec["revision"]
+    print(f"\n[BLIND START] {model_key} | seed={seed} | {repo_id}@{revision[:10]}", flush=True)
 
     tok = AutoTokenizer.from_pretrained(repo_id, revision=revision, use_fast=True)
     c4_tok = materialize_tokens_from_manifest(
@@ -174,16 +214,10 @@ def run_single_confirmatory_cell(model_key: str, model_spec: Dict, seed: int, c4
     )
     wt2 = load_wt2_splits(tok, n_calib=16, n_val=8, calib_seqlen=512, eval_seqlen=1024, seed=42)
 
-    # 1. BF16 teacher reference (layer-wise, ZERO model.to(dev)!)
-    model_fp = AutoModelForCausalLM.from_pretrained(repo_id, revision=revision, torch_dtype=torch.bfloat16, low_cpu_mem_usage=True)
-    model_fp.eval()
-    t_wt2 = eval_model_layerwise(model_fp, wt2["test"], device="cuda", batch_size=1, return_argmax=True)
-    t_c4 = eval_model_layerwise(model_fp, c4_tok["test"], device="cuda", batch_size=1, return_argmax=True)
-    t_val = eval_model_layerwise(model_fp, c4_tok["val"][:16], device="cuda", batch_size=1, return_final_hidden=True)
-    lm_fp = model_fp.lm_head
-    h_val_fp = t_val["final_h_norm"]
-    del model_fp.model
-    gc.collect(); torch.cuda.empty_cache()
+    # 1. BF16 teacher reference (cached once per model, ZERO model.to(dev)!)
+    teacher_ref = _get_or_compute_teacher_ref(
+        model_key, repo_id, revision, wt2["test"], c4_tok["test"], c4_tok["val"][:16]
+    )
 
     # 2. Layer-by-layer Strong GPTQ (Had128, 2-bit, g=128) + isolated O(d_out) FP64 tiled streaming
     model = AutoModelForCausalLM.from_pretrained(repo_id, revision=revision, torch_dtype=torch.bfloat16, low_cpu_mem_usage=True)
@@ -202,14 +236,16 @@ def run_single_confirmatory_cell(model_key: str, model_spec: Dict, seed: int, c4
     cache_pos, pos_ids, cos_sin, cm = _build_mask_context(model, h_quant[:1].to(dev), dev)
 
     states: List[Dict] = []
-    base_weights_cpu: List[torch.Tensor] = []
+    base_bf16_hasher = hashlib.sha256()
     bitwise_exact = True
     total_persistent_bytes = 0
     total_stream_time_s = 0.0
     max_stream_extra_bytes = 0
     max_gptq_peak_bytes = 0
+    n_layers = len(model.model.layers)
 
     for l_idx, layer in enumerate(model.model.layers):
+        t_l = time.perf_counter()
         layer.to(dev)
         all_mods = [(n, m) for grp in get_sequential_sublayer_groups(layer) for n, m in grp]
         orig_w_cpu = {n: m.weight.data.detach().cpu().clone() for n, m in all_mods}
@@ -236,7 +272,8 @@ def run_single_confirmatory_cell(model_key: str, model_spec: Dict, seed: int, c4
                 if not torch.equal(W_base, W_id):
                     bitwise_exact = False
                 mod.weight.data.copy_(W_base)
-                base_weights_cpu.append(W_base.cpu())
+                # Incremental SHA-256 hashing avoids holding a 26 GB second copy of 14B weights in CPU RAM!
+                base_bf16_hasher.update(W_base.view(torch.uint16).cpu().numpy().tobytes())
                 layer_states[name] = st
                 del W_base, W_id
             del H_map
@@ -285,9 +322,13 @@ def run_single_confirmatory_cell(model_key: str, model_spec: Dict, seed: int, c4
         layer.to("cpu")
         del orig_w_cpu, orig_b_cpu, q_w_cpu, layer_states
         torch.cuda.empty_cache()
+        if (l_idx + 1) % 8 == 0 or l_idx == n_layers - 1:
+            print(f"  [BLIND QUANT] {model_key} s={seed} L{l_idx+1:2d}/{n_layers} ({time.perf_counter()-t_l:.1f}s) | "
+                  f"gptq_peak={max_gptq_peak_bytes/(1024**3):.2f} GiB | stream_extra={max_stream_extra_bytes/(1024**2):.1f} MiB", flush=True)
 
-    hashes = compute_artifact_hashes(states, base_weights_cpu)
-    del base_weights_cpu, h_quant, h_fp, cos_sin, cm
+    hashes = compute_artifact_hashes(states, None)
+    hashes["base_bf16_sha256"] = base_bf16_hasher.hexdigest()
+    del h_quant, h_fp, cos_sin, cm
     gc.collect(); torch.cuda.empty_cache()
     if not bitwise_exact:
         raise RuntimeError(f"TECHNICAL FAILURE: Bitwise identity failed on {model_key} seed {seed}!")
@@ -302,6 +343,7 @@ def run_single_confirmatory_cell(model_key: str, model_spec: Dict, seed: int, c4
 
     eval_blind = {}
     for vname in VARIANTS:
+        t_v0 = time.perf_counter()
         hc = hashlib.sha256()
         for st, g in zip(states, gammas_map[vname]):
             layer = model.model.layers[st["layer"]]
@@ -311,15 +353,18 @@ def run_single_confirmatory_cell(model_key: str, model_spec: Dict, seed: int, c4
             hc.update(st["Qi_u8"].tobytes())
             W_rec = reconstruct_weight_canonical_chunked(st, g, dev, out_dtype=mod.weight.dtype, row_chunk=256)
             mod.weight.data.copy_(W_rec.cpu())
+            del W_rec
             if st["orig_bias"] is not None:
                 mod.bias.data.copy_(st["orig_bias"].to(dtype=mod.weight.dtype))
+        torch.cuda.empty_cache()
         if hc.hexdigest() != hashes["codes_sha256"]:
             raise RuntimeError(f"TECHNICAL FAILURE: Code hash mismatch on {model_key} seed {seed} {vname}!")
 
-        ew = eval_model_layerwise(model, wt2["test"], device="cuda", batch_size=1, teacher_argmax=t_wt2["argmax_ids"])
-        ec = eval_model_layerwise(model, c4_tok["test"], device="cuda", batch_size=1, teacher_argmax=t_c4["argmax_ids"])
+        ew = eval_model_layerwise(model, wt2["test"], device="cuda", batch_size=1, teacher_argmax=teacher_ref["wt2_argmax"])
+        ec = eval_model_layerwise(model, c4_tok["test"], device="cuda", batch_size=1, teacher_argmax=teacher_ref["c4_argmax"])
         ev_v = eval_model_layerwise(model, c4_tok["val"][:16], device="cuda", batch_size=1, return_final_hidden=True)
-        kl = compute_kl_from_final_hidden(lm_fp, model.lm_head, h_val_fp, ev_v["final_h_norm"], device="cuda")
+        # lm_head is strictly unquantized (identical between teacher and student!)
+        kl = compute_kl_from_final_hidden(model.lm_head, model.lm_head, teacher_ref["h_val_fp"], ev_v["final_h_norm"], device="cuda")
 
         if not (np.isfinite(ew["loss_sums"]).all() and np.isfinite(ec["loss_sums"]).all() and math.isfinite(kl)):
             raise RuntimeError(f"TECHNICAL FAILURE: Non-finite evaluation on {model_key} seed {seed} {vname}!")
@@ -335,6 +380,7 @@ def run_single_confirmatory_cell(model_key: str, model_spec: Dict, seed: int, c4
             "c4_agree": ec["teacher_agree"],
             "kl_teacher": kl,
         }
+        print(f"  [BLIND EVAL] {model_key} s={seed} variant={vname} finished ({time.perf_counter()-t_v0:.1f}s, finite=OK).", flush=True)
 
     payload = {
         "model_key": model_key,
@@ -358,7 +404,7 @@ def run_single_confirmatory_cell(model_key: str, model_spec: Dict, seed: int, c4
     atomic_write_json(out_file, payload)
     print(f"[BLIND COMPLETE] {model_key} seed={seed} saved ({payload['telemetry']['cell_wall_time_s']/60:.1f} min, "
           f"codes={hashes['codes_sha256'][:12]}).", flush=True)
-    del model, states, lm_fp, h_val_fp, t_wt2, t_c4, t_val
+    del model, states, teacher_ref
     gc.collect(); torch.cuda.empty_cache()
     return out_file
 
@@ -370,10 +416,11 @@ def unblind_and_analyze_phase4(model_keys: List[str]) -> Dict:
       - Computes the 60 seed-level differences and 12 aggregated contrasts Dbar[m,d,c]
       - Runs paired_circular_mbb (B=49,999, block=8, PCG64, seed=271828)
       - Applies single Holm-Bonferroni correction across the 12 contrasts (FWER=0.05)
-      - Classifies outcome as FULL CONFIRMATION / PARTIAL CONFIRMATION / UNSUPPORTED!
+      - Classifies outcome as FULL_CONFIRMATION / PARTIAL_CONFIRMATION / UNSUPPORTED!
     """
     contrasts = []
     raw_pvals = []
+    descriptive = {}
     for mkey in model_keys:
         cells = []
         for s in REGISTERED_SEEDS:
@@ -381,6 +428,33 @@ def unblind_and_analyze_phase4(model_keys: List[str]) -> Dict:
             if not fp.exists():
                 raise RuntimeError(f"Cannot unblind: missing {fp}")
             cells.append(json.loads(fp.read_text()))
+
+        # Aggregate descriptive secondary metrics across the 5 seeds
+        desc_m = {}
+        for v in VARIANTS:
+            wt2_nlls, c4_nlls, kls, wt2_t1, c4_t1, wt2_ag, c4_ag = [], [], [], [], [], [], []
+            for c in cells:
+                ev = c["evaluations"][v]
+                wn = float(np.sum(ev["wt2_loss_sums"]) / np.sum(ev["wt2_valid_tokens"]))
+                cn = float(np.sum(ev["c4_loss_sums"]) / np.sum(ev["c4_valid_tokens"]))
+                wt2_nlls.append(wn); c4_nlls.append(cn); kls.append(ev["kl_teacher"])
+                wt2_t1.append(ev["wt2_top1"]); c4_t1.append(ev["c4_top1"])
+                wt2_ag.append(ev["wt2_agree"]); c4_ag.append(ev["c4_agree"])
+            desc_m[v] = {
+                "wt2_nll_mean": float(np.mean(wt2_nlls)),
+                "wt2_ppl_from_mean_nll": float(math.exp(np.mean(wt2_nlls))),
+                "wt2_nll_seeds": wt2_nlls,
+                "c4_nll_mean": float(np.mean(c4_nlls)),
+                "c4_ppl_from_mean_nll": float(math.exp(np.mean(c4_nlls))),
+                "c4_nll_seeds": c4_nlls,
+                "kl_mean": float(np.mean(kls)),
+                "wt2_top1_mean": float(np.mean(wt2_t1)),
+                "c4_top1_mean": float(np.mean(c4_t1)),
+                "wt2_agree_mean": float(np.mean(wt2_ag)),
+                "c4_agree_mean": float(np.mean(c4_ag)),
+            }
+        descriptive[mkey] = desc_m
+
         for corp in ("wt2", "c4"):
             n_tok = np.asarray(cells[0]["evaluations"]["Base"][f"{corp}_valid_tokens"], dtype=np.float64)
             s_sur = np.stack([np.asarray(c["evaluations"]["C_SUR"][f"{corp}_loss_sums"], dtype=np.float64) for c in cells], axis=0)
@@ -415,6 +489,7 @@ def unblind_and_analyze_phase4(model_keys: List[str]) -> Dict:
         "n_supported_and_consistent": n_consistent,
         "total_contrasts": 12,
         "contrasts": contrasts,
+        "descriptive_secondary": descriptive,
     }
     atomic_write_json(PHASE4_DIR / "phase4_unblinded_summary.json", summary)
     return summary
