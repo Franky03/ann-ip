@@ -1,0 +1,98 @@
+\documentclass{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm,booktabs,hyperref}
+
+\newtheorem{proposition}{Proposition}
+\newtheorem{corollary}{Corollary}
+
+\title{Restoring Signal Gain in 2-Bit LLMs with Frozen Quantization Codes}
+\author{Anonymous Authors}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Layerwise post-training quantization (PTQ) algorithms typically optimize local squared reconstruction error (MSE), yet tighter MSE minimization in ultra-low-bit (2-bit) language models can systematically degrade end-to-end perplexity and KL divergence—even when reconstruction error is measured on shared full-precision activations. Building on classical unit-gain reconstruction in signal processing and recent analyses of signal attenuation under compression, we study a closed-form family of channel-wise centered gain corrections $\gamma(p) = (\sigma_y/\sigma_z)\rho^{-p}$ applied to \emph{frozen} integer weight codes without adding storage bits. We unify centered MSE ($p=-1$), centered variance restoration ($p=0$), and centered unit-gain restoration (C-SUR, $p=1$), characterize the exact local MSE cost $R_{\mathrm{SUR}}/R_{\mathrm{MSE}} = 1/\rho^2$ and mean-error decomposition, and introduce an $O(d_{\mathrm{out}})$ numerically stable streaming estimator that avoids materializing $O(d_{\mathrm{in}}^2)$ input covariances. Through controlled mechanism and falsification experiments across model families, rotations, domains, bitwidths, and logit-temperature controls, we delimit both when signal-gain restoration improves 2-bit LLMs and when it fails (notably unrotated high-DC channels).
+% Pre-registered Phase 4 confirmatory estimates on Llama-3.1-8B and Qwen2.5-14B will be inserted here after unblinding.
+\end{abstract}
+
+\section{Introduction}
+% Lead with the Phase 2.5 P0.1 / Phase 2B empirical contradiction:
+% - On shared frozen FP16 activations, tighter local MSE optimizers (GlobalScaleQP, JARQ, JointQ-Affine, CD)
+%   lower relative layerwise reconstruction error yet degrade WT2/C4/KL.
+% - Restoring centered linear signal gain (C-SUR, p=1) on frozen INT2 codes recovers quality and reverses the ranking.
+% - Acknowledge prior art on unit-gain reconstruction (Erez 2026, Song et al. 2026, Tepper et al. 2026, PTQD 2023, EDEN 2022)
+%   upfront and state our three specific contributions for weight-only LLM PTQ.
+
+\section{Related Work}
+% 1. Layerwise LLM weight quantization & discrete refinement: GPTQ, GPTAQ/GPTQv2, Qronos, JARQ, JointQ, PiSO, DRQ, ReCast.
+% 2. Incoherence & orthogonal rotations: QuIP#, QuaRot, SpinQuant.
+% 3. Moment, bias, and energy correction in PTQ: PTQD, Norm Tweaking, LRQuant, BASE-Q, D^2Quant.
+% 4. Unit-gain reconstruction & gain-shape theory: EDEN (ICML 2022), Erez (2026), Tepper et al. (2026), Song et al. (2026).
+
+\section{Signal Gain in Quantized Projections}
+
+\subsection{Centered Signal Geometry}
+For an output channel $j$ of a linear projection with original weight $w$, frozen dequantized weight $q$, and shared input $x$, let $y = w^\top x$, $z = q^\top x$, $\mu_y = \mathbb{E}[y]$, $\mu_z = \mathbb{E}[z]$, $A = \operatorname{Var}(y)$, $B = \operatorname{Var}(z)$, $C = \operatorname{Cov}(y, z)$, and $\rho = C / \sqrt{AB}$. Writing centered outputs $y_c = y - \mu_y$ and $z_c = z - \mu_z$, the orthogonal projection decomposition $z_c = a y_c + \varepsilon$ with $\operatorname{Cov}(y_c, \varepsilon) = 0$ defines the base functional gain $a = C/A = \rho(\sigma_z/\sigma_y)$.
+
+\subsection{A Unified Family of Corrections}
+\begin{proposition}[Gain--Shape Family and Geometric Mean]
+For $A, B, C > 0$, the family $\gamma(p) = (\sigma_y/\sigma_z)\rho^{-p}$ yields corrected functional gain $a_{\mathrm{corr}}(p) = \gamma(p) a = \rho^{1-p}$, interpolating centered MSE ($\gamma_{\mathrm{MSE}} = C/B$ at $p=-1$), centered variance restoration ($\gamma_{\mathrm{ER}} = \sqrt{A/B}$ at $p=0$), and centered unit-gain restoration ($\gamma_{\mathrm{SUR}} = A/C$ at $p=1$). Moreover, $\gamma_{\mathrm{ER}}^2 = \gamma_{\mathrm{MSE}}\gamma_{\mathrm{SUR}}$.
+\end{proposition}
+
+\subsection{The Local MSE Cost of Unit-Gain Restoration}
+\begin{proposition}[Exact Centered MSE Ratios]
+Let $R(\gamma) = \operatorname{Var}(\gamma z - y) = A - 2\gamma C + \gamma^2 B$. Then $R(\gamma(p))/A = 1 - 2\rho^{1-p} + \rho^{-2p}$. For $0 < \rho < 1$:
+\[
+\frac{R_{\mathrm{ER}}}{R_{\mathrm{MSE}}} = \frac{2}{1+\rho},
+\qquad
+\frac{R_{\mathrm{SUR}}}{R_{\mathrm{MSE}}} = \frac{1}{\rho^2},
+\qquad
+\frac{\operatorname{Var}(\varepsilon)}{a^2 A} = \frac{1-\rho^2}{\rho^2}.
+\]
+\end{proposition}
+
+\subsection{Mean Error Decomposition and Affine Bias Correction}
+For any multiplicative gain $\gamma$ and additive correction $\delta$ preserving native module bias $b_{\mathrm{orig}}$,
+\[
+\mathbb{E}\big[(\gamma z + \delta - y)^2\big]
+= \underbrace{A - 2\gamma C + \gamma^2 B}_{R_{\mathrm{centered}}(\gamma)}
++ \underbrace{(\gamma \mu_z + \delta - \mu_y)^2}_{R_{\mathrm{DC}}(\gamma,\delta)},
+\]
+with unique mean-optimal shift $\delta^\star(\gamma) = \mu_y - \gamma\mu_z$.
+
+\section{Numerically Stable $O(d_{\mathrm{out}})$ Streaming Estimation}
+\subsection{Vectorized Chan/Welford Paired Moment Accumulation}
+% Persistent state = 5 FP64 vectors of length d_out (40 * d_out bytes; 320 KiB at d_out=8192 vs 512 MiB for Sigma).
+\subsection{Computational Complexity and Numerical Equivalence}
+% Strict FP64 equivalence vs Sigma (rtol < 1e-10) + operational BF16 equivalence + measured VRAM & wall-clock time.
+
+\section{Development Experiments: Mechanism and Falsification}
+\subsection{Experimental Setup and Frozen-Code Protocol}
+\subsection{Shared-Activation Reconstruction Paradox and 2026 Refiners}
+\subsection{Refined Gain Sweep ($p \in [-1, 1.5]$) and Empirical Regret}
+\subsection{Logit Temperature, Top-1 Accuracy, and Teacher Agreement}
+\subsection{Projection-Group Ablations}
+\subsection{Bidirectional Domain Transfer ($\mathrm{C4} \leftrightarrow \mathrm{WT2}$)}
+\subsection{Bitwidth Scaling (INT2 / INT3 / INT4)}
+\subsection{Unrotated Failure Analysis: DC Error vs.\ Noise-to-Signal Ratio}
+
+\section{Pre-Registered Confirmatory Replication}
+% Registration ID, commit SHA, SHA-256 protocol hash, 5 registered calibration seeds [101,202,303,404,505],
+% 12 Holm-corrected contrasts on Llama-3.1-8B & Qwen2.5-14B (RESERVED — TO BE POPULATED ONLY IN PHASE 4).
+
+\section{Systems Integration and Packed INT2 Inference}
+% Phase 5: real packed INT2 storage + Triton fused dequant+GEMM benchmarks (no unmeasured overhead claims beforehand).
+
+\section{Limitations and Broader Impact}
+\section{Conclusion}
+
+\appendix
+\section{Proofs}
+\section{Numerical Validation and Edge Cases}
+\section{Complete Development Tables and Negative Results}
+\section{Reproducibility Details}
+
+\end{document}
