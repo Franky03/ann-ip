@@ -3,96 +3,189 @@
 ```text
 Study: Restoring Signal Gain in 2-Bit LLMs with Frozen Quantization Codes
 Protocol version: 1.0-DRAFT
-Status: DRAFT — NOT REGISTERED (Pending Phase 3 Audit & Freeze)
+Status: DRAFT — READY FOR G13 SIGN-OFF (Pending Final User Approval & Immutable Model Revision Lock)
+Primary hypotheses: 12
+Calibration replicates: 5
+Primary estimator: C-SUR, p=1, delta=0, All-7
+Multiplicity control: Holm FWER 0.05
 Reserved-model access (Llama-3.1-8B, Qwen2.5-14B): STRICTLY BLOCKED
 ```
 
-> **Epistemic Discipline Notice:** Neither `Llama-3.1-8B` nor `Qwen2.5-14B` has been downloaded, tokenized, profiled, or evaluated during Phases 0–3. No hyperparameter, clamping threshold, bias toggle, or evaluation window may be modified after this protocol is signed and hashed.
+> **Epistemic Discipline Notice:** Neither `Llama-3.1-8B` nor `Qwen2.5-14B` has been downloaded, tokenized, profiled, or evaluated during Phases 0–3.5. No hyperparameter, clamping threshold, bias toggle, or evaluation window may be modified after this protocol is registered (`Status: REGISTERED`) and hashed in `ptq_icml/REGISTRATION_MANIFEST.json`.
 
 ---
 
 ## 1. Primary Confirmatory Question
 
-Does **Centered Signal-Unbiased Restoration (C-SUR)** with theoretically fixed exponent $p = 1$ ($\gamma_j = A_j / C_j = \operatorname{Var}(y_j)/\operatorname{Cov}(y_j, z_j)$), applied channel-wise to **frozen 2-bit quantization codes** and calibrated via $O(d_{\text{out}})$ streaming paired moments, reduce evaluation negative log-likelihood (NLL) on reserved models relative to:
+Does **Centered Signal-Unbiased Restoration (C-SUR)** with theoretically fixed exponent $p = 1$ ($\gamma_j = A_j / C_j = \operatorname{Var}(y_j)/\operatorname{Cov}(y_j, z_j)$, $\delta_j = 0$), applied channel-wise across all 7 linear projections per decoder layer to **frozen 2-bit quantization codes** and calibrated via $O(d_{\text{out}})$ FP64 Chan/Welford streaming paired moments on shared BF16 teacher activations, reduce evaluation negative log-likelihood (NLL) on reserved models relative to:
 1. Uncorrected 2-bit baseline (`Base`, $\gamma = 1$),
-2. Fixed global multiplicative rescaling (`Global`, $\gamma = 1.05$, frozen from development), and
+2. Fixed global multiplicative rescaling (`Global-1.05`, $\gamma = 1.05$, frozen from development), and
 3. Centered variance restoration (`ER-cent`, $p = 0$, $\gamma_j = \sqrt{A_j / B_j}$)?
 
 ---
 
 ## 2. Reserved Models & Frozen Quantization Settings
 
-| Reserved Model (Base, FP16/BF16) | Rotation | Quantizer | Bits / Group | Calibration Corpus | Evaluation Corpora |
+| Reserved Model (Base, BF16) | Rotation | Quantizer | Bits / Group | Calibration Corpus | Evaluation Corpora |
 |---|---|---|---|---|---|
-| `meta-llama/Llama-3.1-8B` *(or canonical unsloth/HF base mirror, exact commit SHA frozen before sign-off)* | Hadamard-128 | Strong GPTQ (`actorder=True`, `damping_rel=0.01`, MSE clip) | INT2 / `g=128` | C4 (train shard, disjoint) | WikiText-2 test (full) & C4 val (reserved) |
-| `Qwen/Qwen2.5-14B` *(exact commit SHA frozen before sign-off)* | Hadamard-128 | Strong GPTQ (`actorder=True`, `damping_rel=0.01`, MSE clip) | INT2 / `g=128` | C4 (train shard, disjoint) | WikiText-2 test (full) & C4 val (reserved) |
+| `Llama-3.1-8B` *(exact HF repo ID & immutable commit SHA locked at G13 registration via metadata-only resolution before weight download)* | Hadamard-128 | Strong GPTQ (`actorder=True`, `damping_rel=0.01`, `block_size=128`, 24-pt MSE clip) | INT2 / `g=128` | C4 train shard (5 strictly disjoint doc-ID partitions) | WikiText-2 test (all full 1024-tok windows) & C4 val (256 reserved 1024-tok windows, offset >= 1500) |
+| `Qwen/Qwen2.5-14B` *(exact immutable commit SHA locked at G13 registration via metadata-only resolution before weight download)* | Hadamard-128 | Strong GPTQ (`actorder=True`, `damping_rel=0.01`, `block_size=128`, 24-pt MSE clip) | INT2 / `g=128` | C4 train shard (5 strictly disjoint doc-ID partitions) | WikiText-2 test (all full 1024-tok windows) & C4 val (256 reserved 1024-tok windows, offset >= 1500) |
 
-- **Why GPTQ is the primary confirmatory quantizer:** provides an identical, widely adopted baseline across both model families. Compatibility with 2026 refiners (`GlobalScaleQP`, `JARQ`, `JointQ-Affine`) is established in development (Phase 2B / Phase 3).
-- **14B Memory Policy (32 GB RTX 5090):** strict layer-wise GPU loading (`model.model.layers[l].to(dev)` one layer at a time, CPU offload otherwise) + $O(d_{\text{out}})$ `StreamingPairMoments` calibration (zero $d_{\text{in}} \times d_{\text{in}}$ covariance materialization!).
+- **Excluded from primary confirmation:** $p = 0.75$, `Gate/Up`-only, `ER+bias`, `C-SUR+bias`, selective channel disabling, and validation-tuned global scale. All remain development / exploratory findings only.
 
 ---
 
 ## 3. Frozen Interventions (Zero Post-Access Tuning)
 
-All four variants operate on the **exact same quantized integer codes** (`codes_sha256` verified identical across variants per model and seed):
+All four variants operate on the **exact same frozen quantized integer codes**, group assignments, permutations, original scales, original offsets, and native module biases within each `(model, seed)` cell (verified via 5 independent SHA-256 hashes: `codes_sha256`, `scales_sha256`, `offsets_sha256`, `perm_sha256`, `base_bf16_sha256`, plus bitwise `torch.equal(W_base_bf16, W_identity_bf16)` at $\gamma=1$):
 
-| Variant | Per-Channel Gain $\gamma_j$ | Additive Bias $\delta_j$ | Notes |
-|---|---:|---:|---|
-| `Base` | $1$ | $0$ | Frozen Strong GPTQ codes & scales |
-| `Global-1.05` | $1.05$ | $0$ | Uniform scalar frozen from development |
-| `ER-cent` ($p=0$) | $\sqrt{A_j / B_j}$ | $0$ | Centered variance restoration |
-| `C-SUR` ($p=1$) | $A_j / C_j$ | $0$ | Centered unit linear signal gain |
+| Variant | Per-Channel Gain $\gamma_j$ | Additive Bias $\delta_j$ | Projections | Notes |
+|---|---:|---:|---|---|
+| `Base` | $1$ | $0$ | All-7 | Frozen Strong GPTQ codes & scales |
+| `Global-1.05` | $1.05$ | $0$ | All-7 | Uniform scalar frozen from development |
+| `ER-cent` ($p=0$) | $\sqrt{A_j / B_j}$ | $0$ | All-7 | Centered variance restoration |
+| `C-SUR` ($p=1$) | $A_j / C_j$ | $0$ | All-7 | Centered unit linear signal gain |
 
 - Applied to all 7 linear projections per decoder layer (`q_proj`, `k_proj`, `v_proj`, `o_proj`, `gate_proj`, `up_proj`, `down_proj`), excluding embeddings, RMSNorm, and `lm_head`.
 - Native module biases (e.g., Qwen `q/k/v_proj`) are preserved strictly unscaled: `out = gamma * (x @ Q^T) + b_orig`.
-- Any inclusion of `C-SUR + bias` as an auxiliary confirmatory variant must be decided **exclusively** from Phase 3 development evidence *before* signing this protocol (with corresponding Holm family expansion).
+- C-SUR introduces no additional stored gain parameters when folded into existing affine quantization metadata ($S'_{jg} = \gamma_j S_{jg}$, $Z'_{jg} = \gamma_j Z_{jg}$).
 
 ---
 
-## 4. Numerical & Edge-Case Policy (Frozen from Phase 3 G2/G3)
+## 4. Data, Numerical, Execution & Edge-Case Policy
 
-For every channel $j$ of a module with finalized FP64 `StreamingPairMoments` $(A_j, B_j, C_j, \mu_{y,j}, \mu_{z,j})$:
-- Valid iff $A_j > 10^{-12}\overline{A}_{\text{module}}$, $B_j > 10^{-12}\overline{B}_{\text{module}}$, and $C_j > 10^{-6}\sqrt{A_j B_j}$ (i.e., $\rho_j > 10^{-6}$, guarding against floating-point dust around $\rho = 0$).
-- Degenerate channels fall back deterministically to $\gamma_j = 1.0$ and are logged in full.
-- **No factor clipping** in the primary C-SUR estimator (final decision locked after Phase 3 telemetry audit).
-- Non-finite outputs (`NaN`/`Inf`) or Cauchy–Schwarz violations ($|C_j| > (1+10^{-7})\sqrt{A_j B_j}$) abort the cell and are recorded as failures.
+### 4.1 Data, Context and Masking Policy (Frozen)
+| Split | Configuration | Details |
+|---|---|---|
+| Calibration (`C4 train`) | `128 x 512` tokens per seed | 5 strictly disjoint document partitions (`ptq_icml/c4_confirmatory_manifest.json`, `PCG64(3407)`, `cross_seed_doc_overlap = 0`) |
+| WikiText-2 test | All complete `1024`-token windows | Full `wikitext-2-raw-v1` test split, non-overlapping |
+| Reserved C4 test | `256 x 1024` tokens | `c4-validation` shard starting at valid doc `#1500` (strictly disjoint from Phase 0–3 dev C4 test docs) |
+| Auxiliary validation | `64 x 512` tokens (`16` seqs for descriptive KL) | `c4-train` shard offset `#12000` (disjoint from all 5 calibration seeds) |
+| Context / Token Policy | Reset per window; first token excluded; `add_special_tokens=False`; exact HuggingFace causal mask (`create_causal_mask`); `temperature = 1.0` | Validated bitwise against full-model forward (`< 1e-7` per-token NLL diff, exact future-token causality) |
 
----
-
-## 5. Multi-Seed Calibration Design & Uncertainty Separation (User Adjustment #1)
-
-To cleanly separate **calibration-sample uncertainty** from **evaluation-text uncertainty**, every reserved model is evaluated across **5 strictly independent calibration seeds**:
-
+### 4.2 Numerical Precision Policy (Frozen)
 ```text
-Registered Calibration Seeds (Phase 4): [101, 202, 303, 404, 505]
+Teacher weights: BF16
+Teacher forward: BF16
+Quantized forward: BF16
+Paired linear outputs: BF16
+Streaming accumulators: FP64 (Chan/Welford, tiled token_chunk=128)
+Gain construction: FP64
+Canonical weight reconstruction: FP64, exact order Q'_{p,jg} = (gamma_j * Z_{jg}) + (gamma_j * S_{jg}) * Q_{i,jg} -> invperm -> Hadamard (FP64) -> BF16 cast
+Final reconstructed weights: BF16
+Logits for NLL and KL: FP32 (chunked logits_token_chunk=64)
+Stored NLL sums and statistical analysis: FP64
+TF32: disabled (allow_tf32 = False)
+Evaluation temperature: 1.0
 ```
 
-1. **Seed-level pairing:** Each seed $s \in \{101, 202, 303, 404, 505\}$ draws an independent calibration sample of 128 sequences (disjoint from validation/test splits; exact document IDs & SHA-256 hashes logged). Within each seed $s$, all 4 variants (`Base`, `Global-1.05`, `ER-cent`, `C-SUR`) share the **exact same quantized codes** (`codes_sha256[m, s]`).
-2. **Two explicitly separated uncertainty estimates (NEVER conflated!):**
-   - **Evaluation-corpus uncertainty (within each seed $s$):** Circular paired moving-block bootstrap over evaluation windows ($B = 49{,}999$ resamples, NumPy `PCG64`, seed `271828`, block length validated in Phase 3, unilateral test on $D_{m,d,c}^{(s)} = L_{\mathrm{SUR}}^{(s)} - L_c^{(s)} < 0$, Holm-corrected across the 12 primary contrasts).
-   - **Calibration-sampling uncertainty (across the 5 seeds):** Report **all 5 individual seed outcomes**, the cross-seed mean $\bar{D}_{m,d,c} = \frac{1}{5}\sum_{s=1}^5 D_{m,d,c}^{(s)}$, sample standard deviation across seeds $s_{\text{cal}}$, min/max range across seeds, and exact sign consistency (`k/5` seeds negative). We explicitly acknowledge that $n=5$ seeds does not permit strong asymptotic inference on calibration randomness alone (a two-sided exact sign test on 5 pairs has minimum $p = 0.0625$) and therefore report both sources of variance transparently side by side.
+### 4.3 Edge-Case & Memory Execution Policy (Frozen)
+- **Channel validity:** valid iff $A_j > 10^{-12}\overline{A}_{\text{module}}$, $B_j > 10^{-12}\overline{B}_{\text{module}}$, and $C_j > 10^{-6}\sqrt{A_j B_j}$ ($\rho_j > 10^{-6}$). Degenerate channels fall back deterministically to $\gamma_j = 1.0$ and are logged in full. **No factor clipping** is applied.
+- **32 GB RTX 5090 Memory Architecture (`ptq_icml/confirmatory_engine.py`):** CPU model residency (ZERO `model.to(dev)` calls), 1 decoder layer on GPU at a time, 1 active quantization projection at a time, shared per-stage GPTQ Hessian (`collect_gptq_hessian_only`), in-place diagonal jitter Cholesky (separating `torch.OutOfMemoryError` from Cholesky `RuntimeError`), tiled streaming (`token_chunk=128`), chunked FP64 reconstruction (`row_chunk=256`), and layer-wise evaluation (`batch_size=1`, `logits_token_chunk=64`).
 
 ---
 
-## 6. Primary Endpoint, Family Size & Success Criteria
+## 5. Calibration Replicates and Primary Estimand
 
-- **Primary endpoint:** Token-weighted evaluation NLL $L = \frac{\sum_t \ell_t}{N_{\text{valid}}}$, difference $D_{m,d,c} = L_{\mathrm{SUR}} - L_c$ (negative favors C-SUR).
-- **Primary confirmatory family (12 contrasts on seed-averaged / canonical seed `101` pre-specified before sign-off):**
-  $$2\text{ reserved models } (\text{Llama-3.1-8B}, \text{Qwen2.5-14B}) \times 2\text{ corpora } (\text{WT2}, \text{C4}) \times 3\text{ controls } (\text{Base}, \text{Global-1.05}, \text{ER-cent}) = 12\text{ contrasts}.$$
-  Holm–Bonferroni correction at $\text{FWER} = 0.05$ (unilateral $H_1: D_{m,d,c} < 0$).
-- **Secondary descriptive metrics (reported without confirmatory claims unless registered):** Perplexity, KL vs. FP16 teacher, next-token Top-1 accuracy, teacher argmax agreement, `lm-eval` 0-shot accuracy on 6 frozen tasks (`arc_challenge`, `hellaswag`, `winogrande`, `boolq`, `piqa`, `mmlu` — exact `lm-eval 0.4.13` version & prompt hashes locked), per-channel $\gamma$ distribution, calibration wall-clock time, persistent state bytes, peak VRAM, and Phase 5 real Triton INT2 packed kernel latency/memory benchmarks.
-- **Interpretation rules:**
-  - *Full confirmation:* all 12 primary contrasts have $D_{m,d,c} < 0$ and $p_{\text{Holm}} \le 0.05$ (and consistent direction across the 5 calibration seeds).
-  - *Partial confirmation:* publish the full 12-contrast × 5-seed matrix and restrict conclusions strictly to supported cells.
-  - *Failure:* publish negative results in full without altering controls or thresholds retroactively.
+The registered calibration seeds are `[101, 202, 303, 404, 505]`.
+
+For every reserved model and calibration seed, Strong GPTQ is independently recomputed using the registered calibration sample. All four interventions share the same frozen integer codes, group assignments, permutations, original scales, original offsets, and native biases within that model-seed pair.
+
+Calibration samples are generated using the frozen document-ID manifest (`ptq_icml/c4_confirmatory_manifest.json`, partitioned without replacement via `PCG64(3407)` so `cross_seed_doc_overlap = 0`; we explicitly note that partitioning without replacement induces weak negative finite-pool dependence across replicates). Document IDs, sample order, token counts, and SHA-256 hashes are recorded. Calibration and evaluation documents are strictly disjoint.
+
+Evaluation windows are identical across all calibration seeds and interventions within each model-corpus pair.
+
+Let $S[m,d,s,v,i]$ denote the summed negative log-likelihood over the valid target tokens of evaluation window $i$, and let $N[m,d,i]$ denote its valid target-token count.
+
+For control $c \in \{\text{Base}, \text{Global-1.05}, \text{ER-cent}\}$, define
+$$D[m,d,c,s] = \frac{\sum_i \big(S[m,d,s,\mathrm{SUR},i] - S[m,d,s,c,i]\big)}{\sum_i N[m,d,i]}.$$
+
+The primary estimand is the equally weighted average over the five registered calibration replicates:
+$$\bar{D}[m,d,c] = \frac{1}{5}\sum_{s \in \{101,202,303,404,505\}} D[m,d,c,s].$$
+
+Negative values favor C-SUR.
+
+No individual calibration seed is designated as the primary seed. No seed may be removed, substituted, or selected based on observed performance.
+
+The primary inference is conditional on the five registered calibration replicates. Calibration variability is reported separately for each contrast through all five individual estimates, their sample standard deviation ($s_{\mathrm{cal}}$), minimum, maximum, and the number of strictly negative estimates (`k/5`).
+
+No population-level inference over calibration randomness or arbitrary model architectures is claimed.
 
 ---
 
-## 7. Pre-Registration Sign-Off Checklist (Gate G13 — Must Pass Before Any Access to 8B/14B)
+## 6. Primary Statistical Analysis and Decision Rules
 
-- [ ] All Phase 3 Gates (`G0`–`G12`) completed and audited with GPT-6.3 Astra
-- [ ] Exact HF commit SHAs of `Llama-3.1-8B` and `Qwen2.5-14B` locked
-- [ ] Exact calibration/test data manifest & block length locked
-- [ ] Operational BF16 vs FP64 streaming precision policy frozen
-- [ ] `paper/icml2027/main.tex` skeleton initialized with empty confirmatory tables
-- [ ] Clean git commit SHA & SHA-256 hash of protocol + analysis scripts recorded (`Status: REGISTERED`)
+The primary family contains exactly **12 one-sided hypotheses**:
+$$2\text{ reserved models } (\text{Llama-3.1-8B}, \text{Qwen2.5-14B}) \times 2\text{ evaluation corpora } (\text{WT2}, \text{C4}) \times 3\text{ controls } (\text{Base}, \text{Global-1.05}, \text{ER-cent}) = 12.$$
+
+For every contrast:
+$$H_0: \bar{D}[m,d,c] \ge 0 \qquad \text{vs.} \qquad H_1: \bar{D}[m,d,c] < 0.$$
+
+For each model-corpus pair, perform a paired circular moving-block bootstrap over ordered evaluation windows (`ptq_icml/confirmatory_engine.py:paired_circular_mbb`):
+- **Bootstrap replicates:** $B = 49{,}999$ ($p_{\min} = 1 / 50{,}000 = 0.00002$)
+- **Generator & Master seed:** NumPy `PCG64`, seed `271828`
+- **Block length:** `block = 8` consecutive evaluation windows (empirically justified by Phase 3.5 lag-1..8 autocorrelation & sensitivity audit at `block in {1, 4, 8, 16}`)
+- **Sampling unit:** evaluation window
+- **Confidence intervals:** marginal 95% basic bootstrap intervals (`[observed - q975, observed - q025]`, not simultaneous)
+
+For each bootstrap replicate, sample $\lceil n/8 \rceil$ starting indices uniformly with replacement from $\{0,\dots,n-1\}$, expand each starting index into 8 consecutive indices with circular wraparound, and truncate the concatenation to length $n$. Use the same sampled indices across all five calibration seeds, all four interventions, and all three contrasts within the model-corpus pair. Recompute each token-weighted contrast on the resampled windows and average over the same five calibration seeds ($\bar{D}_b^*$).
+
+The one-sided null-centered bootstrap p-value is:
+$$p_{\mathrm{raw}} = \frac{1 + \operatorname{count}\big(\bar{D}_b^* - \bar{D} \le \bar{D}\big)}{50{,}000}.$$
+
+Apply **Holm–Bonferroni correction once** across the 12 primary p-values at family-wise $\alpha = 0.05$ (`ptq_icml/confirmatory_engine.py:holm_bonferroni`). Do not perform separate confirmatory hypothesis tests for the five individual calibration seeds.
+
+- **Statistically supported contrast:** $\bar{D} < 0$ and $p_{\mathrm{Holm}} \le 0.05$.
+- **Directionally consistent contrast:** all 5 individual calibration-seed differences $D[m,d,c,s] < 0$.
+- **Full confirmation:** all 12 contrasts are statistically supported and directionally consistent.
+- **Partial confirmation:** at least 1 contrast is statistically supported without satisfying full confirmation (conclusions strictly restricted to supported cells).
+- **Unsupported:** 0 contrasts statistically supported.
+- **Mandatory transparency:** all 12 aggregated contrasts and all 60 seed-level differences are published regardless of outcome. All secondary metrics (PPL, KL vs. BF16 teacher, Top-1 accuracy, BF16 teacher argmax agreement, `lm-eval 0.4.13` 0-shot accuracy on `arc_challenge`, `hellaswag`, `winogrande`, `boolq`, `piqa`, `mmlu`, and Phase 5 Triton kernel latency/memory) are descriptive.
+
+---
+
+## 7. Failures, Resumption and Blinding
+
+One deterministic resumption is permitted for an external interruption or I/O failure, using identical frozen artifacts and execution settings.
+
+Numerical integrity failures, non-finite outputs, hash mismatches, and out-of-memory errors are recorded as technical failures. No performance-dependent execution change is allowed.
+
+Incomplete contrasts cannot support confirmation. For multiplicity accounting, untestable primary contrasts receive $p = 1$ and are identified as missing technical outcomes.
+
+All attempts and failures are retained.
+
+No substitution of models, calibration seeds, controls, evaluation documents, or numerical policies is permitted.
+
+Primary outcome metrics remain concealed (`ptq_icml/run_phase4_confirmatory.py` writes raw window sums silently without printing NLL/PPL) until the complete 10-run registered matrix (fixed interleaved order: `Llama-3.1-8B` then `Qwen2.5-14B` for seeds `101, 202, 303, 404, 505`) has finished or a terminal technical failure has been recorded.
+
+---
+
+## 8. Gate G13 — Registration and Access Checklist (27 Items)
+
+- [x] 1. G0–G12 audit archived with all limitations (`ptq_icml/ASTRA_PHASE3_AUDIT.md`, `ptq_icml/PHASE3_FINAL_AUDIT.md`).
+- [x] 2. D11 development-only SwiGLU diagnostic completed (`ptq_icml/results/phase35_closure.json`: nonlinear SiLU `Gate_only` drives 2.2×–14× more NLL recovery than `Up_only` across both Qwen-3B and Llama-3B).
+- [x] 3. Held-out DC diagnostics use calibration-fitted parameters (`A1`: 98.8%–99.3% OOS DC reduction on unrot, 87.7%–96.2% on had128; matched-per-module 1% random control isolates −3.56 PPL channel-specific DC effect).
+- [x] 4. Canonical BF16 identity verified bitwise (`torch.equal(W_base_bf16, W_identity_bf16)` exact across 100% of projections, including all 196 projections of Qwen2.5-7B).
+- [ ] 5. Exact model repository identifiers fixed (user sign-off for `meta-llama/Llama-3.1-8B` vs mirror & `Qwen/Qwen2.5-14B`).
+- [ ] 6. Immutable model and tokenizer revisions recorded (metadata-only resolution authorized at sign-off before weight download).
+- [x] 7. Calibration and evaluation manifests frozen (`ptq_icml/c4_confirmatory_manifest.json`).
+- [x] 8. Calibration sampling algorithm hashed (`ptq_icml/confirmatory_engine.py`).
+- [x] 9. Evaluation and masking policy frozen (`create_causal_mask`, 512/1024, temp=1).
+- [x] 10. Exact GPTQ implementation and parameters frozen (`strong_gptq_lowmem`, `Had128`, `2-bit`, `g=128`, `actorder=True`, `damping_rel=0.01`).
+- [x] 11. Operational precision and fallback policies frozen (BF16 teacher, FP64 streaming/reconstruction, `min_rho=1e-6`, no clipping).
+- [x] 12. Five calibration replicates registered (`[101, 202, 303, 404, 505]`, `cross_seed_doc_overlap=0`).
+- [x] 13. Twelve primary hypotheses explicitly enumerated.
+- [x] 14. Circular MBB and Holm implementation tested (`ptq_icml/test_phase35_strict.py` PASS).
+- [x] 15. Block-length justification archived (`A4`: across 18 dev pairs, lag-1 up to +0.52 decays into noise `|ac8| <= 0.11` by lag-8; 100% decision invariance across `block in {4, 8, 16}` -> `block = 8` frozen).
+- [x] 16. Failure and resumption policy frozen (Section 7).
+- [x] 17. Streaming-only memory benchmark completed on Qwen-7B (`A3`: isolated extra peak VRAM = `599.9 MiB` < 2 GiB, `max_reserved = 1,068.0 MiB`, `62.6s`, `gptq_peak = 14.07 GiB` at `d_in=18,944`).
+- [x] 18. Synthetic large-layer GPTQ memory test passed (`d_out=20,480` streaming `119.7 MiB`, `5120x13824` GPTQ `7.52 GiB`).
+- [x] 19. Layer-wise evaluation equivalence verified (`5.97e-08`/tok vs full model, exact future-token causality).
+- [x] 20. Secondary benchmark versions and tasks frozen (`lm-eval 0.4.13`, 6 zero-shot tasks).
+- [x] 21. Empty confirmatory result tables committed (`paper/icml2027/main.tex`, `tab:confirmatory_12` — 12 empty rows).
+- [x] 22. Analysis and table-generation scripts frozen (`ptq_icml/run_phase4_confirmatory.py`, `ptq_icml/generate_phase4_tables.py`).
+- [x] 23. Dependency and hardware manifests recorded (`ptq_icml/REGISTRATION_MANIFEST.json`).
+- [x] 24. Clean git tree verified (pre-registration commit).
+- [x] 25. Registration artifact SHA-256 recorded externally in `ptq_icml/REGISTRATION_MANIFEST.json`.
+- [ ] 26. Independent timestamped registration deposited (signed git tag / external timestamp upon user sign-off).
+- [x] 27. Access guard validates registration integrity (`run_phase4_confirmatory.py:verify_g13_registration_guard`).

@@ -1,0 +1,39 @@
+{
+  "registration_id": "ICML2027-CSUR-G13-DRAFT-v1",
+  "status": "DRAFT_READY_FOR_G13_SIGNOFF",
+  "generated_utc": "2027-01-01T16:48:34Z",
+  "reserved_models_accessed": false,
+  "reserved_models": {
+    "Llama-3.1-8B": {
+      "repo_id": "PENDING_USER_SIGNOFF (meta-llama/Llama-3.1-8B or unsloth/Meta-Llama-3.1-8B)",
+      "revision": "PENDING_METADATA_ONLY_LOCK"
+    },
+    "Qwen2.5-14B": {
+      "repo_id": "Qwen/Qwen2.5-14B",
+      "revision": "PENDING_METADATA_ONLY_LOCK"
+    }
+  },
+  "environment": {
+    "python": "3.11.15",
+    "os": "Linux-6.14.0-37-generic-x86_64-with-glibc2.41",
+    "torch": "2.10.0+cu128",
+    "cuda": "12.8",
+    "transformers": "4.57.6",
+    "numpy": "1.26.4",
+    "scipy": "1.17.1",
+    "lm_eval": "0.4.13",
+    "gpu": "NVIDIA GeForce RTX 5090"
+  },
+  "artifact_sha256": {
+    "ptq_icml/CONFIRMATORY_PROTOCOL.md": "48d5264186c2aa8f0f8fab9080bb7541ab6ad79fb74ffde6d3dfa43e1728e0b7",
+    "ptq_icml/PHASE3_FINAL_AUDIT.md": "7dbc60888d096fa4c321b76de4622a658b2f5e190c0b879c41e6c6a223b0449e",
+    "ptq_icml/confirmatory_engine.py": "4149bf2a1adc2486e2f78dbfe7fa330ba3989e814e0536685962e29a099b025e",
+    "ptq_icml/streaming_moments.py": "7522b2f00a2d6130817997bf5bc3d7cb4bfe6834c95a3c9619c4983a27d37dda",
+    "ptq_icml/c4_confirmatory_manifest.json": "92062980e097f7acb60523a24ddd34ef67cfca3a69e2f0c0654fba5ff8bff83c",
+    "ptq_icml/run_phase4_confirmatory.py": "3818dd6b6cebad2579c2c621b74a412fb514e195d20d1b489998f97b0785d04d",
+    "ptq_icml/generate_phase4_tables.py": "96c0662d552ed346da289c87b9401c9582c1810cf7c1dd82460d208689d81dd6",
+    "ptq_icml/test_phase35_strict.py": "340c70577b7eb504f5829cc94ee5436f33476d00abcf70b5255ad731b3c018ba",
+    "paper/icml2027/main.tex": "91494eafc321ad6f55eb1a72a3ed7d0ae33353ae7e7b304c4caed6e09e72205b"
+  },
+  "bundle_sha256": "0517e587bf8ea405e3bf4c40fbba936be80aa962dc6ede790931249028186cd0"
+}

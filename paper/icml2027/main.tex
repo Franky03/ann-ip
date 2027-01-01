@@ -14,17 +14,17 @@
 \maketitle
 
 \begin{abstract}
-Layerwise post-training quantization (PTQ) algorithms typically optimize local squared reconstruction error (MSE), yet tighter MSE minimization in ultra-low-bit (2-bit) language models can systematically degrade end-to-end perplexity and KL divergence—even when reconstruction error is measured on shared full-precision activations. Building on classical unit-gain reconstruction in signal processing and recent analyses of signal attenuation under compression, we study a closed-form family of channel-wise centered gain corrections $\gamma(p) = (\sigma_y/\sigma_z)\rho^{-p}$ applied to \emph{frozen} integer weight codes without adding storage bits. We unify centered MSE ($p=-1$), centered variance restoration ($p=0$), and centered unit-gain restoration (C-SUR, $p=1$), characterize the exact local MSE cost $R_{\mathrm{SUR}}/R_{\mathrm{MSE}} = 1/\rho^2$ and mean-error decomposition, and introduce an $O(d_{\mathrm{out}})$ numerically stable streaming estimator that avoids materializing $O(d_{\mathrm{in}}^2)$ input covariances. Through controlled mechanism and falsification experiments across model families, rotations, domains, bitwidths, and logit-temperature controls, we delimit both when signal-gain restoration improves 2-bit LLMs and when it fails (notably unrotated high-DC channels).
+Layerwise post-training quantization (PTQ) algorithms typically optimize local squared reconstruction error (MSE), yet tighter MSE minimization in ultra-low-bit (2-bit) language models can systematically degrade end-to-end perplexity and KL divergence---even when reconstruction error is measured on shared full-precision activations. Building on classical unit-gain reconstruction in signal processing and recent analyses of signal attenuation under compression, we study a closed-form family of channel-wise centered gain corrections $\gamma(p) = (\sigma_y/\sigma_z)\rho^{-p}$ applied to \emph{frozen} integer weight codes by folding gains into existing affine quantization metadata without adding stored gain parameters. We unify centered MSE ($p=-1$), centered variance restoration ($p=0$), and centered unit-gain restoration (C-SUR, $p=1$), characterize the exact local MSE cost $R_{\mathrm{SUR}}/R_{\mathrm{MSE}} = 1/\rho^2$ and mean-error decomposition, and introduce an $O(d_{\mathrm{out}})$ numerically stable FP64 streaming estimator that avoids materializing $O(d_{\mathrm{in}}^2)$ input covariances. Through controlled mechanism and falsification experiments across model families, rotations, domains, bitwidths, and logit-temperature controls, we delimit both when signal-gain restoration improves 2-bit LLMs (concentrated in SwiGLU Gate/Up projections) and when it fails (notably unrotated high-DC/high-NSR channels, where affine centered variance restoration provides an exploratory alternative).
 % Pre-registered Phase 4 confirmatory estimates on Llama-3.1-8B and Qwen2.5-14B will be inserted here after unblinding.
 \end{abstract}
 
 \section{Introduction}
 % Lead with the Phase 2.5 P0.1 / Phase 2B empirical contradiction:
-% - On shared frozen FP16 activations, tighter local MSE optimizers (GlobalScaleQP, JARQ, JointQ-Affine, CD)
+% - On shared frozen BF16 teacher activations, tighter local MSE optimizers (GlobalScaleQP, JARQ, JointQ-Affine, CD)
 %   lower relative layerwise reconstruction error yet degrade WT2/C4/KL.
 % - Restoring centered linear signal gain (C-SUR, p=1) on frozen INT2 codes recovers quality and reverses the ranking.
 % - Acknowledge prior art on unit-gain reconstruction (Erez 2026, Song et al. 2026, Tepper et al. 2026, PTQD 2023, EDEN 2022)
-%   upfront and state our three specific contributions for weight-only LLM PTQ.
+%   upfront and state our specific contributions for weight-only INT2 LLM PTQ.
 
 \section{Related Work}
 % 1. Layerwise LLM weight quantization & discrete refinement: GPTQ, GPTAQ/GPTQv2, Qronos, JARQ, JointQ, PiSO, DRQ, ReCast.
@@ -35,7 +35,7 @@ Layerwise post-training quantization (PTQ) algorithms typically optimize local s
 \section{Signal Gain in Quantized Projections}
 
 \subsection{Centered Signal Geometry}
-For an output channel $j$ of a linear projection with original weight $w$, frozen dequantized weight $q$, and shared input $x$, let $y = w^\top x$, $z = q^\top x$, $\mu_y = \mathbb{E}[y]$, $\mu_z = \mathbb{E}[z]$, $A = \operatorname{Var}(y)$, $B = \operatorname{Var}(z)$, $C = \operatorname{Cov}(y, z)$, and $\rho = C / \sqrt{AB}$. Writing centered outputs $y_c = y - \mu_y$ and $z_c = z - \mu_z$, the orthogonal projection decomposition $z_c = a y_c + \varepsilon$ with $\operatorname{Cov}(y_c, \varepsilon) = 0$ defines the base functional gain $a = C/A = \rho(\sigma_z/\sigma_y)$.
+For an output channel $j$ of a linear projection with original weight $w$, frozen dequantized weight $q$, and shared BF16 teacher input $x$, let $y = w^\top x$, $z = q^\top x$, $\mu_y = \mathbb{E}[y]$, $\mu_z = \mathbb{E}[z]$, $A = \operatorname{Var}(y)$, $B = \operatorname{Var}(z)$, $C = \operatorname{Cov}(y, z)$, and $\rho = C / \sqrt{AB}$. Writing centered outputs $y_c = y - \mu_y$ and $z_c = z - \mu_z$, the orthogonal projection decomposition $z_c = a y_c + \varepsilon$ with $\operatorname{Cov}(y_c, \varepsilon) = 0$ defines the base functional gain $a = C/A = \rho(\sigma_z/\sigma_y)$.
 
 \subsection{A Unified Family of Corrections}
 \begin{proposition}[Gain--Shape Family and Geometric Mean]
@@ -65,28 +65,66 @@ with unique mean-optimal shift $\delta^\star(\gamma) = \mu_y - \gamma\mu_z$.
 
 \section{Numerically Stable $O(d_{\mathrm{out}})$ Streaming Estimation}
 \subsection{Vectorized Chan/Welford Paired Moment Accumulation}
-% Persistent state = 5 FP64 vectors of length d_out (40 * d_out bytes; 320 KiB at d_out=8192 vs 512 MiB for Sigma).
+% Persistent statistical state = 5 FP64 vectors of length d_out (40 * d_out bytes; 1,756x smaller persistent state
+% than d_in x d_in FP64 covariances; isolated streaming peak VRAM measured separately below 2 GiB).
 \subsection{Computational Complexity and Numerical Equivalence}
-% Strict FP64 equivalence vs Sigma (rtol < 1e-10) + operational BF16 equivalence + measured VRAM & wall-clock time.
+% Strict FP64 equivalence vs Sigma (rtol < 1e-10), bitwise canonical BF16 identity at gamma=1,
+% operational BF16 equivalence, isolated stream-only peak VRAM (< 2 GiB), and wall-clock time.
 
 \section{Development Experiments: Mechanism and Falsification}
 \subsection{Experimental Setup and Frozen-Code Protocol}
 \subsection{Shared-Activation Reconstruction Paradox and 2026 Refiners}
 \subsection{Refined Gain Sweep ($p \in [-1, 1.5]$) and Empirical Regret}
-\subsection{Logit Temperature, Top-1 Accuracy, and Teacher Agreement}
-\subsection{Projection-Group Ablations}
+\subsection{Logit Temperature, Top-1 Accuracy, and BF16 Teacher Agreement}
+\subsection{Projection-Group Ablations and SwiGLU Product-Gain Localization}
+% Includes D3 projection-group ablations (Q/K, V/O, Gate/Up, Down, O+Down, All) and D11 Gate-only / Up-only / Gate+Up
+% SwiGLU product-gain diagnostic a_h vs a_g * a_u and internal interaction J_GU.
 \subsection{Bidirectional Domain Transfer ($\mathrm{C4} \leftrightarrow \mathrm{WT2}$)}
 \subsection{Bitwidth Scaling (INT2 / INT3 / INT4)}
-\subsection{Unrotated Failure Analysis: DC Error vs.\ Noise-to-Signal Ratio}
+\subsection{Unrotated Failure Boundary: DC Error, NSR, and Exploratory ER+Bias Alternative}
+% Reports held-out calibration-fitted DC error, matched-per-module random-1% controls, and ER+bias exploratory recovery
+% across Qwen2.5-3B and Qwen2.5-7B unrotated regimes, alongside honest negative results (Qwen-3B GPTQ WT2 where ER beats C-SUR).
 
 \section{Pre-Registered Confirmatory Replication}
-% Registration ID, commit SHA, SHA-256 protocol hash, 5 registered calibration seeds [101,202,303,404,505],
-% 12 Holm-corrected contrasts on Llama-3.1-8B & Qwen2.5-14B (RESERVED — TO BE POPULATED ONLY IN PHASE 4).
+% Registration ID, commit SHA, SHA-256 protocol hash, 5 registered disjoint C4 calibration seeds [101, 202, 303, 404, 505].
+% Primary family: 12 one-sided contrasts (2 reserved models x 2 corpora x 3 controls), evaluated via paired circular MBB
+% (B=49,999, PCG64, seed=271828, block=8) with single Holm-Bonferroni correction at FWER = 0.05.
+% RESERVED — POPULATED EXCLUSIVELY AFTER G13 REGISTRATION AND UNBLINDING IN PHASE 4.
+
+\begin{table}[t]
+\centering
+\caption{Pre-registered Phase 4 confirmatory matrix (12 primary one-sided contrasts across 5 disjoint C4 calibration replicates; negative $\bar{D} = \frac{1}{5}\sum_{s=1}^5 (L_{\mathrm{SUR}}^{(s)} - L_c^{(s)})$ favors C-SUR). Reserved cells are strictly empty prior to Gate G13 registration and Phase 4 unblinding.}
+\label{tab:confirmatory_12}
+\small
+\begin{tabular}{lllccccc}
+\toprule
+Reserved Model & Corpus & Control & $\bar{D}$ (nats) & 95\% Basic CI & $s_{\mathrm{cal}}$ & Seeds $<0$ & $p_{\mathrm{Holm}}$ \\
+\midrule
+Llama-3.1-8B & WikiText-2 & Base        & --- & --- & --- & --- & --- \\
+Llama-3.1-8B & WikiText-2 & Global-1.05 & --- & --- & --- & --- & --- \\
+Llama-3.1-8B & WikiText-2 & ER-cent     & --- & --- & --- & --- & --- \\
+Llama-3.1-8B & C4 (res.)  & Base        & --- & --- & --- & --- & --- \\
+Llama-3.1-8B & C4 (res.)  & Global-1.05 & --- & --- & --- & --- & --- \\
+Llama-3.1-8B & C4 (res.)  & ER-cent     & --- & --- & --- & --- & --- \\
+\midrule
+Qwen2.5-14B  & WikiText-2 & Base        & --- & --- & --- & --- & --- \\
+Qwen2.5-14B  & WikiText-2 & Global-1.05 & --- & --- & --- & --- & --- \\
+Qwen2.5-14B  & WikiText-2 & ER-cent     & --- & --- & --- & --- & --- \\
+Qwen2.5-14B  & C4 (res.)  & Base        & --- & --- & --- & --- & --- \\
+Qwen2.5-14B  & C4 (res.)  & Global-1.05 & --- & --- & --- & --- & --- \\
+Qwen2.5-14B  & C4 (res.)  & ER-cent     & --- & --- & --- & --- & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \section{Systems Integration and Packed INT2 Inference}
-% Phase 5: real packed INT2 storage + Triton fused dequant+GEMM benchmarks (no unmeasured overhead claims beforehand).
+% Phase 5: real packed INT2 storage + Triton fused dequant+GEMM benchmarks (including Hadamard & actorder activation transforms).
+% C-SUR introduces no additional stored gain parameters when folded into existing affine quantization metadata (S', Z').
 
 \section{Limitations and Broader Impact}
+% Explicitly note: conditional inference on 5 registered calibration replicates (no population inference over calibration randomness
+% or arbitrary architectures), honest negative cases (Qwen-3B GPTQ WT2, unrotated high-DC failures), and systems overhead measured in Phase 5.
+
 \section{Conclusion}
 
 \appendix
