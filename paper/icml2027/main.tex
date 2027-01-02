@@ -86,33 +86,35 @@ with unique mean-optimal shift $\delta^\star(\gamma) = \mu_y - \gamma\mu_z$.
 % across Qwen2.5-3B and Qwen2.5-7B unrotated regimes, alongside honest negative results (Qwen-3B GPTQ WT2 where ER beats C-SUR).
 
 \section{Pre-Registered Confirmatory Replication}
-% Registration ID, commit SHA, SHA-256 protocol hash, 5 registered disjoint C4 calibration seeds [101, 202, 303, 404, 505].
+% Registration ID: ICML2027-CSUR-G13-v1 | Git tag: g13-registration-v1 (commit 9c1c6c2) | Bundle SHA-256: 2fb68b2e3079...
+% 5 registered disjoint C4 calibration seeds [101, 202, 303, 404, 505] (cross_seed_doc_overlap = 0).
 % Primary family: 12 one-sided contrasts (2 reserved models x 2 corpora x 3 controls), evaluated via paired circular MBB
 % (B=49,999, PCG64, seed=271828, block=8) with single Holm-Bonferroni correction at FWER = 0.05.
-% RESERVED — POPULATED EXCLUSIVELY AFTER G13 REGISTRATION AND UNBLINDING IN PHASE 4.
+% UNBLINDED VERDICT: PARTIAL CONFIRMATION — 10/12 contrasts statistically supported (p_Holm <= 0.05) and 5/5 directionally consistent
+% (12/12 point estimates negative; 57/60 individual seed-level differences negative; 0 technical failures).
 
 \begin{table}[t]
 \centering
-\caption{Pre-registered Phase 4 confirmatory matrix (12 primary one-sided contrasts across 5 disjoint C4 calibration replicates; negative $\bar{D} = \frac{1}{5}\sum_{s=1}^5 (L_{\mathrm{SUR}}^{(s)} - L_c^{(s)})$ favors C-SUR). Reserved cells are strictly empty prior to Gate G13 registration and Phase 4 unblinding.}
+\caption{Pre-registered Phase 4 confirmatory results (\texttt{ICML2027-CSUR-G13-v1}, tag \texttt{g13-registration-v1}): 12 primary one-sided contrasts across 5 disjoint C4 calibration replicates (negative $\bar{D} = \frac{1}{5}\sum_{s=1}^5 (L_{\mathrm{SUR}}^{(s)} - L_c^{(s)})$ favors C-SUR; marginal 95\% basic bootstrap CIs and single Holm--Bonferroni $p_{\mathrm{Holm}}$ at FWER $0.05$). Overall verdict: \textbf{Partial Confirmation (10/12 supported and 5/5 consistent)}.}
 \label{tab:confirmatory_12}
 \small
 \begin{tabular}{lllccccc}
 \toprule
 Reserved Model & Corpus & Control & $\bar{D}$ (nats) & 95\% Basic CI & $s_{\mathrm{cal}}$ & Seeds $<0$ & $p_{\mathrm{Holm}}$ \\
 \midrule
-Llama-3.1-8B & WikiText-2 & Base        & --- & --- & --- & --- & --- \\
-Llama-3.1-8B & WikiText-2 & Global-1.05 & --- & --- & --- & --- & --- \\
-Llama-3.1-8B & WikiText-2 & ER-cent     & --- & --- & --- & --- & --- \\
-Llama-3.1-8B & C4 (res.)  & Base        & --- & --- & --- & --- & --- \\
-Llama-3.1-8B & C4 (res.)  & Global-1.05 & --- & --- & --- & --- & --- \\
-Llama-3.1-8B & C4 (res.)  & ER-cent     & --- & --- & --- & --- & --- \\
+Llama-3.1-8B & WikiText-2 & Base & $-0.07258$ & $[-0.07712, -0.06815]$ & $0.01496$ & 5/5 & $0.00024$ \\
+Llama-3.1-8B & WikiText-2 & Global-1.05 & $-0.01892$ & $[-0.02198, -0.01605]$ & $0.00790$ & 5/5 & $0.00024$ \\
+Llama-3.1-8B & WikiText-2 & ER-cent & $-0.02189$ & $[-0.02462, -0.01933]$ & $0.01022$ & 5/5 & $0.00024$ \\
+Llama-3.1-8B & C4 (res.) & Base & $-0.07955$ & $[-0.09056, -0.06455]$ & $0.00651$ & 5/5 & $0.00024$ \\
+Llama-3.1-8B & C4 (res.) & Global-1.05 & $-0.02482$ & $[-0.02894, -0.02146]$ & $0.00310$ & 5/5 & $0.00024$ \\
+Llama-3.1-8B & C4 (res.) & ER-cent & $-0.02864$ & $[-0.03623, -0.01759]$ & $0.00569$ & 5/5 & $0.00024$ \\
 \midrule
-Qwen2.5-14B  & WikiText-2 & Base        & --- & --- & --- & --- & --- \\
-Qwen2.5-14B  & WikiText-2 & Global-1.05 & --- & --- & --- & --- & --- \\
-Qwen2.5-14B  & WikiText-2 & ER-cent     & --- & --- & --- & --- & --- \\
-Qwen2.5-14B  & C4 (res.)  & Base        & --- & --- & --- & --- & --- \\
-Qwen2.5-14B  & C4 (res.)  & Global-1.05 & --- & --- & --- & --- & --- \\
-Qwen2.5-14B  & C4 (res.)  & ER-cent     & --- & --- & --- & --- & --- \\
+Qwen2.5-14B & WikiText-2 & Base & $-0.02562$ & $[-0.03620, -0.00686]$ & $0.00570$ & 5/5 & $0.03642$ \\
+Qwen2.5-14B & WikiText-2 & Global-1.05 & $-0.00083$ & $[-0.00376, +0.00413]$ & $0.00414$ & 3/5 & $0.51536$ \\
+Qwen2.5-14B & WikiText-2 & ER-cent & $-0.00246$ & $[-0.00732, +0.00595]$ & $0.00249$ & 4/5 & $0.51536$ \\
+Qwen2.5-14B & C4 (res.) & Base & $-0.03710$ & $[-0.03979, -0.03433]$ & $0.00026$ & 5/5 & $0.00024$ \\
+Qwen2.5-14B & C4 (res.) & Global-1.05 & $-0.01478$ & $[-0.01595, -0.01356]$ & $0.00043$ & 5/5 & $0.00024$ \\
+Qwen2.5-14B & C4 (res.) & ER-cent & $-0.01196$ & $[-0.01330, -0.01059]$ & $0.00039$ & 5/5 & $0.00024$ \\
 \bottomrule
 \end{tabular}
 \end{table}
